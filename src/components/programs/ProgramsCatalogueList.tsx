@@ -1,10 +1,10 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useTransition, type MouseEvent } from 'react'
+import { type MouseEvent } from 'react'
 
 import { forkKridProgramToDraftAction } from '@/src/app/programs/actions'
-import { PendingFormButton } from '@/src/components/ui'
+import { useSoftHubNav } from '@/src/components/shell/useSoftHubNav'
+import { EmptyState, PendingFormButton } from '@/src/components/ui'
 import type { ProgramsHubSimpleRow } from '@/src/lib/programs/loadProgramsHub'
 
 function stopRowClick(e: MouseEvent) {
@@ -18,11 +18,10 @@ export function ProgramsCatalogueList({
   rows: ProgramsHubSimpleRow[]
   empty: string
 }) {
-  const router = useRouter()
-  const [pendingNav, startTransition] = useTransition()
+  const { pending: pendingNav, go } = useSoftHubNav()
 
   if (!rows.length) {
-    return <p className="px-1 py-6 text-sm text-[color:var(--muted)]">{empty}</p>
+    return <EmptyState title={empty} />
   }
 
   return (
@@ -47,9 +46,7 @@ export function ProgramsCatalogueList({
               <tr
                 key={r.id}
                 className="cursor-pointer hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
-                onClick={() =>
-                  startTransition(() => router.push(`/programs/catalogue/${r.id}`))
-                }
+                onClick={() => go(`/programs/catalogue/${r.id}`)}
               >
                 <td className="px-4 py-3 sm:px-5">
                   <span className="block truncate font-semibold text-[color:var(--brand)]">
@@ -62,10 +59,7 @@ export function ProgramsCatalogueList({
                 </td>
                 <td className="px-3 py-3 text-center text-[color:var(--muted)]">{r.level}</td>
                 <td className="px-4 py-3 text-right sm:px-5" onClick={stopRowClick}>
-                  <form
-                    action={forkKridProgramToDraftAction}
-                    onSubmit={() => startTransition(() => {})}
-                  >
+                  <form action={forkKridProgramToDraftAction}>
                     <input type="hidden" name="id" value={r.id} />
                     <PendingFormButton
                       size="sm"

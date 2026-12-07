@@ -4,7 +4,7 @@ import {
   formatSecondsToMmSs,
   parseFlexibleTimeToSeconds,
   parseMmSsToSeconds,
-} from '@/src/components/program-editor-v2/utils/prescriptionHelpers'
+} from '@/src/lib/prescription/timeHelpers'
 
 type ShellProps = {
   label: string

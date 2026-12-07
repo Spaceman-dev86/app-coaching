@@ -5,13 +5,20 @@ import { redirect } from 'next/navigation'
 import { AddClientDialog } from '../../components/coach/AddClientDialog'
 import { ClientsHubHeader } from '../../components/coach/ClientsHubHeader'
 import { ClientsListFilters } from '../../components/coach/ClientsListFilters'
-import { CoachQueryFlash } from '../../components/coach/CoachQueryFlash'
+import { SoftNavLink } from '@/src/components/shell/SoftNavLink'
+import { EmptyState } from '../../components/ui'
+import {
+  OMIT_SUCCESS_FLASH,
+  CoachQueryFlash,
+} from '../../components/coach/CoachQueryFlash'
 import { canAccessCoachApp } from '../../lib/auth/roles'
 import {
   clientListDisplayName,
   clientListStatusLabel,
   loadClientsListRows,
 } from '../../lib/coach/loadClientsListRows'
+import { loadCoachShellContext } from '../../lib/coach/loadCoachShellContext'
+import { shouldShowDemoClients } from '../../lib/coach/ensureTrialDemoPack'
 import { isSchemaCacheError } from '../../lib/supabase/errors'
 import { createClient } from '../../lib/supabase/server'
 
@@ -32,10 +39,13 @@ export default async function ClientsPage({
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
   if (!canAccessCoachApp(profile?.role)) redirect('/login')
 
+  const shell = await loadCoachShellContext(user.id)
+  const includeDemo = shouldShowDemoClients(shell.subscription)
+
   let rows: Awaited<ReturnType<typeof loadClientsListRows>> = []
   let loadError: string | null = null
   try {
-    rows = await loadClientsListRows(supabase, user.id)
+    rows = await loadClientsListRows(supabase, user.id, { includeDemo })
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'Erreur chargement'
     loadError = isSchemaCacheError(msg) ? null : msg
@@ -77,12 +87,7 @@ export default async function ClientsPage({
   return (
     <>
       <Suspense fallback={null}>
-        <CoachQueryFlash
-          overrides={{
-            archived: { tone: 'success', message: 'Client archivé' },
-            created: { tone: 'success', message: 'Client créé' },
-          }}
-        />
+        <CoachQueryFlash omitKeys={OMIT_SUCCESS_FLASH} />
       </Suspense>
 
       <div className="mx-auto grid max-w-5xl gap-5 sm:gap-6">
@@ -113,9 +118,11 @@ export default async function ClientsPage({
             <h2 className="text-sm font-extrabold uppercase tracking-wide text-[color:var(--brand)]">Liste</h2>
           </div>
           {!filtered.length ? (
-            <p className="px-5 py-8 text-sm text-[color:var(--muted)]">
-              {rows.length ? 'Aucun client ne correspond aux filtres.' : 'Aucun client pour l’instant. Utilise + pour en ajouter.'}
-            </p>
+            <EmptyState
+              bordered={false}
+              title={rows.length ? 'Aucun client ne correspond aux filtres.' : 'Aucun client pour l’instant'}
+              description={rows.length ? undefined : 'Utilise + pour en ajouter.'}
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-sm">
@@ -132,12 +139,25 @@ export default async function ClientsPage({
                   {filtered.map((c) => (
                     <tr key={c.id} className="hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]">
                       <td className="px-5 py-3">
-                        <Link href={`/clients/${c.id}`} className="block min-w-0">
-                          <p className="truncate font-semibold text-[color:var(--brand)]">
-                            {clientListDisplayName(c)}
-                          </p>
-                          <p className="truncate text-xs text-[color:var(--muted)]">{c.email}</p>
-                        </Link>
+                        <SoftNavLink href={`/clients/${c.id}`} className="flex min-w-0 items-center gap-3">
+                          {c.avatar_url ? (
+                            <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-[var(--accent)]">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={c.avatar_url}
+                                alt=""
+                                className="h-full w-full object-cover"
+                                draggable={false}
+                              />
+                            </span>
+                          ) : null}
+                          <span className="min-w-0">
+                            <p className="truncate font-semibold text-[color:var(--brand)]">
+                              {clientListDisplayName(c)}
+                            </p>
+                            <p className="truncate text-xs text-[color:var(--muted)]">{c.email}</p>
+                          </span>
+                        </SoftNavLink>
                       </td>
                       <td className="px-3 py-3 text-[color:var(--fg)]">
                         {c.prestationNames.length ? c.prestationNames.join(' · ') : '—'}

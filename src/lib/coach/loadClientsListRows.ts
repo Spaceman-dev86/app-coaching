@@ -8,6 +8,7 @@ export type ClientListRow = {
   phone: string | null
   status: string
   is_demo: boolean | null
+  avatar_url: string | null
   created_at: string
   prestationNames: string[]
   prestationIds: string[]
@@ -49,14 +50,18 @@ type Db = {
 export async function loadClientsListRows(
   supabase: Db,
   coachId: string,
-  opts?: { clientIds?: string[] }
+  opts?: { clientIds?: string[]; /** false = masquer clients is_demo (hors essai). */ includeDemo?: boolean }
 ): Promise<ClientListRow[]> {
   let q = supabase
     .from('clients')
-    .select('id, email, first_name, last_name, phone, status, is_demo, created_at')
+    .select('id, email, first_name, last_name, phone, status, is_demo, avatar_url, created_at')
     .eq('coach_id', coachId)
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
+
+  if (opts?.includeDemo === false) {
+    q = q.eq('is_demo', false)
+  }
 
   if (opts?.clientIds?.length) {
     q = q.in('id', opts.clientIds)
@@ -78,6 +83,7 @@ export async function loadClientsListRows(
     phone: string | null
     status: string
     is_demo: boolean | null
+    avatar_url: string | null
     created_at: string
   }>
   if (!list.length) return []

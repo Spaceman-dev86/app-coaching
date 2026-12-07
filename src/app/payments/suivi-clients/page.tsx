@@ -1,14 +1,10 @@
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
 
-import { PageTitle, Muted, PendingFormButton } from '@/src/components/ui'
-import { CoachAppShell } from '../../../components/coach/CoachAppShell'
+import { EmptyState, PageTitle, Muted, PendingFormButton } from '@/src/components/ui'
 import { PaymentsSubnav } from '../../../components/coach/PaymentsSubnav'
-import { canAccessCoachApp } from '../../../lib/auth/roles'
+import { requireCoachAppUser } from '../../../lib/auth/requireCoachAppUser'
 import { clientDisplayName } from '../../../lib/chat/chat'
-import { loadCoachShellContext } from '../../../lib/coach/loadCoachShellContext'
 import { formatPriceCents } from '../../../lib/prestations/modules'
-import { createClient } from '../../../lib/supabase/server'
 import { generateInvoiceAction } from '../actions'
 
 export const dynamic = 'force-dynamic'
@@ -21,21 +17,12 @@ type Props = {
 
 export default async function PaymentsSuiviPage({ searchParams }: Props) {
   const q = await Promise.resolve(searchParams ?? {})
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
-  if (!canAccessCoachApp(profile?.role)) redirect('/login')
-
-  const shell = await loadCoachShellContext(user.id)
+  const { supabase, userId } = await requireCoachAppUser()
 
   const { data: clients } = await supabase
     .from('clients')
     .select('id, first_name, last_name, email')
-    .eq('coach_id', user.id)
+    .eq('coach_id', userId)
     .is('deleted_at', null)
     .neq('status', 'archived')
     .order('first_name', { ascending: true })
@@ -43,12 +30,12 @@ export default async function PaymentsSuiviPage({ searchParams }: Props) {
   const { data: ledger } = await supabase
     .from('payment_ledger')
     .select('client_id, amount_cents, status')
-    .eq('coach_id', user.id)
+    .eq('coach_id', userId)
 
   const { data: grants } = await supabase
     .from('client_grants')
     .select('client_id, prestation_id, status, ends_at, prestations(name)')
-    .eq('coach_id', user.id)
+    .eq('coach_id', userId)
     .eq('status', 'active')
 
   let invoiceRequests: {
@@ -62,7 +49,7 @@ export default async function PaymentsSuiviPage({ searchParams }: Props) {
     const { data } = await supabase
       .from('invoice_requests')
       .select('id, client_id, comment, payment_ledger_id, status')
-      .eq('coach_id', user.id)
+      .eq('coach_id', userId)
       .eq('status', 'pending')
     invoiceRequests = data ?? []
   } catch {
@@ -92,10 +79,7 @@ export default async function PaymentsSuiviPage({ searchParams }: Props) {
   }
 
   return (
-    <CoachAppShell appName={shell.branding?.app_name} trialLabel={shell.trialLabel} title="Suivi clients" savUnread={shell.savUnread} chatUnread={shell.chatUnread}
-      notifUnread={shell.notifUnread}
-      notifHref={shell.notifHref}>
-      <div className="mx-auto grid max-w-4xl gap-6">
+    <div className="mx-auto grid max-w-4xl gap-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <PageTitle className="text-2xl">Suivi clients</PageTitle>
@@ -110,7 +94,7 @@ export default async function PaymentsSuiviPage({ searchParams }: Props) {
 
         <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-da-sm">
           {!(clients ?? []).length ? (
-            <p className="px-5 py-8 text-sm text-[color:var(--muted)]">Aucun client.</p>
+            <EmptyState bordered={false} title="Aucun client." />
           ) : (
             <ul className="divide-y divide-[var(--border)]">
               {(clients ?? []).map((c) => {
@@ -173,6 +157,5 @@ export default async function PaymentsSuiviPage({ searchParams }: Props) {
           )}
         </section>
       </div>
-    </CoachAppShell>
   )
 }

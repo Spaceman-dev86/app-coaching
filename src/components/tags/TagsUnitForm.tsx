@@ -1,20 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { useFormStatus } from 'react-dom'
 
-import { Button, IconMinus, IconPlus, daFieldClass, daSelectClass } from '@/src/components/ui'
+import { Button, IconMinus, IconPlus, PendingFormButton, daFieldClass, daSelectClass } from '@/src/components/ui'
 
 type ValueMode = 'number' | 'time' | 'text' | 'list'
-
-function SubmitButton({ label }: { label: string }) {
-  const { pending } = useFormStatus()
-  return (
-    <Button type="submit" size="sm" disabled={pending}>
-      {pending ? '…' : label}
-    </Button>
-  )
-}
 
 export function TagsUnitForm({
   action,
@@ -124,7 +114,9 @@ export function TagsUnitForm({
         </div>
       ) : null}
       <div>
-        <SubmitButton label={submitLabel} />
+        <PendingFormButton size="sm" pendingLabel="…">
+          {submitLabel}
+        </PendingFormButton>
       </div>
     </form>
   )

@@ -1,16 +1,17 @@
 'use client'
 
-import { Fragment, useState, useTransition, type MouseEvent } from 'react'
-import { useRouter } from 'next/navigation'
+import { Fragment, useState, type MouseEvent } from 'react'
 
 import {
   duplicateCoachProgramToDraftAction,
   moveCoachProgramToDraftAction,
   softDeleteProgramAction,
 } from '@/src/app/programs/actions'
+import { useSoftHubNav } from '@/src/components/shell/useSoftHubNav'
 import {
   Button,
   ConfirmSubmitButton,
+  EmptyState,
   IconClose,
   IconDuplicate,
   PendingFormButton,
@@ -110,20 +111,20 @@ export function ProgramsTemplatesList({
   sendGroups: ProgramsHubSendOption[]
   sendPrestas: ProgramsHubSendOption[]
 }) {
-  const router = useRouter()
-  const [pendingNav, startTransition] = useTransition()
+  const { pending: pendingNav, go } = useSoftHubNav()
   const [sendFor, setSendFor] = useState<{ id: string; title: string } | null>(null)
   const [open, setOpen] = useState<Record<string, boolean>>({})
 
   function goProgram(id: string) {
-    startTransition(() => router.push(`/programs/${id}`))
+    go(`/programs/${id}`)
   }
 
   if (!rows.length) {
     return (
-      <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-10 text-center text-sm text-[color:var(--muted)]">
-        Aucun template — enregistre un programme depuis les brouillons.
-      </p>
+      <EmptyState
+        title="Aucun template"
+        description="Enregistre un programme depuis les brouillons pour le retrouver ici."
+      />
     )
   }
 

@@ -1,7 +1,9 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 
 import { SessionFicheEditor } from '@/src/components/admin/SessionFicheEditor'
-import { Button, DaBanner, PageTitle, Muted, ConfirmSubmitButton } from '@/src/components/ui'
+import { AdminQueryFlash } from '@/src/components/admin/AdminQueryFlash'
+import { Button, PageTitle, Muted, ConfirmSubmitButton } from '@/src/components/ui'
 import { requirePlatformAdmin } from '@/src/lib/auth/requirePlatformAdmin'
 import type { UnitRow, UnitValueMode } from '@/src/lib/blocks/constants'
 import { loadSessionBlockDetails } from '@/src/lib/sessions/blockDetail'
@@ -168,13 +170,22 @@ export default async function NewAdminSessionPage({ searchParams }: Props) {
         </Muted>
       </div>
 
-      {params.error ? <DaBanner tone="danger" className="mb-4">{params.error}</DaBanner> : null}
-      {attachBlock ? (
-        <DaBanner tone="success" className="mb-4">
-          Bloc rattaché — à la publication de la séance, les blocs brouillon liés seront publiés
-          automatiquement.
-        </DaBanner>
-      ) : null}
+      <Suspense fallback={null}>
+        <AdminQueryFlash
+          extraItems={
+            attachBlock
+              ? [
+                  {
+                    id: 'attach-block',
+                    tone: 'success',
+                    message:
+                      'Bloc rattaché — à la publication, les blocs brouillon liés seront publiés automatiquement.',
+                  },
+                ]
+              : undefined
+          }
+        />
+      </Suspense>
 
       <form className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm md:p-5">
         <SessionFicheEditor
@@ -188,6 +199,7 @@ export default async function NewAdminSessionPage({ searchParams }: Props) {
           }}
           initialBlockDetails={initialBlockDetails}
           returnToForNewBlock={returnTo}
+          exercisePickerVariant="session-sport-muscle"
           initial={{ slots: initialSlots }}
         />
         <div className="mt-5 flex flex-wrap gap-2">

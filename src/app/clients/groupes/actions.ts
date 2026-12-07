@@ -64,7 +64,7 @@ export async function createManualGroupAction(formData: FormData) {
   }
 
   revalidatePath('/clients/groupes')
-  redirect(`/clients/groupes/${data!.id}?created=1`)
+  redirect(`/clients/groupes/${data!.id}`)
 }
 
 function safeGroupReturnTo(raw: string | null, fallback: string) {
@@ -136,8 +136,7 @@ export async function updateGroupAction(formData: FormData) {
   revalidatePath(`/clients/groupes/${id}`)
   revalidatePath(`/clients/groupes/${id}/drive`)
   revalidatePath(`/clients/groupes/${id}/prestation`)
-  const sep = returnTo.includes('?') ? '&' : '?'
-  redirect(`${returnTo}${sep}saved=1`)
+  redirect(returnTo)
 }
 
 /** Crée le groupe lié (0..1) à une presta + backfill grants actifs. */
@@ -206,7 +205,7 @@ export async function createLinkedGroupFromPrestaAction(formData: FormData) {
 
   revalidatePath('/clients/groupes')
   revalidatePath(`/profile/prestations/${prestationId}`)
-  redirect(`/clients/groupes/${data!.id}?created=1`)
+  redirect(`/clients/groupes/${data!.id}`)
 }
 
 /**
@@ -312,8 +311,7 @@ export async function updateGroupManualTagsAction(formData: FormData) {
   revalidatePath(`/clients/groupes/${id}`)
   revalidatePath(`/clients/groupes/${id}/prestation`)
   revalidatePath('/clients/groupes')
-  const sep = returnTo.includes('?') ? '&' : '?'
-  redirect(`${returnTo}${sep}saved=1`)
+  redirect(returnTo)
 }
 
 /** @deprecated — préférer updateGroupManualTagsAction */
@@ -367,7 +365,7 @@ export async function addGroupMemberAction(formData: FormData) {
   revalidatePath(`/clients/groupes/${groupId}`)
   revalidatePath(`/clients/groupes/${groupId}/prestation`)
   revalidatePath('/clients')
-  redirect(`/clients/groupes/${groupId}?saved=1`)
+  redirect(`/clients/groupes/${groupId}`)
 }
 
 export async function removeGroupMemberAction(formData: FormData) {
@@ -401,7 +399,7 @@ export async function removeGroupMemberAction(formData: FormData) {
 
   revalidatePath('/clients/groupes')
   revalidatePath(`/clients/groupes/${groupId}`)
-  redirect(`/clients/groupes/${groupId}?saved=1`)
+  redirect(`/clients/groupes/${groupId}`)
 }
 
 export async function deleteGroupAction(formData: FormData) {
@@ -424,7 +422,7 @@ export async function deleteGroupAction(formData: FormData) {
   if (error) redirect(`/clients/groupes/${id}?error=${encodeURIComponent(error.message)}`)
 
   revalidatePath('/clients/groupes')
-  redirect('/clients/groupes?deleted=1')
+  redirect('/clients/groupes')
 }
 
 /** Active le chat groupe : nom + thread + 1er message → ouvre le fil. */
@@ -563,8 +561,7 @@ export async function linkGroupDriveFolderAction(formData: FormData) {
   revalidatePath(`/clients/groupes/${id}`)
   revalidatePath(`/clients/groupes/${id}/drive`)
   revalidatePath('/drive')
-  const sep = returnTo.includes('?') ? '&' : '?'
-  redirect(`${returnTo}${sep}saved=1`)
+  redirect(returnTo)
 }
 
 /** Retire un dossier partagé du groupe. */
@@ -623,8 +620,7 @@ export async function unlinkGroupDriveFolderAction(formData: FormData) {
   revalidatePath(`/clients/groupes/${id}`)
   revalidatePath(`/clients/groupes/${id}/drive`)
   revalidatePath('/drive')
-  const sep = returnTo.includes('?') ? '&' : '?'
-  redirect(`${returnTo}${sep}saved=1`)
+  redirect(returnTo)
 }
 
 /** Push sport ou nutrition : lié = grants actifs · libre = membres. */

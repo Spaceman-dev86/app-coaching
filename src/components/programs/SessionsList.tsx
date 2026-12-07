@@ -1,7 +1,6 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useState, useTransition, type MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 
 import {
   forkKridSessionToDraftAction,
@@ -9,7 +8,13 @@ import {
   publishCoachSessionFromListAction,
   softDeleteCoachSessionAction,
 } from '@/src/app/programs/sessions/actions'
-import { Button, ConfirmSubmitButton, IconClose } from '@/src/components/ui'
+import { useSoftHubNav } from '@/src/components/shell/useSoftHubNav'
+import {
+  ConfirmSubmitButton,
+  EmptyState,
+  IconClose,
+  PendingFormButton,
+} from '@/src/components/ui'
 import {
   sessionOriginLabel,
   type CoachSessionRow,
@@ -48,8 +53,7 @@ export function SessionsList({
   forkedSourceIds = [],
   returnTo,
 }: Props) {
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
+  const { pending, go } = useSoftHubNav()
   const forked = new Set(forkedSourceIds)
   const [usageOpen, setUsageOpen] = useState<{ name: string; usage: SessionUsageBundle } | null>(
     null,
@@ -57,7 +61,7 @@ export function SessionsList({
   const showUsage = mode === 'mine' || mode === 'brouillon'
 
   if (!items.length) {
-    return <p className="px-1 py-6 text-sm text-[color:var(--muted)]">{emptyHint}</p>
+    return <EmptyState title={emptyHint} />
   }
 
   return (
@@ -120,16 +124,15 @@ export function SessionsList({
                       <td className="px-4 py-3 text-right sm:px-5" onClick={stopRowClick}>
                         <form action={forkKridSessionToDraftAction} className="inline">
                           <input type="hidden" name="id" value={s.id} />
-                          <Button
-                            type="submit"
+                          <PendingFormButton
                             size="sm"
                             title="Ajouter à mes brouillons"
                             className="!rounded-lg !px-2.5 !py-1 text-xs"
+                            pendingLabel="Ajout…"
                             disabled={pending}
-                            onClick={() => startTransition(() => {})}
                           >
                             Ajouter
-                          </Button>
+                          </PendingFormButton>
                         </form>
                       </td>
                     </tr>
@@ -148,7 +151,7 @@ export function SessionsList({
                   <tr
                     key={s.id}
                     className="cursor-pointer hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
-                    onClick={() => router.push(editHref)}
+                    onClick={() => go(editHref)}
                   >
                     <td className="px-4 py-3 sm:px-5">
                       <span className="block truncate font-semibold text-[color:var(--brand)]">
@@ -187,14 +190,14 @@ export function SessionsList({
                           <>
                             <form action={moveCoachSessionToDraftAction}>
                               <input type="hidden" name="id" value={s.id} />
-                              <Button
-                                type="submit"
+                              <PendingFormButton
                                 variant="secondary"
                                 size="sm"
                                 className="!rounded-lg !px-2.5 !py-1 text-xs"
+                                pendingLabel="…"
                               >
                                 → Brouillon
-                              </Button>
+                              </PendingFormButton>
                             </form>
                             <form action={softDeleteCoachSessionAction}>
                               <input type="hidden" name="id" value={s.id} />
@@ -214,13 +217,13 @@ export function SessionsList({
                           <>
                             <form action={publishCoachSessionFromListAction}>
                               <input type="hidden" name="id" value={s.id} />
-                              <Button
-                                type="submit"
+                              <PendingFormButton
                                 size="sm"
                                 className="!rounded-lg !px-2.5 !py-1 text-xs"
+                                pendingLabel="…"
                               >
                                 Publier
-                              </Button>
+                              </PendingFormButton>
                             </form>
                             <form action={softDeleteCoachSessionAction}>
                               <input type="hidden" name="id" value={s.id} />

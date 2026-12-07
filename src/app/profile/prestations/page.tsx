@@ -9,6 +9,7 @@ import { ProfileHubHeader } from '../../../components/coach/ProfileHubHeader'
 import { canAccessCoachApp } from '../../../lib/auth/roles'
 import { formatPriceCents } from '../../../lib/prestations/modules'
 import { createClient } from '../../../lib/supabase/server'
+import { EmptyState } from '@/src/components/ui'
 
 export const dynamic = 'force-dynamic'
 
@@ -121,11 +122,19 @@ export default async function ProfilePrestationsPage({
             </h2>
           </div>
           {!rows.length ? (
-            <p className="px-5 py-8 text-sm text-[color:var(--muted)]">
-              {allRows.length
-                ? 'Aucune prestation ne correspond aux filtres.'
-                : 'Aucune prestation pour l’instant. Crée-en une pour peupler ton showroom.'}
-            </p>
+            <EmptyState
+              bordered={false}
+              title={
+                allRows.length
+                  ? 'Aucune prestation ne correspond aux filtres.'
+                  : 'Aucune prestation pour l’instant'
+              }
+              description={
+                allRows.length
+                  ? undefined
+                  : 'Crée-en une pour peupler ton showroom.'
+              }
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-sm">

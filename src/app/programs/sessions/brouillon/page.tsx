@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 
 import {
   CoachQueryFlash,
-  PROGRAMS_OMIT_SUCCESS_FLASH,
+  OMIT_SUCCESS_FLASH,
 } from '@/src/components/coach/CoachQueryFlash'
 import { ProgramsHubHeader } from '@/src/components/programs/ProgramsHubHeader'
 import { ProgramsZoneBar } from '@/src/components/programs/ProgramsZoneBar'
@@ -83,7 +83,7 @@ export default async function SessionBrouillonPage({ searchParams }: Props) {
   return (
     <div className="mx-auto grid max-w-5xl gap-5 sm:gap-6">
       <Suspense fallback={null}>
-        <CoachQueryFlash omitKeys={PROGRAMS_OMIT_SUCCESS_FLASH} />
+        <CoachQueryFlash omitKeys={OMIT_SUCCESS_FLASH} />
       </Suspense>
       <ProgramsHubHeader
         title="Séances"

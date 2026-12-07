@@ -12,6 +12,7 @@ export function catalogListHref(
     coach?: string
     sport?: string
     type?: string
+    muscle?: string
   } = {},
 ): string {
   const params = new URLSearchParams()
@@ -26,6 +27,8 @@ export function catalogListHref(
   if (sport) params.set('sport', sport)
   const type = opts.type?.trim()
   if (type) params.set('type', type)
+  const muscle = opts.muscle?.trim()
+  if (muscle) params.set('muscle', muscle)
   const s = params.toString()
   return s ? `${base}?${s}` : base
 }

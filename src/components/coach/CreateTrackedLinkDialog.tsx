@@ -1,73 +1,19 @@
 'use client'
 
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
-import { useFormStatus } from 'react-dom'
 
 import { createTrackedLinkAction } from '@/src/app/profile/liens/actions'
-import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
 import {
   Button,
+  Dialog,
   IconButton,
   IconClose,
   IconPlus,
+  PendingFormButton,
   daFieldClass,
   daSelectClass,
 } from '@/src/components/ui'
 
-function SubmitCreate() {
-  const { pending } = useFormStatus()
-  return (
-    <Button type="submit" disabled={pending} className="!rounded-lg !px-4 !py-2 text-sm font-bold">
-      {pending ? (
-        <span className="inline-flex items-center gap-2">
-          <FluidSpinner size={12} className="text-[var(--brand-fg)]" />
-          Création…
-        </span>
-      ) : (
-        'Créer le lien'
-      )}
-    </Button>
-  )
-}
-
-function ModalShell({
-  title,
-  titleId,
-  onClose,
-  children,
-}: {
-  title: string
-  titleId: string
-  onClose: () => void
-  children: ReactNode
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/50"
-        aria-label="Fermer"
-        onClick={onClose}
-      />
-      <div className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-da-md sm:rounded-2xl">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-base font-extrabold text-[color:var(--fg)]">
-            {title}
-          </h2>
-          <IconButton type="button" label="Fermer" tone="soft" size="sm" onClick={onClose}>
-            <IconClose size={16} />
-          </IconButton>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
-}
 
 type Presta = { id: string; name: string }
 type PromoOpt = {
@@ -144,7 +90,7 @@ export function CreateTrackedLinkDialog({
       </IconButton>
 
       {open ? (
-        <ModalShell title="Nouvelle campagne" titleId={titleId} onClose={() => setOpen(false)}>
+        <Dialog open title="Nouvelle campagne" titleId={titleId} onClose={() => setOpen(false)}>
           <p className="mb-4 text-sm text-[color:var(--muted)]">
             Lien à coller où tu veux. Le prospect laisse ses infos via « Je suis intéressé » →
             Prospects.
@@ -242,10 +188,12 @@ export function CreateTrackedLinkDialog({
               >
                 Annuler
               </Button>
-              <SubmitCreate />
+              <PendingFormButton className="!rounded-lg !px-4 !py-2 text-sm font-bold" pendingLabel="Création…">
+                Créer le lien
+              </PendingFormButton>
             </div>
           </form>
-        </ModalShell>
+        </Dialog>
       ) : null}
     </>
   )

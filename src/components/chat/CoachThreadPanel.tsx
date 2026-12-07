@@ -20,7 +20,7 @@ import {
 } from '@/src/app/chat/actions'
 import { CoachRdvEntryButton } from '@/src/components/coach/calendar/CoachRdvEntryButton'
 import { IconCaret, IconUsers } from '@/src/components/ui/icons'
-import { initialsFromName } from '@/src/lib/chat/chat'
+import { ChatAvatar } from './ChatAvatar'
 import { ChatCallPhoneButton } from './ChatCallPhoneButton'
 import { ChatThreadFlash } from './ChatThreadFlash'
 import { ChatThreadWithTools } from './ChatThreadWithTools'
@@ -168,13 +168,12 @@ export function CoachThreadPanel({ threadId, flash }: { threadId: string; flash:
             >
               <IconCaret dir="left" />
             </Link>
-            <span key="avatar" className="coach-chat__avatar" aria-hidden>
-              {bundle.type === 'group' ? (
-                <IconUsers size={18} />
-              ) : (
-                initialsFromName(bundle.title)
-              )}
-            </span>
+            <ChatAvatar
+              key="avatar"
+              title={bundle.title}
+              avatarUrl={bundle.type === 'dm' ? bundle.avatarUrl : null}
+              fallback={bundle.type === 'group' ? <IconUsers size={18} /> : undefined}
+            />
             <div key="meta" className="min-w-0">
               {bundle.ficheHref ? (
                 <Link

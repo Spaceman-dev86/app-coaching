@@ -3,10 +3,14 @@ import { Suspense } from 'react'
 import { notFound, redirect } from 'next/navigation'
 
 import { PendingFormButton } from '@/src/components/ui/PendingFormButton'
-import { CoachQueryFlash } from '@/src/components/coach/CoachQueryFlash'
+import {
+  OMIT_SUCCESS_FLASH,
+  CoachQueryFlash,
+} from '@/src/components/coach/CoachQueryFlash'
 import { canAccessCoachApp } from '../../../../lib/auth/roles'
 import { createClient } from '../../../../lib/supabase/server'
 import { PlanStatusControls } from '@/src/components/coach/PlanStatusControls'
+import { EmptyState } from '@/src/components/ui'
 import {
   assignProgramToClientAction,
   setClientFitnessPlanStatusAction,
@@ -97,7 +101,7 @@ export default async function ClientProgramPage({ params, searchParams }: Props)
   return (
     <>
       <Suspense fallback={null}>
-        <CoachQueryFlash />
+        <CoachQueryFlash omitKeys={OMIT_SUCCESS_FLASH} />
       </Suspense>
       <div className="flex flex-wrap gap-1 rounded-xl bg-[var(--accent)] p-1">
         {(
@@ -134,7 +138,7 @@ export default async function ClientProgramPage({ params, searchParams }: Props)
         </p>
 
         {!visible.length ? (
-          <p className="mt-3 text-sm text-[color:var(--muted)]">Aucun plan dans ce filtre.</p>
+          <EmptyState bordered={false} className="mt-3" title="Aucun plan dans ce filtre." />
         ) : (
           <ul className="mt-3 divide-y divide-[var(--border)]">
             {visible.map((plan) => {

@@ -1437,6 +1437,7 @@ export type Database = {
       }
       clients: {
         Row: {
+          avatar_url: string | null
           birth_date: string | null
           coach_id: string
           created_at: string
@@ -1457,6 +1458,7 @@ export type Database = {
           weight_kg: number | null
         }
         Insert: {
+          avatar_url?: string | null
           birth_date?: string | null
           coach_id: string
           created_at?: string
@@ -1477,6 +1479,7 @@ export type Database = {
           weight_kg?: number | null
         }
         Update: {
+          avatar_url?: string | null
           birth_date?: string | null
           coach_id?: string
           created_at?: string
@@ -3630,6 +3633,7 @@ export type Database = {
           objective_ressenti: boolean
           source_kind: string
           source_session_id: string | null
+          sport_id: string | null
           status: string
           updated_at: string
         }
@@ -3647,6 +3651,7 @@ export type Database = {
           objective_ressenti?: boolean
           source_kind?: string
           source_session_id?: string | null
+          sport_id?: string | null
           status?: string
           updated_at?: string
         }
@@ -3664,6 +3669,7 @@ export type Database = {
           objective_ressenti?: boolean
           source_kind?: string
           source_session_id?: string | null
+          sport_id?: string | null
           status?: string
           updated_at?: string
         }
@@ -3673,6 +3679,13 @@ export type Database = {
             columns: ["coach_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_library_sport_id_fkey"
+            columns: ["sport_id"]
+            isOneToOne: false
+            referencedRelation: "sports"
             referencedColumns: ["id"]
           },
           {

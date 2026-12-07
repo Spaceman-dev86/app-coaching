@@ -1,5 +1,8 @@
+import { Suspense } from 'react'
+
 import { DaBanner, Eyebrow, Muted, PageTitle } from '@/src/components/ui'
 import { DriveBrowser } from '../../components/drive/DriveBrowser'
+import { DriveQueryFlash } from '../../components/drive/DriveQueryFlash'
 import { requireCoachAppUser } from '../../lib/auth/requireCoachAppUser'
 import { loadCoachDrivePageData } from '../../lib/drive/loadCoachDrivePageData'
 
@@ -44,19 +47,10 @@ export default async function DriveRootPage({ searchParams }: Props) {
         </Muted>
       </div>
 
-      {q.error || loadError ? <DaBanner tone="danger">{q.error || loadError}</DaBanner> : null}
-      {q.ok === 'recovered' ? (
-        <DaBanner tone="success">
-          Document récupéré depuis Documentation
-          {q.name ? (
-            <>
-              {' '}
-              : <span className="font-bold">{q.name}</span>
-            </>
-          ) : null}
-          . Il est à la racine du Drive (ci-dessous).
-        </DaBanner>
-      ) : null}
+      <Suspense fallback={null}>
+        <DriveQueryFlash />
+      </Suspense>
+      {loadError ? <DaBanner tone="danger">{loadError}</DaBanner> : null}
 
       {data ? (
         <DriveBrowser

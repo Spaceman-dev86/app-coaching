@@ -10,7 +10,14 @@ import {
 import { DriveConfirmArchiveButton } from '@/src/components/drive/DriveConfirmArchiveButton'
 import { DrivePendingSubmit } from '@/src/components/drive/DrivePendingSubmit'
 import { DriveQuietForm } from '@/src/components/drive/DriveQuietForm'
-import { IconButton, IconMove, IconShare, IconTrash, daFieldClass } from '@/src/components/ui'
+import {
+  EmptyState,
+  IconButton,
+  IconMove,
+  IconShare,
+  IconTrash,
+  daFieldClass,
+} from '@/src/components/ui'
 import type { DriveFolderOption } from '@/src/lib/drive/drive'
 
 type ClientOpt = { id: string; label: string }
@@ -128,9 +135,12 @@ export function DriveFileActions({
       {panel === 'share' ? (
         <div className="absolute right-0 top-full z-[100] mt-1 min-w-[14rem] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-2 shadow-da-md">
           {!availableClients.length && !availableGroups.length ? (
-            <p className="text-[11px] font-semibold text-[color:var(--muted)]">
-              Déjà couvert, ou aucun destinataire.
-            </p>
+            <EmptyState
+              bordered={false}
+              className="!px-1 !py-2"
+              title="Aucun destinataire"
+              description="Déjà couvert, ou personne à partager."
+            />
           ) : (
             <DriveQuietForm
               action={shareFileToClientAction}

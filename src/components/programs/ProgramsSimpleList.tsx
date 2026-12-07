@@ -1,14 +1,15 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useTransition, type MouseEvent } from 'react'
+import { type MouseEvent } from 'react'
 
 import {
   publishCoachProgramAsTemplateAction,
   softDeleteProgramAction,
 } from '@/src/app/programs/actions'
+import { useSoftHubNav } from '@/src/components/shell/useSoftHubNav'
 import {
   ConfirmSubmitButton,
+  EmptyState,
   IconClose,
   PendingFormButton,
 } from '@/src/components/ui'
@@ -26,15 +27,10 @@ export function ProgramsSimpleList({
   rows: ProgramsHubSimpleRow[]
   empty: string
 }) {
-  const router = useRouter()
-  const [pendingNav, startTransition] = useTransition()
+  const { pending: pendingNav, go } = useSoftHubNav()
 
   if (!rows.length) {
-    return (
-      <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-10 text-center text-sm text-[color:var(--muted)]">
-        {empty}
-      </p>
-    )
+    return <EmptyState title={empty} />
   }
 
   return (
@@ -60,7 +56,7 @@ export function ProgramsSimpleList({
               <tr
                 key={r.id}
                 className="cursor-pointer hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
-                onClick={() => startTransition(() => router.push(`/programs/${r.id}`))}
+                onClick={() => go(`/programs/${r.id}`)}
               >
                 <td className="px-4 py-3 sm:px-5">
                   <span className="block truncate font-semibold text-[color:var(--brand)]">

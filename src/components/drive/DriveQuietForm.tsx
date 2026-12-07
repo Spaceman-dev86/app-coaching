@@ -34,7 +34,9 @@ export function DriveQuietForm({
     }
     const res = await action(fd)
     if (!res.ok) {
-      if (typeof window !== 'undefined') window.alert(res.error)
+      // Hors DriveFeedbackContext : pas d’alert navigateur — remonter via ?error=.
+      const msg = encodeURIComponent(res.error || 'Action impossible')
+      router.replace(`/drive?error=${msg}`)
       return
     }
     onSuccess?.()

@@ -2,13 +2,23 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
 import { ExerciseNotesAndBridgesEditor } from '@/src/components/admin/ExerciseNotesAndBridgesEditor'
-import { Button, ConfirmSubmitButton, DaBanner, PageTitle, Muted, daFieldClass, daSelectClass } from '@/src/components/ui'
+import { Suspense } from 'react'
+
+import { AdminQueryFlash } from '@/src/components/admin/AdminQueryFlash'
+import {
+  ConfirmSubmitButton,
+  PageTitle,
+  Muted,
+  PendingFormButton,
+  daFieldClass,
+  daSelectClass,
+} from '@/src/components/ui'
 import {
   EXERCISE_DIFFICULTIES,
   EXERCISE_MUSCLE_GROUPS,
 } from '@/src/lib/exercises/ficheConstants'
 import { requirePlatformAdmin } from '@/src/lib/auth/requirePlatformAdmin'
-import { signExerciseMediaUrl } from '@/src/lib/exerciseMedia'
+import { isPngOrGifMedia, isVideoMedia, signExerciseMediaUrl, videoPreviewSrc } from '@/src/lib/exerciseMedia'
 import {
   deleteTrainlyExerciseAction,
   publishTrainlyExerciseAction,
@@ -68,45 +78,41 @@ export default async function AdminExerciseEditPage({ params, searchParams }: Pr
     redirect(`/admin/exercises/${id}`)
   }
 
-  const demoMediaUrl = await signExerciseMediaUrl(supabase, row.demo_media_path)
+  const [demoMediaUrl, typesRes, sportsRes, candidatesRes, linksRes] = await Promise.all([
+    signExerciseMediaUrl(supabase, row.demo_media_path),
+    supabase
+      .from('exercise_types' as never)
+      .select('id, label')
+      .is('coach_id' as never, null)
+      .is('deleted_at' as never, null)
+      .order('label' as never, { ascending: true }),
+    supabase
+      .from('sports' as never)
+      .select('id, label')
+      .is('coach_id' as never, null)
+      .is('deleted_at' as never, null)
+      .order('label' as never, { ascending: true }),
+    supabase
+      .from('exercise_library')
+      .select('id, name, exercise_type_id, sport_id')
+      .is('coach_id', null)
+      .is('deleted_at', null)
+      .eq('status', 'published')
+      .order('name', { ascending: true })
+      .limit(300),
+    supabase
+      .from('exercise_replacements' as never)
+      .select('replacement_id, title, note, position')
+      .eq('exercise_id' as never, id as never)
+      .order('position' as never, { ascending: true }),
+  ])
 
-  const { data: typesRaw } = await supabase
-    .from('exercise_types' as never)
-    .select('id, label')
-    .is('coach_id' as never, null)
-    .is('deleted_at' as never, null)
-    .order('label' as never, { ascending: true })
-
-  const types = (typesRaw ?? []) as TypeRow[]
-
-  const { data: sportsRaw } = await supabase
-    .from('sports' as never)
-    .select('id, label')
-    .is('coach_id' as never, null)
-    .is('deleted_at' as never, null)
-    .order('label' as never, { ascending: true })
-
-  const sports = (sportsRaw ?? []) as { id: string; label: string }[]
-
-  const { data: candidatesRaw } = await supabase
-    .from('exercise_library')
-    .select('id, name, exercise_type_id, sport_id')
-    .is('coach_id', null)
-    .is('deleted_at', null)
-    .eq('status', 'published')
-    .order('name', { ascending: true })
-    .limit(500)
-
-  const candidates = (candidatesRaw ?? []) as Candidate[]
-
-  const { data: linksRaw } = await supabase
-    .from('exercise_replacements' as never)
-    .select('replacement_id, title, note, position')
-    .eq('exercise_id' as never, id as never)
-    .order('position' as never, { ascending: true })
+  const types = (typesRes.data ?? []) as TypeRow[]
+  const sports = (sportsRes.data ?? []) as { id: string; label: string }[]
+  const candidates = [...((candidatesRes.data ?? []) as Candidate[])]
 
   const initialBridges = (
-    (linksRaw ?? []) as { replacement_id: string; title: string | null; note: string | null }[]
+    (linksRes.data ?? []) as { replacement_id: string; title: string | null; note: string | null }[]
   ).map((l) => ({
     title: l.title ?? '',
     note: l.note ?? '',
@@ -145,12 +151,35 @@ export default async function AdminExerciseEditPage({ params, searchParams }: Pr
         <Muted className="mt-1 truncate">{row.name}</Muted>
       </div>
 
-      {q.error ? <DaBanner tone="danger" className="mb-4">{q.error}</DaBanner> : null}
+      <Suspense fallback={null}>
+        <AdminQueryFlash />
+      </Suspense>
 
       {demoMediaUrl ? (
-        <div className="mb-4 overflow-hidden rounded-[var(--radius-lg)] bg-[var(--surface)] ring-1 ring-[var(--border)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={demoMediaUrl} alt={row.name} className="mx-auto max-h-56 w-full object-contain p-4" />
+        <div className="media-frame mb-4 overflow-hidden rounded-[var(--radius-lg)] ring-1 ring-[var(--border)]">
+          {isVideoMedia(row.demo_media_path ?? demoMediaUrl) ? (
+            <video
+              src={videoPreviewSrc(demoMediaUrl)}
+              className="mx-auto max-h-56 w-full object-contain p-4"
+              controls
+              muted
+              playsInline
+              loop
+              autoPlay
+              preload="metadata"
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={demoMediaUrl}
+              alt={row.name}
+              className={
+                isPngOrGifMedia(row.demo_media_path ?? demoMediaUrl)
+                  ? 'mx-auto max-h-56 w-full object-contain p-4'
+                  : 'mx-auto max-h-56 w-full object-cover'
+              }
+            />
+          )}
         </div>
       ) : null}
 
@@ -268,38 +297,44 @@ export default async function AdminExerciseEditPage({ params, searchParams }: Pr
           Duplicable (coach peut récupérer une copie)
         </label>
 
-        <div className="flex flex-wrap gap-2 pt-2">
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <ConfirmSubmitButton
+            formAction={deleteTrainlyExerciseAction}
+            confirmMessage="Mettre cet exercice Trainly à la corbeille ?"
+            variant="secondary"
+            size="sm"
+            pendingLabel="Suppression…"
+          >
+            Supprimer
+          </ConfirmSubmitButton>
           {row.status === 'published' ? (
             <>
-              <Button type="submit" formAction={updateTrainlyExerciseAction}>
-                Enregistrer
-              </Button>
-              <Button type="submit" formAction={saveDraftTrainlyExerciseAction} variant="secondary">
+              <PendingFormButton
+                type="submit"
+                formAction={saveDraftTrainlyExerciseAction}
+                variant="secondary"
+              >
                 Repasser en brouillon
-              </Button>
+              </PendingFormButton>
+              <PendingFormButton type="submit" formAction={updateTrainlyExerciseAction}>
+                Enregistrer
+              </PendingFormButton>
             </>
           ) : (
             <>
-              <Button type="submit" formAction={publishTrainlyExerciseAction}>
-                Publier
-              </Button>
-              <Button type="submit" formAction={saveDraftTrainlyExerciseAction} variant="secondary">
+              <PendingFormButton
+                type="submit"
+                formAction={saveDraftTrainlyExerciseAction}
+                variant="secondary"
+              >
                 Sauvegarder brouillon
-              </Button>
+              </PendingFormButton>
+              <PendingFormButton type="submit" formAction={publishTrainlyExerciseAction}>
+                Publier
+              </PendingFormButton>
             </>
           )}
         </div>
-      </form>
-
-      <form action={deleteTrainlyExerciseAction} className="mt-6">
-        <input type="hidden" name="id" value={id} />
-        <ConfirmSubmitButton
-          confirmMessage="Mettre cet exercice Trainly à la corbeille ?"
-          variant="secondary"
-          size="sm"
-        >
-          Supprimer
-        </ConfirmSubmitButton>
       </form>
     </main>
   )

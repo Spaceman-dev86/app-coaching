@@ -12,12 +12,13 @@ export function ClientFicheFlashFromUrl() {
       rdvCreated={sp.has('rdv')}
       clientCreated={sp.has('created')}
       templateCreated={sp.has('template_created')}
-      saved={sp.has('saved')}
       assigned={sp.has('assigned')}
       granted={sp.has('granted')}
       ended={sp.has('ended')}
       sent={sp.has('sent')}
       deleted={sp.has('deleted')}
+      invited={sp.has('invited')}
+      unlinked={sp.has('unlinked')}
       error={sp.get('error')}
     />
   )

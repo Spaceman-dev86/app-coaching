@@ -1,7 +1,9 @@
-import Link from 'next/link'
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 
-import { Button, PageTitle, Muted } from '@/src/components/ui'
+import { CoachQueryFlash } from '@/src/components/coach/CoachQueryFlash'
+import { SoftNavLink } from '@/src/components/shell/SoftNavLink'
+import { ConfirmSubmitButton, PageTitle, Muted, PendingFormButton } from '@/src/components/ui'
 import { CoachAppShell } from '../../../components/coach/CoachAppShell'
 import { canAccessCoachApp } from '../../../lib/auth/roles'
 import { loadCoachShellContext } from '../../../lib/coach/loadCoachShellContext'
@@ -13,8 +15,8 @@ export const dynamic = 'force-dynamic'
 
 type Props = {
   searchParams?:
-    | Promise<{ error?: string; saved?: string; deleted?: string }>
-    | { error?: string; saved?: string; deleted?: string }
+    | Promise<{ error?: string; deleted?: string }>
+    | { error?: string; deleted?: string }
 }
 
 export default async function NutritionRecipesPage({ searchParams }: Props) {
@@ -48,19 +50,21 @@ export default async function NutritionRecipesPage({ searchParams }: Props) {
             <PageTitle className="text-2xl">Recettes</PageTitle>
             <Muted className="mt-1">Briques réutilisables dans le builder</Muted>
           </div>
-          <Link href="/nutrition" className="text-sm font-semibold text-[color:var(--brand)] underline">
+          <SoftNavLink href="/nutrition" className="text-sm font-semibold text-[color:var(--brand)] underline">
             ← Plans
-          </Link>
+          </SoftNavLink>
         </div>
 
+        <Suspense fallback={null}>
+          <CoachQueryFlash
+            overrides={{
+              deleted: { tone: 'success', message: 'Recette supprimée.' },
+            }}
+          />
+        </Suspense>
         {q.error || loadError ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+          <div className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger)]">
             {q.error || loadError}
-          </div>
-        ) : null}
-        {q.saved ? (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            Recette enregistrée.
           </div>
         ) : null}
 
@@ -107,7 +111,12 @@ export default async function NutritionRecipesPage({ searchParams }: Props) {
               placeholder="Notes"
               className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm sm:col-span-2"
             />
-            <Button type="submit" className="!rounded-lg !px-4 !py-2 text-sm font-bold justify-self-start sm:col-span-2">Ajouter</Button>
+            <PendingFormButton
+              className="!rounded-lg !px-4 !py-2 text-sm font-bold justify-self-start sm:col-span-2"
+              pendingLabel="Ajout…"
+            >
+              Ajouter
+            </PendingFormButton>
           </form>
         </section>
 
@@ -133,9 +142,15 @@ export default async function NutritionRecipesPage({ searchParams }: Props) {
               </div>
               <form action={deleteRecipeAction}>
                 <input type="hidden" name="recipe_id" value={r.id} />
-                <button type="submit" className="text-xs font-semibold text-red-700 hover:underline">
+                <ConfirmSubmitButton
+                  confirmMessage={`Supprimer « ${r.title} » ?`}
+                  variant="link"
+                  size="sm"
+                  className="!text-xs !font-semibold text-[var(--danger)]"
+                  pendingLabel="…"
+                >
                   Supprimer
-                </button>
+                </ConfirmSubmitButton>
               </form>
             </li>
           ))}

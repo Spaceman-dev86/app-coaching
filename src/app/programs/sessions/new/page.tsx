@@ -9,7 +9,7 @@ import {
 import { SessionFicheEditor } from '@/src/components/admin/SessionFicheEditor'
 import {
   CoachQueryFlash,
-  PROGRAMS_OMIT_SUCCESS_FLASH,
+  OMIT_SUCCESS_FLASH,
 } from '@/src/components/coach/CoachQueryFlash'
 import { DaBanner, Muted, PageTitle, PendingFormButton } from '@/src/components/ui'
 import { canAccessCoachApp } from '@/src/lib/auth/roles'
@@ -41,7 +41,7 @@ export default async function NewCoachSessionPage({ searchParams }: Props) {
   return (
     <div className="mx-auto grid max-w-2xl gap-5">
       <Suspense fallback={null}>
-        <CoachQueryFlash omitKeys={PROGRAMS_OMIT_SUCCESS_FLASH} />
+        <CoachQueryFlash omitKeys={OMIT_SUCCESS_FLASH} />
       </Suspense>
       <div>
         <p className="text-sm text-[color:var(--muted)]">

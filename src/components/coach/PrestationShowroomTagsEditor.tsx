@@ -3,6 +3,8 @@
 import { useMemo, useRef, useState } from 'react'
 
 import { daFieldClass } from '@/src/components/ui'
+import { showroomTagStyle } from '@/src/lib/coach/clientBrandTheme'
+import { DEFAULT_CLIENT_PRIMARY_COLOR } from '@/src/lib/coach/defaultClientPrimaryColor'
 import { mergeShowroomTags } from '@/src/lib/prestations/showroomPresentation'
 
 type Props = {
@@ -46,10 +48,8 @@ export function PrestationShowroomTagsEditor({
   const [cardCount, setCardCount] = useState(() => clampCardCount(initialCardCount))
   const [draft, setDraft] = useState('')
   const rootRef = useRef<HTMLDivElement>(null)
-  const brand = brandColor?.trim() || 'var(--brand)'
-  const brandTint =
-    typeof brand === 'string' && brand.startsWith('#') ? `${brand}22` : 'var(--accent)'
-  const brandText = brand.startsWith('#') ? brand : undefined
+  const brand = brandColor?.trim() || DEFAULT_CLIENT_PRIMARY_COLOR
+  const tagStyle = showroomTagStyle(brand, 'solid')
 
   const hiddenList = useMemo(
     () => programTags.filter((t) => hiddenProgram.has(t.toLowerCase())),
@@ -168,7 +168,7 @@ export function PrestationShowroomTagsEditor({
                   }`}
                   style={
                     visible
-                      ? { background: brandTint, color: brandText }
+                      ? tagStyle
                       : { background: 'var(--accent)', color: 'var(--muted)' }
                   }
                 >
@@ -199,7 +199,7 @@ export function PrestationShowroomTagsEditor({
               <span
                 key={`${tag}-${i}`}
                 className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                style={{ background: brandTint, color: brandText }}
+                style={tagStyle}
               >
                 {tag}
                 <button

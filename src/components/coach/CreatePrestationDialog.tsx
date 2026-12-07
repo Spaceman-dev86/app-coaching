@@ -5,7 +5,7 @@ import { useFormStatus } from 'react-dom'
 
 import { createPrestationAction } from '@/src/app/payments/actions'
 import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
-import { Button, IconButton, IconClose, IconPlus, daFieldClass, daSelectClass } from '@/src/components/ui'
+import { Button, IconButton, IconClose, IconPlus, daFieldClass, daSelectClass , Dialog } from '@/src/components/ui'
 
 function SubmitCreate() {
   const { pending } = useFormStatus()
@@ -23,44 +23,6 @@ function SubmitCreate() {
   )
 }
 
-function ModalShell({
-  title,
-  titleId,
-  onClose,
-  children,
-}: {
-  title: string
-  titleId: string
-  onClose: () => void
-  children: ReactNode
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/50"
-        aria-label="Fermer"
-        onClick={onClose}
-      />
-      <div className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-da-md sm:rounded-2xl">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-base font-extrabold text-[color:var(--fg)]">
-            {title}
-          </h2>
-          <IconButton type="button" label="Fermer" tone="soft" size="sm" onClick={onClose}>
-            <IconClose size={16} />
-          </IconButton>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
-}
 
 type Props = {
   defaultOpen?: boolean
@@ -98,7 +60,7 @@ export function CreatePrestationDialog({ defaultOpen = false }: Props) {
       </IconButton>
 
       {open ? (
-        <ModalShell title="Nouvelle prestation" titleId={titleId} onClose={() => setOpen(false)}>
+        <Dialog open title="Nouvelle prestation" titleId={titleId} onClose={() => setOpen(false)}>
           <p className="mb-4 text-sm text-[color:var(--muted)]">
             Infos showroom de base. Modules et contenu livré se règlent ensuite sur la fiche.
           </p>
@@ -164,7 +126,7 @@ export function CreatePrestationDialog({ defaultOpen = false }: Props) {
               <SubmitCreate />
             </div>
           </form>
-        </ModalShell>
+        </Dialog>
       ) : null}
     </>
   )

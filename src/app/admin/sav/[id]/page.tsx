@@ -1,6 +1,8 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { AdminQueryFlash } from '@/src/components/admin/AdminQueryFlash'
 import { PageTitle, Muted, Button, DaBanner, Eyebrow, daFieldClass } from '@/src/components/ui'
 import { CATEGORY_LABEL, STATUS_LABEL } from '../../../../lib/admin/supportLabels'
 import { requirePlatformAdmin } from '../../../../lib/auth/requirePlatformAdmin'
@@ -66,12 +68,14 @@ export default async function AdminSavTicketPage({ params, searchParams }: Props
         </Muted>
       </div>
 
-      {q.error ? <DaBanner tone="danger" className="mt-4">{q.error}</DaBanner> : null}
-      {q.ok === 'closed' ? <DaBanner tone="success" className="mt-4">Ticket fermé (résolu).</DaBanner> : null}
-      {q.ok === 'reopened' ? <DaBanner tone="success" className="mt-4">Ticket rouvert.</DaBanner> : null}
-      {q.ok === 'nudged' ? (
-        <DaBanner tone="success" className="mt-4">Coach relancé — statut Attente coach.</DaBanner>
-      ) : null}
+      <Suspense fallback={null}>
+        <AdminQueryFlash
+          overrides={{
+            nudged: { tone: 'success', message: 'Coach relancé — statut Attente coach.' },
+            closed: { tone: 'success', message: 'Ticket fermé (résolu).' },
+          }}
+        />
+      </Suspense>
 
       <section className="mt-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
         <Eyebrow>Actions</Eyebrow>

@@ -12,6 +12,7 @@ import { canAccessCoachApp } from '../../../lib/auth/roles'
 import { formatPriceCents } from '../../../lib/prestations/modules'
 import { createClient } from '../../../lib/supabase/server'
 import { revokeCodeAction } from './actions'
+import { EmptyState, PendingFormButton } from '@/src/components/ui'
 
 export const dynamic = 'force-dynamic'
 
@@ -222,11 +223,19 @@ export default async function ProfileCodesPage({
             </h2>
           </div>
           {!filtered.length ? (
-            <p className="px-5 py-8 text-sm text-[color:var(--muted)]">
-              {(codes?.length ?? 0)
-                ? 'Aucun code ne correspond à la recherche.'
-                : 'Aucun code. Utilise Accès app ou Promo pour en créer.'}
-            </p>
+            <EmptyState
+              bordered={false}
+              title={
+                (codes?.length ?? 0)
+                  ? 'Aucun code ne correspond à la recherche.'
+                  : 'Aucun code'
+              }
+              description={
+                (codes?.length ?? 0)
+                  ? undefined
+                  : 'Utilise Accès app ou Promo pour en créer.'
+              }
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] text-left text-sm">
@@ -327,12 +336,14 @@ export default async function ProfileCodesPage({
                             {active ? (
                               <form action={revokeCodeAction}>
                                 <input type="hidden" name="code_id" value={row.id} />
-                                <button
-                                  type="submit"
-                                  className="text-xs font-semibold text-[var(--danger)] hover:underline"
+                                <PendingFormButton
+                                  variant="link"
+                                  size="sm"
+                                  pendingLabel="Révocation…"
+                                  className="!px-0 text-xs font-semibold !text-[var(--danger)]"
                                 >
                                   Révoquer
-                                </button>
+                                </PendingFormButton>
                               </form>
                             ) : null}
                           </div>

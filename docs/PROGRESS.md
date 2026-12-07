@@ -21,10 +21,29 @@
 - Bloc depuis séance : Ajouter = usage (`hub_visible=false`) · → Ma biblio = modèle (slice 103) · **pas** de → Brouillon depuis le parent
 
 ## Now
-- Auth SaaS : billing simu / paywall trial (suite plan)
+- Poser `NEXT_PUBLIC_BOOKING_URL` (Calendly/Cal.com) pour l’embed RDV contact
+- Remplacer les placeholders image/vidéo de la page Bibliothèque (assets coaches)
 - Code d’accès coach admin + garde signup (étape suivante)
 
 ## Done (récent)
+- Fluidité coach P0/P1 : listes soft-nav + `SoftNavLink` · Nutrition pending/anti-`?saved=` · Drive `beginNav` · fiche nav soft · chat sans loading thread · submits pending CRM
+- Fluidité coach P0/P1 : listes soft-nav (`useSoftHubNav` / `SoftNavLink`) · Nutrition pending + anti-`?saved=` · Drive `beginNav` · fiche nav soft · tags/liens/presta redirects silencieux
+- Soft hub nav : `useSoftHubNav` sur Subnav/ZoneBar/PrimaryNav · pas de `loading.tsx` hubs · doc `/admin/design` + rules fluidity / skill coach-ux · P3 cleanup flash/types/exports
+- Lots 6–8 uniformité : CRM fiche flash (`invited`/`unlinked`, pas `?saved=`) · Drive softFlash + `DriveQueryFlash` · EmptyState home/chat/codes · PendingFormButton liens · `BlockedState` « Quota atteint » · preview `shadow-da-*`
+- DA admin alignée coach : `AdminQueryFlash` · EmptyState hubs · PendingFormButton fiches · loading/error segments · CTA primary à droite
+- Cleanup DA coach : ConfirmDialog builder · flash erreurs · EmptyState + loading/error étendus · legacy dashboard editor/chat purgé
+- UI coach lots 1–5 (`/admin/design`) : pastilles · Dialog/Confirm · pending · Empty/Loading/Error · doublons retirés (editor-v2 · WeekCalendar · EditorIcons)
+- Seed admin **Full body à la maison** (8 sem · lun/mer/ven · ~5–6 exos/séance · draft) · `/admin/programs/4e0e3df3-35b8-40dc-bd9b-4744965f5e2c`
+- Seed admin **Power** (Calgary 16 sem · 4j · Force · slot · draft catalogue) · multi-séries chaînées · notes « style de compétition » · `/admin/programs/ab7a0249-67f3-4ff6-b457-38e182250614`
+- Fix builder : unité plateforme `tempo` soft-deleted → restaurée (slice 110) · Power notes → unit `note` active · intensités % → RPE (80%→8, 68%→6-7)
+- Admin/coach exos média : thumbs lazy + autoplay · sign client (cache) · liste sans batch SSR · edit queries en parallèle · recherche pending opacity · Extention triceps → `extention triceps machine.mp4`
+- Logos Krid (bucket `home_page/Logo`) app + site · favicons · `KridMark` storage
+- Pack démo essai : **Studio KRID** (Mon app dark/carbon bleu `#002058` + logo fitness + Remi_coach) · profil public + 5 témoignages avatars · images presta `3-programs` · plans started / bilans soumis
+- Page Profil public (`/plan-marketing-coaching`) : hero + profil + site crédibilité (inclus) + stats/liens + avant/après · nav « Profil public »
+- CDC Réseau biblio packs + points Krid (`docs/CDC-reseau-bibliotheques.md`) · stub `/reseau` aligné · page site Bibliothèque refondue (collab / spécialités / avantages — sans jargon technique)
+- Site SEO : Simulation → `/nos-offres` · pages `/bibliotheque-exercices-gratuite` + `/plan-marketing-coaching` · WhatsApp top bar · nav Mon app / Bibliothèque / Nos offres / Plan marketing
+- Checkout abo coach : liste → `/settings/billing/checkout` · « Utiliser mon code » · avantages Krid + message premiers coachs
+- Billing simu : `coachEntitlement` · paywall proxy hors billing/support · dashboard admin style coach (KPIs · camembert offres · CTA côté coach)
 - Auth coach : plus de carte Session active · redirect serveur `/login` `/signup` `/loginadmin` si déjà connecté · `emailRedirectTo` via `appUrl` · filet `/?code=` → `/auth/callback/coach` · checklist Site URL dans `apps/README.md`
 - Schema cache PostgREST : env Vercel ychq… · `NOTIFY reload` · soft-fail UI (`isSchemaCacheError`) home/clients/catalogues/mine · smoke Remi `Spaceman_Coach` + catalogues Krid OK
 - Auth `/signup` split 50/50 DA Krid + legal CGU/privacy · copy Trainly → Krid (UI visible) · publish site/app
@@ -53,6 +72,9 @@
 - (libre)
 
 ## Done (hotfix)
+- DA mon-app → prestations : revalidate prestations · demo pack ne réécrit plus les couleurs · BrandingLiveSync profile · fallbacks DEFAULT
+- Tags showroom : canon solid brand + brand-fg · démo `/admin/design#showroom-tags`
+- Select aperçu semaine presta : capture + save dédié (plus de reset autosave)
 - Templates parent/enfant : `parent_program_id` (slice 105) · Dupliquer → enfant + reste sur `/programs/templates` · compteurs
 - → Template : `status=draft` · Origine brouillon · omit `?saved=` hubs · slice 104 `source_kind`
 

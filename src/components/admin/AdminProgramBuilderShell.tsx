@@ -55,6 +55,7 @@ import {
 import {
   ProgramBuilderDayBoard,
   useBuilderPhoneLayout,
+  useBuilderTabletLayout,
   type BuilderCompositionApi,
   type BuilderSession,
   type CompositionEditorCatalog,
@@ -146,9 +147,6 @@ function formatUserError(raw: unknown, fallback = 'Une erreur est survenue'): st
   return text
 }
 
-function alertError(raw: unknown, fallback?: string) {
-  window.alert(formatUserError(raw, fallback))
-}
 
 export function AdminProgramBuilderShell({
   program,
@@ -231,6 +229,8 @@ export function AdminProgramBuilderShell({
   const [weekMenuOpen, setWeekMenuOpen] = useState(false)
   const weekMenuRef = useRef<HTMLDivElement>(null)
   const isPhoneLayout = useBuilderPhoneLayout()
+  /** < 1100px : pas de catalogue latéral → onglet Catalogue dans + séance. */
+  const isTabletLayout = useBuilderTabletLayout()
   const { collapse: collapseSidebar } = useSidebarCollapsed(
     isCoachVariant ? 'trainly.coach.sidebar.collapsed' : 'trainly.admin.sidebar.collapsed',
   )
@@ -285,6 +285,16 @@ export function AdminProgramBuilderShell({
   const [pending, setPending] = useState(false)
   const [createDay, setCreateDay] = useState<number | null>(null)
   const [localSoftFlash, setLocalSoftFlash] = useState<string | null>(null)
+  const [localSoftFlashTone, setLocalSoftFlashTone] = useState<'success' | 'danger'>('success')
+
+  function showSoftFlash(message: string, tone: 'success' | 'danger' = 'success') {
+    setLocalSoftFlashTone(tone)
+    setLocalSoftFlash(message)
+  }
+
+  function alertError(raw: unknown, fallback?: string) {
+    showSoftFlash(formatUserError(raw, fallback), 'danger')
+  }
   const compositionApiRef = useRef<BuilderCompositionApi | null>(null)
   /** Invalide close/open/switch concurrents (clic semaines + click-outside). */
   const dayNavGenRef = useRef(0)
@@ -584,7 +594,7 @@ export function AdminProgramBuilderShell({
         return
       }
       applyWeekBoardPatch(res.board)
-      if (res.flash) setLocalSoftFlash(res.flash)
+      if (res.flash) showSoftFlash(res.flash)
       // SSR catch-up (semaines / ordres) — overlays restent jusqu’à match.
       if (res.refresh) router.refresh()
     } finally {
@@ -692,7 +702,7 @@ export function AdminProgramBuilderShell({
   // Soft flash SSR (?ok=) → local + strip URL (évite flash permanent au refresh).
   useEffect(() => {
     if (!softFlash) return
-    setLocalSoftFlash(softFlash)
+    showSoftFlash(softFlash, 'success')
     if (typeof window === 'undefined') return
     const url = new URL(window.location.href)
     if (!url.searchParams.has('ok')) return
@@ -733,7 +743,10 @@ export function AdminProgramBuilderShell({
     const flush = compositionApiRef.current?.flush
     if (!flush) return { ok: true, saved: false }
     const res = await flush()
-    if (!res.ok) return { ok: false }
+    if (!res.ok) {
+      showSoftFlash(res.error || 'Enregistrement impossible — réessaie.', 'danger')
+      return { ok: false }
+    }
     return { ok: true, saved: res.saved }
   }
 
@@ -752,7 +765,7 @@ export function AdminProgramBuilderShell({
       if (dayNavGenRef.current !== gen) return
       setCatalogOpen(false)
       syncDayInUrl(null)
-      if (res.saved) setLocalSoftFlash('Séance enregistrée')
+      if (res.saved) showSoftFlash('Séance enregistrée')
     } finally {
       if (needsSave && dayNavGenRef.current === gen) setPending(false)
     }
@@ -1060,7 +1073,7 @@ export function AdminProgramBuilderShell({
         setFocusedDay(next)
         syncDayInUrl(next)
       }
-      if (res.flash) setLocalSoftFlash(res.flash)
+      if (res.flash) showSoftFlash(res.flash)
       return true
     } finally {
       setPending(false)
@@ -1092,7 +1105,7 @@ export function AdminProgramBuilderShell({
           ...new Set([...prev, ...res.board.deletedSessionIds!]),
         ])
       }
-      if (res.flash) setLocalSoftFlash(res.flash)
+      if (res.flash) showSoftFlash(res.flash)
       // Pas de router.refresh — overlays jusqu’au catch-up SSR.
     } finally {
       setPending(false)
@@ -1125,7 +1138,7 @@ export function AdminProgramBuilderShell({
         ])
       }
       setFocusedDay(calendarStartDay)
-      if (res.flash) setLocalSoftFlash(res.flash)
+      if (res.flash) showSoftFlash(res.flash)
     } finally {
       setPending(false)
     }
@@ -1150,7 +1163,7 @@ export function AdminProgramBuilderShell({
         alertError(res.error)
         return
       }
-      if (flash) setLocalSoftFlash(flash)
+      if (flash) showSoftFlash(flash)
       if (res.append) applyAppendPatch(res.append)
       if (res.board) applyBoardPatch(res.board)
       // Ouvrir le jour seulement pour un append (édition) — pas move/delete en vue compacte.
@@ -1204,7 +1217,7 @@ export function AdminProgramBuilderShell({
       targetId &&
       compositionApiRef.current?.appendToOpenSession(targetId, 'block', blockId)
     ) {
-      setLocalSoftFlash('Bloc ajouté')
+      showSoftFlash('Bloc ajouté')
       return
     }
     const fd = new FormData()
@@ -1224,7 +1237,7 @@ export function AdminProgramBuilderShell({
       targetId &&
       compositionApiRef.current?.appendToOpenSession(targetId, 'exercise', exerciseId)
     ) {
-      setLocalSoftFlash('Exercice ajouté')
+      showSoftFlash('Exercice ajouté')
       return
     }
     const fd = new FormData()
@@ -1357,7 +1370,13 @@ export function AdminProgramBuilderShell({
                 {readOnly ? 'Catalogue Krid' : statusLabel(program.catalog_status)}
               </span>
               {localSoftFlash ? (
-                <span className="hidden truncate text-[10px] font-medium text-[var(--success)] sm:inline">
+                <span
+                  className={`hidden truncate text-[10px] font-medium sm:inline ${
+                    localSoftFlashTone === 'danger'
+                      ? 'text-[var(--danger)]'
+                      : 'text-[var(--success)]'
+                  }`}
+                >
                   · {localSoftFlash}
                 </span>
               ) : null}
@@ -1367,7 +1386,13 @@ export function AdminProgramBuilderShell({
                 .filter(Boolean)
                 .join(' · ')}
               {localSoftFlash ? (
-                <span className="text-[var(--success)] sm:hidden">
+                <span
+                  className={`sm:hidden ${
+                    localSoftFlashTone === 'danger'
+                      ? 'text-[var(--danger)]'
+                      : 'text-[var(--success)]'
+                  }`}
+                >
                   {' '}
                   · {localSoftFlash}
                 </span>
@@ -1592,7 +1617,7 @@ export function AdminProgramBuilderShell({
                     }
                     setInfosCoverPreview(null)
                     setInfosOpen(false)
-                    setLocalSoftFlash(res.flash)
+                    showSoftFlash(res.flash)
                   } finally {
                     setInfosSaving(false)
                   }
@@ -2099,7 +2124,7 @@ export function AdminProgramBuilderShell({
               onExpandedOpenSessionIdChange={setExpandedOpenSessionId}
               registerCompositionApi={readOnly ? undefined : registerCompositionApi}
               onCompositionAutosaved={
-                readOnly ? undefined : () => setLocalSoftFlash('Séance enregistrée')
+                readOnly ? undefined : () => showSoftFlash('Séance enregistrée')
               }
               onCompositionSnapshot={
                 readOnly
@@ -2153,7 +2178,7 @@ export function AdminProgramBuilderShell({
                   ? undefined
                   : (sessionId, patch, flash) => {
                       setSessionMetaPatch((prev) => ({ ...prev, [sessionId]: patch }))
-                      if (flash) setLocalSoftFlash(flash)
+                      if (flash) showSoftFlash(flash)
                     }
               }
               onDeleteSession={
@@ -2494,19 +2519,23 @@ export function AdminProgramBuilderShell({
               : `journée ${createDay + 1}`
           }
           pending={pending}
-          catalogSessions={paletteSessions}
-          onPickLibrarySession={(libraryId) => {
-            const day = createDay
-            setCreateDay(null)
-            addLibrarySession(libraryId, day)
-          }}
+          catalogSessions={isTabletLayout ? paletteSessions : undefined}
+          onPickLibrarySession={
+            isTabletLayout
+              ? (libraryId) => {
+                  const day = createDay
+                  setCreateDay(null)
+                  addLibrarySession(libraryId, day)
+                }
+              : undefined
+          }
           onClose={() => setCreateDay(null)}
           onCreated={(board, day, flash) => {
             applyBoardPatch(board)
             setFocusedDay(day)
             setCatalogOpen(true)
             syncDayInUrl(day)
-            setLocalSoftFlash(flash ?? 'Séance créée')
+            showSoftFlash(flash ?? 'Séance créée')
           }}
           onCatalogPublished={upsertCatalogSession}
         />

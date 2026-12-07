@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import { inboxListTime, initialsFromName, type ChatInboxItem } from '../../lib/chat/chat'
 import { contrastBrandFg } from '../../lib/coach/clientBrandTheme'
+import Button from '../ui/Button'
 import { IconCaret, IconUsers } from '../ui/icons'
 
 type Props = {
@@ -92,12 +93,9 @@ export function ClientMessagesInbox({
             {!hasDm ? (
               <form action={startCoachDmAction}>
                 <input type="hidden" name="slug" value={slug} />
-                <button
-                  type="submit"
-                  className="inline-flex h-9 items-center justify-center rounded-full bg-[var(--brand)] px-3 text-xs font-bold text-[var(--brand-fg)] shadow-da-brand"
-                >
+                <Button type="submit" size="sm" className="!rounded-full !px-3 !py-2 text-xs">
                   Écrire au coach
-                </button>
+                </Button>
               </form>
             ) : null}
           </div>

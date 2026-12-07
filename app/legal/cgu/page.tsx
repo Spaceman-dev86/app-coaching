@@ -1,1 +1,1 @@
-export { default, metadata } from '@/src/app/legal/cgu/page'
+export { default } from '@/src/app/legal/cgu/page'

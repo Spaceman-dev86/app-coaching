@@ -10,7 +10,7 @@ import {
 import { SessionFicheEditor } from '@/src/components/admin/SessionFicheEditor'
 import {
   CoachQueryFlash,
-  PROGRAMS_OMIT_SUCCESS_FLASH,
+  OMIT_SUCCESS_FLASH,
 } from '@/src/components/coach/CoachQueryFlash'
 import { ConfirmSubmitButton, Muted, PageTitle, PendingFormButton } from '@/src/components/ui'
 import { canAccessCoachApp } from '@/src/lib/auth/roles'
@@ -28,8 +28,8 @@ export const dynamic = 'force-dynamic'
 type Props = {
   params: Promise<{ id: string }> | { id: string }
   searchParams?:
-    | Promise<{ error?: string; saved?: string; forked?: string; returnTo?: string }>
-    | { error?: string; saved?: string; forked?: string; returnTo?: string }
+    | Promise<{ error?: string; forked?: string; returnTo?: string }>
+    | { error?: string; forked?: string; returnTo?: string }
 }
 
 export default async function CoachSessionBrouillonEditPage({ params, searchParams }: Props) {
@@ -50,7 +50,7 @@ export default async function CoachSessionBrouillonEditPage({ params, searchPara
   const { data: sessionRaw } = await supabase
     .from('session_library' as never)
     .select(
-      'id, name, notes, status, allow_duplicate, objective_ressenti, objective_note, objective_difficulty',
+      'id, name, notes, status, sport_id, allow_duplicate, objective_ressenti, objective_note, objective_difficulty',
     )
     .eq('id' as never, id as never)
     .eq('coach_id' as never, user.id as never)
@@ -65,6 +65,7 @@ export default async function CoachSessionBrouillonEditPage({ params, searchPara
     name: string
     notes: string | null
     status: string
+    sport_id: string | null
     allow_duplicate: boolean
     objective_ressenti: boolean
     objective_note: boolean
@@ -130,7 +131,7 @@ export default async function CoachSessionBrouillonEditPage({ params, searchPara
   return (
     <div className="mx-auto grid max-w-2xl gap-5">
       <Suspense fallback={null}>
-        <CoachQueryFlash omitKeys={PROGRAMS_OMIT_SUCCESS_FLASH} />
+        <CoachQueryFlash omitKeys={OMIT_SUCCESS_FLASH} />
       </Suspense>
       <div>
         <p className="text-sm text-[color:var(--muted)]">
@@ -159,6 +160,7 @@ export default async function CoachSessionBrouillonEditPage({ params, searchPara
           initial={{
             name: session.name,
             notes: session.notes ?? '',
+            sport_id: session.sport_id ?? '',
             allow_duplicate: session.allow_duplicate !== false,
             objective_ressenti: session.objective_ressenti !== false,
             objective_note: session.objective_note !== false,

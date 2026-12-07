@@ -7,6 +7,7 @@ import { isPlatformAdmin } from '../../../lib/auth/roles'
 import { markPasswordSet } from '../../../lib/auth/password'
 import { createClient } from '../../../lib/supabase/client'
 import { appUrl, siteUrl } from '../../../lib/urls'
+import { KridBrandLockup } from '@/src/components/brand/KridLogo'
 import { Button, Input } from '../../../components/ui'
 
 type LoginVariant = 'coach' | 'admin'
@@ -243,7 +244,10 @@ export default function LoginClient({ variant, entry = 'default' }: Props) {
       {/* Colonne formulaire — largeur forcée via .auth-split (globals.css) */}
       <section className="auth-split__form">
             <div className="flex items-center justify-between gap-3">
-          <div className="text-base font-extrabold tracking-tight text-[var(--brand)]">Krid</div>
+          <KridBrandLockup
+            markSize="sm"
+            wordmarkClassName="tracking-tight text-[var(--brand)]"
+          />
           {fromSite ? (
             <a
               href={siteUrl('/')}
@@ -270,15 +274,6 @@ export default function LoginClient({ variant, entry = 'default' }: Props) {
             ) : null}
             <h1 className="text-[2rem] font-extrabold tracking-tight text-white">{title}</h1>
             <p className="text-[15px] text-white/55">{description}</p>
-            {!isAdmin && !fromSite ? (
-              <p className="text-sm text-white/45">
-                Les clients :{' '}
-                <Link href="/login/client" className="font-semibold text-[var(--brand)] underline underline-offset-2">
-                  connexion client
-                </Link>
-                .
-              </p>
-            ) : null}
           </div>
 
           {authError === 'client_sur_coach_login' ? (

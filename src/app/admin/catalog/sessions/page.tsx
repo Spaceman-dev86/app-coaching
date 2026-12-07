@@ -173,7 +173,7 @@ export default async function AdminCatalogSessionsPage({ searchParams }: Props) 
         </form>
       )}
 
-      {error ? <p className="mb-4 text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="mb-4 text-sm text-[var(--danger)]">{error}</p> : null}
 
       <section className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
         <p className="mb-3 text-[11px] font-semibold text-[color:var(--muted)]">

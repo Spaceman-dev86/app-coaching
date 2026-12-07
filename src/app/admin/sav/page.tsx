@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { PageTitle, Muted, DaBanner } from '@/src/components/ui'
+import { PageTitle, Muted, DaBanner, EmptyState } from '@/src/components/ui'
 import { requirePlatformAdmin } from '../../../lib/auth/requirePlatformAdmin'
 import { STATUS_LABEL, CATEGORY_LABEL } from '../../../lib/admin/supportLabels'
 import { listAdminUnreadTicketIds } from '../../../lib/admin/savUnread'
@@ -113,9 +113,10 @@ export default async function AdminSavPage({ searchParams }: Props) {
           Table SAV absente ou erreur : <code className="text-xs">{error.message}</code>
         </DaBanner>
       ) : !tickets?.length ? (
-        <p className="rounded-[var(--radius-md)] border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-10 text-center text-sm text-[color:var(--muted)]">
-          Aucun ticket. Les coaches créent un ticket depuis Settings → Aide.
-        </p>
+        <EmptyState
+          title="Aucun ticket"
+          description="Les coaches créent un ticket depuis Settings → Aide."
+        />
       ) : (
         <ul className="grid gap-2">
           {tickets.map((t) => {

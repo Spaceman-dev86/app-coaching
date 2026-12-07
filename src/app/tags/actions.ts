@@ -38,7 +38,7 @@ export async function createCoachSportAction(formData: FormData) {
   } as never)
   if (error) redirect(dest('sports', 'error=' + encodeURIComponent(uniqueMsg(error.message))))
   revalidateTags()
-  redirect(dest('sports', 'saved=1'))
+  redirect(dest('sports'))
 }
 
 export async function renameCoachSportAction(formData: FormData) {
@@ -54,7 +54,7 @@ export async function renameCoachSportAction(formData: FormData) {
     .is('deleted_at' as never, null)
   if (error) redirect(dest('sports', 'error=' + encodeURIComponent(uniqueMsg(error.message))))
   revalidateTags()
-  redirect(dest('sports', 'saved=1'))
+  redirect(dest('sports'))
 }
 
 export async function archiveCoachSportAction(formData: FormData) {
@@ -109,7 +109,7 @@ export async function createCoachTypeAction(formData: FormData) {
   } as never)
   if (error) redirect(dest('types', 'error=' + encodeURIComponent(uniqueMsg(error.message))))
   revalidateTags()
-  redirect(dest('types', 'saved=1'))
+  redirect(dest('types'))
 }
 
 export async function renameCoachTypeAction(formData: FormData) {
@@ -125,7 +125,7 @@ export async function renameCoachTypeAction(formData: FormData) {
     .is('deleted_at' as never, null)
   if (error) redirect(dest('types', 'error=' + encodeURIComponent(uniqueMsg(error.message))))
   revalidateTags()
-  redirect(dest('types', 'saved=1'))
+  redirect(dest('types'))
 }
 
 export async function archiveCoachTypeAction(formData: FormData) {
@@ -199,7 +199,7 @@ export async function createCoachUnitAction(formData: FormData) {
   } as never)
   if (error) redirect(dest('units', 'error=' + encodeURIComponent(uniqueMsg(error.message))))
   revalidateTags()
-  redirect(dest('units', 'saved=1'))
+  redirect(dest('units'))
 }
 
 export async function updateCoachUnitAction(formData: FormData) {
@@ -244,7 +244,7 @@ export async function updateCoachUnitAction(formData: FormData) {
     .is('deleted_at' as never, null)
   if (error) redirect(dest('units', 'error=' + encodeURIComponent(uniqueMsg(error.message))))
   revalidateTags()
-  redirect(dest('units', 'saved=1'))
+  redirect(dest('units'))
 }
 
 export async function archiveCoachUnitAction(formData: FormData) {

@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 
 import { unlinkGroupDriveFolderAction } from '@/src/app/clients/groupes/actions'
 import { GroupDriveLinkForm } from '@/src/components/coach/GroupDriveLinkForm'
-import { Button } from '@/src/components/ui'
+import { Button, EmptyState } from '@/src/components/ui'
 import { canAccessCoachApp } from '../../../../../lib/auth/roles'
 import { createClient } from '../../../../../lib/supabase/server'
 
@@ -181,14 +181,22 @@ export default async function GroupDrivePage({ params }: Props) {
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-3 text-xs text-[color:var(--muted)]">Aucun fichier dans ce dossier.</p>
+                    <EmptyState
+                      bordered={false}
+                      className="mt-3 !py-4"
+                      title="Aucun fichier dans ce dossier."
+                    />
                   )}
                 </li>
               )
             })}
           </ul>
         ) : (
-          <p className="mt-3 text-sm text-[color:var(--muted)]">Aucun dossier lié pour l’instant.</p>
+          <EmptyState
+            bordered={false}
+            className="mt-3"
+            title="Aucun dossier lié pour l’instant."
+          />
         )}
 
         {standaloneFiles.length ? (

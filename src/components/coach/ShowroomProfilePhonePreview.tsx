@@ -13,6 +13,7 @@ import { reorderShowroomPrestationsAction } from '@/src/app/profile/actions'
 import PhoneMockupFrameClient from '@/src/components/PhoneMockupFrameClient'
 import { IosStatusBar } from '@/src/components/client-portal/IosStatusBar'
 import { ShowroomAppCard } from '@/src/components/showroom/ShowroomAppCard'
+import { ShowroomTag } from '@/src/components/showroom/ShowroomTag'
 import { ShowroomTestimonialsCarousel } from '@/src/components/showroom/ShowroomTestimonialsCarousel'
 import { ShowroomVideoEmbed } from '@/src/components/showroom/ShowroomVideoEmbed'
 import {
@@ -194,7 +195,7 @@ export function ShowroomProfilePhonePreview({
       >
         {!isClient && prospectStep !== 'list' ? (
           <div
-            className={`absolute inset-x-0 bottom-0 top-[1.85rem] z-[40] flex flex-col overflow-y-auto px-3 py-3 ${pageBg}`}
+            className="absolute inset-x-0 bottom-0 top-[1.85rem] z-[40] flex flex-col overflow-y-auto bg-[var(--page-bg)] px-3 py-3"
           >
             {prospectStep === 'discuss' ? (
               <>
@@ -271,7 +272,7 @@ export function ShowroomProfilePhonePreview({
                       if (!discussCanSend) return
                       setDiscussCoachHint(true)
                     }}
-                    className="inline-flex w-full justify-center rounded-full px-4 py-2 text-[11px] font-bold shadow-md disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex w-full justify-center rounded-full px-4 py-2 text-[11px] font-bold shadow-da-sm disabled:cursor-not-allowed disabled:opacity-40"
                     style={{ background: brand, color: brandFg }}
                   >
                     Envoyer
@@ -341,7 +342,7 @@ export function ShowroomProfilePhonePreview({
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[60] pt-[0.58rem] pb-1">
           <IosStatusBar
             light
-            className="!pl-[1.35rem] !pr-[1.15rem] !text-[10px] drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)]"
+            className="!pl-[1.35rem] !pr-[1.15rem] !text-[10px] shadow-da-sm"
           />
         </div>
 
@@ -358,7 +359,7 @@ export function ShowroomProfilePhonePreview({
                 <img
                   src={coverUrl!}
                   alt=""
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="absolute inset-0 h-full w-full object-cover object-[center_12%]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/25 to-black/75" />
               </>
@@ -376,7 +377,7 @@ export function ShowroomProfilePhonePreview({
                 <img
                   src={photoUrl}
                   alt=""
-                  className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-white/90"
+                  className="h-8 w-8 shrink-0 rounded-full object-cover object-[center_8%] ring-2 ring-white/90"
                 />
               ) : (
                 <div
@@ -395,17 +396,13 @@ export function ShowroomProfilePhonePreview({
             </div>
           </div>
 
-          <div className={`relative z-[1] px-3 py-3 ${pageBg}`}>
+          <div className="relative z-[1] px-3 py-3">
             {headerTags.length ? (
               <div className="mb-2.5 flex flex-wrap gap-1">
                 {headerTags.slice(0, 8).map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full px-2 py-0.5 text-[9px] font-bold"
-                    style={{ background: brand, color: brandFg }}
-                  >
+                  <ShowroomTag key={tag} brandColor={brand} tone="solid" size="sm">
                     {tag}
-                  </span>
+                  </ShowroomTag>
                 ))}
               </div>
             ) : null}
@@ -547,7 +544,7 @@ export function ShowroomProfilePhonePreview({
                     resetDiscussForm()
                     setProspectStep('discuss')
                   }}
-                  className="inline-flex w-full justify-center rounded-full px-4 py-2 text-[11px] font-bold shadow-md"
+                  className="inline-flex w-full justify-center rounded-full px-4 py-2 text-[11px] font-bold shadow-da-sm"
                   style={{ background: brand, color: brandFg }}
                 >
                   Je suis intéressé

@@ -4,7 +4,10 @@ import { notFound, redirect } from 'next/navigation'
 
 import { PageTitle } from '@/src/components/ui'
 import { ClientsSubnav } from '../../../../components/coach/ClientsSubnav'
-import { CoachQueryFlash } from '../../../../components/coach/CoachQueryFlash'
+import {
+  OMIT_SUCCESS_FLASH,
+  CoachQueryFlash,
+} from '../../../../components/coach/CoachQueryFlash'
 import { GroupFicheNav } from '../../../../components/coach/GroupFicheNav'
 import { canAccessCoachApp } from '../../../../lib/auth/roles'
 import { createClient } from '../../../../lib/supabase/server'
@@ -89,14 +92,7 @@ export default async function GroupFicheLayout({ children, params }: Props) {
       <GroupFicheNav groupId={group.id} />
 
       <Suspense fallback={null}>
-        <CoachQueryFlash
-          overrides={{
-            created: { tone: 'success', message: 'Groupe créé' },
-            saved: { tone: 'success', message: 'Enregistré' },
-            sent: { tone: 'success', message: 'Bilan envoyé' },
-            pushed: { tone: 'success', message: 'Contenu envoyé aux membres' },
-          }}
-        />
+        <CoachQueryFlash omitKeys={OMIT_SUCCESS_FLASH} />
       </Suspense>
 
       {children}

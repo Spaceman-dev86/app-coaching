@@ -4,7 +4,14 @@ import { useActionState, useEffect, useMemo, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 
 import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
-import { Button, IconCalendar, IconClock, daFieldClass, daSelectClass } from '@/src/components/ui'
+import {
+  Button,
+  Dialog,
+  IconCalendar,
+  IconClock,
+  daFieldClass,
+  daSelectClass,
+} from '@/src/components/ui'
 import {
   findCoachConflicts,
   formatRdvWhen,
@@ -106,23 +113,8 @@ export function CoachRdvProposeModal({
     conflicts.length > 0 || (state?.ok === false && state.reason === 'conflict')
   const blocked = showConflict && !confirmConflict
 
-  if (!open) return null
-
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center" role="dialog" aria-modal>
-      <button type="button" className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" aria-label="Fermer" onClick={onClose} />
-      <div className="relative z-[1] max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[1.25rem] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-md sm:rounded-[1.25rem] sm:p-5">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="text-sm font-extrabold text-[color:var(--fg)]">Proposer un RDV</p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full px-2 py-1 text-xs font-bold text-[color:var(--muted)] hover:bg-[var(--accent)]"
-          >
-            Fermer
-          </button>
-        </div>
-
+    <Dialog open={open} title="Proposer un RDV" titleId="rdv-propose-title" onClose={onClose} maxWidthClass="max-w-md">
         <form action={formAction} className="grid gap-3">
           <input type="hidden" name="return_to" value={returnTo} />
           {confirmConflict ? <input type="hidden" name="confirm_conflict" value="1" /> : null}
@@ -317,7 +309,6 @@ export function CoachRdvProposeModal({
 
           <ProposeSubmitButton blocked={blocked} />
         </form>
-      </div>
-    </div>
+    </Dialog>
   )
 }

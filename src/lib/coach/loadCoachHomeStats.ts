@@ -74,7 +74,9 @@ function finishedDayIso(row: { finished_at: string | null; actual_date: string |
 export async function loadCoachHomeStats(
   supabase: SupabaseClient,
   coachId: string,
+  opts?: { includeDemo?: boolean },
 ): Promise<CoachHomeStats> {
+  const includeDemo = opts?.includeDemo !== false
   const now = new Date()
   const todayStart = startOfLocalDay(now)
   const yesterdayStart = addDays(todayStart, -1)
@@ -104,7 +106,7 @@ export async function loadCoachHomeStats(
   ] = await Promise.all([
     supabase
       .from('clients')
-      .select('id, status, created_at, first_name, last_name, email')
+      .select('id, status, created_at, first_name, last_name, email, is_demo')
       .eq('coach_id', coachId)
       .is('deleted_at', null),
     supabase
@@ -158,8 +160,16 @@ export async function loadCoachHomeStats(
   if (clientsRes.error && !isSchemaCacheError(clientsRes.error.message) && process.env.NODE_ENV !== 'production') {
     console.warn('[loadCoachHomeStats] clients', clientsRes.error.message)
   }
-  const clients = clientsRes.error ? [] : (clientsRes.data ?? [])
-  const grantRows = grantsRes.error ? [] : (grantsRes.data ?? [])
+  const clientsRaw = clientsRes.error ? [] : (clientsRes.data ?? [])
+  const clients = includeDemo
+    ? clientsRaw
+    : clientsRaw.filter((c) => !(c as { is_demo?: boolean | null }).is_demo)
+  const demoIds = new Set(
+    clientsRaw.filter((c) => (c as { is_demo?: boolean | null }).is_demo).map((c) => c.id),
+  )
+  const grantRows = (grantsRes.error ? [] : (grantsRes.data ?? [])).filter(
+    (g) => includeDemo || !demoIds.has(g.client_id),
+  )
   const grantClientIds = new Set(grantRows.map((g) => g.client_id))
   const statusActiveIds = new Set(
     clients.filter((c) => c.status === 'active' || c.status === 'invited').map((c) => c.id),

@@ -6,6 +6,7 @@ import { useFormStatus } from 'react-dom'
 
 import { deleteTemplateAction } from '@/src/app/clients/bilans/actions'
 import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
+import { EmptyState } from '@/src/components/ui'
 import type { BilanSchema } from '@/src/lib/bilans/bilans'
 
 type TemplateItem = {
@@ -46,9 +47,10 @@ export function BilanTemplatesList({ templates }: { templates: TemplateItem[] })
 
   if (!templates.length) {
     return (
-      <p className="text-sm text-[color:var(--muted)]">
-        Aucun template. Utilise + pour en créer un (ou enregistre un brouillon).
-      </p>
+      <EmptyState
+        title="Aucun template"
+        description="Utilise + pour en créer un (ou enregistre un brouillon)."
+      />
     )
   }
 

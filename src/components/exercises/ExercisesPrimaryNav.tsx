@@ -1,8 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { Suspense, useTransition } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { Suspense } from 'react'
+import { usePathname } from 'next/navigation'
+
+import { useSoftHubNav } from '@/src/components/shell/useSoftHubNav'
 
 function tabClass(active: boolean) {
   return active
@@ -11,7 +13,10 @@ function tabClass(active: boolean) {
 }
 
 const TABS = [
-  { href: '/exercises', label: 'Exercices', match: (p: string) =>
+  {
+    href: '/exercises',
+    label: 'Exercices',
+    match: (p: string) =>
       p.startsWith('/exercises') &&
       !p.startsWith('/exercises/blocks') &&
       !p.startsWith('/exercises/tags'),
@@ -30,8 +35,7 @@ const TABS = [
 
 function ExercisesPrimaryNavInner() {
   const pathname = usePathname() || '/exercises'
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
+  const { pending, go } = useSoftHubNav()
 
   return (
     <nav
@@ -41,20 +45,25 @@ function ExercisesPrimaryNavInner() {
       aria-label="Section Exercices"
       data-builder-chrome
     >
-      {TABS.map((t) => (
-        <Link
-          key={t.href}
-          href={t.href}
-          prefetch
-          className={tabClass(t.match(pathname))}
-          onClick={(e) => {
-            e.preventDefault()
-            startTransition(() => router.push(t.href))
-          }}
-        >
-          {t.label}
-        </Link>
-      ))}
+      {TABS.map((t) => {
+        const active = t.match(pathname)
+        return (
+          <Link
+            key={t.href}
+            href={t.href}
+            prefetch
+            className={tabClass(active)}
+            aria-current={active ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault()
+              if (active) return
+              go(t.href)
+            }}
+          >
+            {t.label}
+          </Link>
+        )
+      })}
     </nav>
   )
 }

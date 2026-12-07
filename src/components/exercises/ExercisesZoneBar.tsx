@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useRef, useTransition } from 'react'
 
+import { useSoftHubNav } from '@/src/components/shell/useSoftHubNav'
 import { IconSearch, daSelectClass } from '@/src/components/ui'
 
 type SportOption = { id: string; label: string }
@@ -109,7 +110,9 @@ function ExercisesZoneBarInner({
   const pathname = usePathname() || basePath
   const router = useRouter()
   const sp = useSearchParams()
-  const [pending, startTransition] = useTransition()
+  const [filterPending, startFilter] = useTransition()
+  const { pending: zonePending, go } = useSoftHubNav()
+  const pending = filterPending || zonePending
   const qTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const tab = sp.get('tab') ?? 'sports'
   const zones = zonesFor(kind, pathname, tab)
@@ -126,15 +129,13 @@ function ExercisesZoneBarInner({
       else params.set(k, v)
     }
     const qs = params.toString()
-    startTransition(() => {
+    startFilter(() => {
       router.replace(qs ? `${basePath}?${qs}` : basePath)
     })
   }
 
   function goZone(href: string) {
-    startTransition(() => {
-      router.replace(href)
-    })
+    go(href, 'replace')
   }
 
   const aria =

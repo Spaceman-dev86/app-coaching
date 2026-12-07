@@ -19,6 +19,8 @@ import {
   type ChatMessageRow,
 } from '../../lib/chat/chat'
 import { DEFAULT_CLIENT_PRIMARY_COLOR } from '../../lib/coach/defaultClientPrimaryColor'
+import Button from '../ui/Button'
+import { EmptyState } from '../ui/EmptyState'
 import { IconCaret, IconPlus } from '../ui/icons'
 import { ChatAudioBubble } from './ChatAudioBubble'
 import { useChatRealtime } from './useChatRealtime'
@@ -691,11 +693,15 @@ export function ChatThreadClient({
         className="coach-chat__thread-scroll min-h-0 flex-1 space-y-1.5 px-3 py-3 sm:px-4"
       >
         {!filtered.length ? (
-          <p className="py-10 text-center text-sm text-[color:var(--muted)]">
-            {threadSearch || mediaFilter !== 'all'
-              ? 'Aucun message pour ce filtre.'
-              : 'Écris le premier message.'}
-          </p>
+          <EmptyState
+            bordered={false}
+            className="py-10"
+            title={
+              threadSearch || mediaFilter !== 'all'
+                ? 'Aucun message pour ce filtre.'
+                : 'Écris le premier message.'
+            }
+          />
         ) : (
           blocks.map((block) => {
             if (block.kind === 'day') {
@@ -1267,10 +1273,11 @@ export function ChatThreadClient({
               {recording ? '■' : '🎤'}
             </button>
           ) : (
-            <button
+            <Button
               type="submit"
               disabled={sending || (!body.trim() && !pending)}
-              className="shrink-0 self-center rounded-full bg-[var(--brand)] px-4 py-2.5 text-sm font-bold text-[var(--brand-fg)] shadow-da-sm disabled:opacity-50"
+              size="sm"
+              className="!shrink-0 !self-center !rounded-full !px-4 !py-2.5 text-sm"
               style={
                 !coachUi && primaryColor
                   ? ({ ['--brand']: primaryColor } as CSSProperties)
@@ -1278,7 +1285,7 @@ export function ChatThreadClient({
               }
             >
               {sending ? '…' : 'Envoyer'}
-            </button>
+            </Button>
           )}
         </form>
       </div>

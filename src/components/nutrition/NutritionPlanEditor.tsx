@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 
-import { Button } from '@/src/components/ui'
+import { PendingFormButton } from '@/src/components/ui'
 import {
   DAY_LABELS,
   MEAL_SLOT_LABELS,
@@ -150,9 +150,9 @@ export function NutritionPlanEditor({
               <option value="template">Template</option>
             </select>
           </div>
-          <Button type="submit" className="!rounded-xl !px-4 !py-2.5 text-sm">
+          <PendingFormButton type="submit" className="!rounded-xl !px-4 !py-2.5 text-sm">
             Enregistrer
-          </Button>
+          </PendingFormButton>
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -308,12 +308,9 @@ export function NutritionPlanEditor({
               </option>
             ))}
           </select>
-          <button
-            type="submit"
-            className="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white"
-          >
+          <PendingFormButton type="submit" pendingLabel="Envoi…" className="!rounded-xl !px-4 !py-2 text-sm">
             Envoyer
-          </button>
+          </PendingFormButton>
         </form>
       </section>
     </div>

@@ -2,18 +2,79 @@
 
 import { appUrl } from '@/lib/urls'
 import Link from 'next/link'
+import { useState } from 'react'
 
-import { PRICING_PLANS, buildContactOfferHref, type PricingPlan } from '../../lib/appPricing'
+import {
+  PRICING_PLANS,
+  buildContactOfferHref,
+  getPlanDisplayPrice,
+  type PricingBillingInterval,
+  type PricingPlan,
+} from '../../lib/appPricing'
 import { Container, SectionHeading } from './index'
+
+function BillingIntervalSwitch({
+  value,
+  onChange,
+}: {
+  value: PricingBillingInterval
+  onChange: (next: PricingBillingInterval) => void
+}) {
+  return (
+    <div className="mx-auto mt-8 flex flex-col items-center gap-2">
+      <div
+        role="group"
+        aria-label="Période de facturation"
+        className="inline-flex rounded-full bg-[#f8f6fa] p-1 ring-1 ring-black/10"
+      >
+        {(
+          [
+            { id: 'month' as const, label: 'Mensuel' },
+            { id: 'year' as const, label: 'Annuel' },
+          ] as const
+        ).map((option) => {
+          const active = value === option.id
+          return (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(option.id)}
+              className={[
+                'relative inline-flex h-10 min-w-[7.5rem] items-center justify-center rounded-full px-4 text-sm font-extrabold transition',
+                active
+                  ? 'bg-gradient-to-r from-[#d6c4e8] to-[#341c44] text-white shadow-[0_6px_16px_rgba(52,28,68,0.2)]'
+                  : 'text-[#341c44]/70 hover:text-[#341c44]',
+              ].join(' ')}
+            >
+              {option.label}
+            </button>
+          )
+        })}
+      </div>
+      {value === 'year' ? (
+        <p className="text-xs font-semibold text-[#9b6bb8]">2 mois offerts · facturé à l&apos;année</p>
+      ) : (
+        <p className="text-xs font-semibold text-black/40">Sans engagement</p>
+      )}
+    </div>
+  )
+}
 
 function PricingCard({
   plan,
+  interval,
 }: {
   plan: PricingPlan
+  interval: PricingBillingInterval
 }) {
+  const display =
+    plan.monthlyPrice !== undefined ? getPlanDisplayPrice(plan.monthlyPrice, interval) : null
+
+  const priceForClientCalc = display?.amount ?? plan.monthlyPrice
   const pricePerClient =
-    plan.monthlyPrice !== undefined && plan.clientsForPriceCalc
-      ? plan.monthlyPrice / plan.clientsForPriceCalc
+    priceForClientCalc !== undefined && plan.clientsForPriceCalc
+      ? priceForClientCalc / plan.clientsForPriceCalc
       : null
 
   const formattedPricePerClient =
@@ -25,9 +86,7 @@ function PricingCard({
     <article
       className={[
         'flex h-full flex-col rounded-[1.75rem] border bg-white p-5 shadow-[0_12px_32px_rgba(52,28,68,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(52,28,68,0.1)] sm:p-6',
-        plan.highlighted
-          ? 'border-[#9b6bb8] ring-2 ring-[#9b6bb8]/25'
-          : 'border-black/10',
+        plan.highlighted ? 'border-[#9b6bb8] ring-2 ring-[#9b6bb8]/25' : 'border-black/10',
       ].join(' ')}
     >
       {plan.highlighted ? (
@@ -46,26 +105,34 @@ function PricingCard({
 
       <div className="mt-5 flex items-end gap-1">
         <div className="text-4xl font-extrabold tracking-tight text-[#341c44]">
-          {plan.monthlyPrice !== undefined ? (
+          {display ? (
             <>
               {plan.pricePrefix ? (
                 <span className="mr-2 text-sm font-extrabold uppercase tracking-wide text-black/45">
                   {plan.pricePrefix}
                 </span>
               ) : null}
-              {plan.monthlyPrice}€
+              {display.amount}€
             </>
           ) : (
             'Sur devis'
           )}
         </div>
-        {plan.monthlyPrice !== undefined ? <div className="pb-1 text-sm font-semibold text-black/45">/ mois</div> : null}
+        {display ? <div className="pb-1 text-sm font-semibold text-black/45">{display.periodLabel}</div> : null}
       </div>
 
-      <div className="mt-1 text-xs font-semibold text-black/45">
-        {plan.setupFeeLabel ??
-          (plan.setupFee && plan.setupFee > 0 ? `+ ${plan.setupFee}€ de mise en place` : 'Sans frais de mise en place')}
-      </div>
+      {display?.yearlyTotal != null ? (
+        <div className="mt-1 text-xs font-semibold text-[#9b6bb8]">
+          {display.yearlyTotal}€ / an · {display.savingsLabel}
+        </div>
+      ) : (
+        <div className="mt-1 text-xs font-semibold text-black/45">
+          {plan.setupFeeLabel ??
+            (plan.setupFee && plan.setupFee > 0
+              ? `+ ${plan.setupFee}€ de mise en place`
+              : 'Sans frais de mise en place')}
+        </div>
+      )}
 
       {formattedPricePerClient ? (
         <div className="mt-2 inline-flex w-fit rounded-full bg-[#faf9fb] px-3 py-1 text-xs font-extrabold text-black/55 ring-1 ring-black/10">
@@ -126,6 +193,8 @@ function PricingCard({
 }
 
 export default function AppPricingSection() {
+  const [interval, setInterval] = useState<PricingBillingInterval>('month')
+
   return (
     <section className="bg-white">
       <Container className="py-12 md:py-16">
@@ -133,23 +202,22 @@ export default function AppPricingSection() {
           <SectionHeading
             title="Nos offres"
             titleClassName="text-[#9b6bb8]"
-            subtitle="Des formules claires pour lancer ton app, la faire grandir, et passer en Studio quand tu veux construire un actif rachetable."
+            subtitle="Starter pour prouver. Business pour faire tourner ton studio. Scale pour fidéliser et sortir sur les stores. Studio pour devenir propriétaire."
             className="[&_h2]:text-3xl [&_h2]:sm:text-4xl [&_h2]:md:text-5xl"
           />
         </div>
 
+        <BillingIntervalSwitch value={interval} onChange={setInterval} />
+
         <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
           {PRICING_PLANS.map((plan) => (
-            <PricingCard
-              key={plan.id}
-              plan={plan}
-            />
+            <PricingCard key={plan.id} plan={plan} interval={interval} />
           ))}
         </div>
 
         <p className="mx-auto mt-8 max-w-2xl text-center text-sm leading-relaxed text-black/60 sm:text-base">
-          Si tu as des besoins particuliers pour ton application, n&apos;hésite pas à nous contacter — nous
-          serons ravis de répondre à ta demande.
+          PWA et Strava sont inclus dès Starter. La vraie montée en gamme, c&apos;est l&apos;automatisation,
+          la marque complète, puis l&apos;engagement client et les stores.
         </p>
 
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

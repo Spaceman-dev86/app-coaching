@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
 import { Button, Muted, PageTitle } from '@/src/components/ui'
-import { isPngOrGifMedia, isVideoMedia, signExerciseMediaUrl } from '@/src/lib/exerciseMedia'
+import { isPngOrGifMedia, isVideoMedia, signExerciseMediaUrl, videoPreviewSrc } from '@/src/lib/exerciseMedia'
 import { canAccessCoachApp } from '../../../lib/auth/roles'
 import { getExercise } from '../../../lib/exercises/library'
 import { createClient } from '../../../lib/supabase/server'
@@ -64,15 +64,17 @@ export default async function KridExerciseDetailPage({ params }: Props) {
 
       <article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-da-sm">
         {demoMediaUrl ? (
-          <div className="mb-4 overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--page-bg)]">
+          <div className="media-frame mb-4 overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)]">
             {isVideoMedia(exercise.demo_media_path ?? demoMediaUrl) ? (
               <video
-                src={demoMediaUrl}
+                src={videoPreviewSrc(demoMediaUrl)}
                 className="mx-auto max-h-80 w-full object-contain p-2"
                 controls
                 muted
                 playsInline
                 loop
+                autoPlay
+                preload="metadata"
               />
             ) : (
               /* eslint-disable-next-line @next/next/no-img-element */

@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react'
 
+import { readableBrandInk } from '@/src/lib/coach/clientBrandTheme'
+
 type Props = {
   appName: string
   title?: string | null
@@ -31,6 +33,8 @@ export function ShowroomAppCard({
   const body = pitch?.trim() || DEFAULT_PITCH
   const letter = appName.slice(0, 1).toUpperCase()
   const items = features.map((f) => f.trim()).filter(Boolean).slice(0, 8)
+  // Brand trop claire (blanc…) → encre assombrie pour ✓ / accents texte.
+  const accentInk = readableBrandInk(brand)
 
   return (
     <section
@@ -94,7 +98,7 @@ export function ShowroomAppCard({
                     className={`mt-[1px] shrink-0 font-bold leading-none ${
                       compact ? 'text-[11px]' : 'text-sm'
                     }`}
-                    style={{ color: brand }}
+                    style={{ color: accentInk }}
                     aria-hidden
                   >
                     ✓

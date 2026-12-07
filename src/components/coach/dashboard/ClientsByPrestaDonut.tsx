@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { EmptyState } from '@/src/components/ui'
 import type { DashboardPrestaSlice } from '@/src/lib/coach/loadCoachHomeStats'
 
 /** Camembert 100 % famille Krid (lavande → orchid → plum). */
@@ -132,12 +133,14 @@ export function ClientsByPrestaDonut({
 
         <ul className="grid gap-2.5">
           {slices.length === 0 ? (
-            <li className="text-sm text-[color:var(--muted)]">Aucune presta active</li>
+            <li>
+              <EmptyState bordered={false} className="!px-0 !py-1" title="Aucune presta active" />
+            </li>
           ) : (
             slices.map((s, i) => (
               <li key={s.id} className="flex items-center gap-2.5 text-sm">
                 <span
-                  className="h-8 w-1.5 shrink-0 rounded-full shadow-[0_0_10px_color-mix(in_srgb,var(--brand)_35%,transparent)]"
+                  className="h-8 w-1.5 shrink-0 rounded-full shadow-da-sm"
                   style={{ background: SLICE_COLORS[i % SLICE_COLORS.length] }}
                 />
                 <span className="min-w-0 flex-1 truncate text-[color:var(--muted)]">{s.name}</span>

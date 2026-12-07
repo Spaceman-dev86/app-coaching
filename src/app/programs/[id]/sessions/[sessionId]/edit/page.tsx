@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { loadProgramSessionBoardSnapshot } from '@/src/app/admin/programs/programSessionActions'
 import {
   CoachQueryFlash,
-  PROGRAMS_OMIT_SUCCESS_FLASH,
+  OMIT_SUCCESS_FLASH,
 } from '@/src/components/coach/CoachQueryFlash'
 import { CoachProgramSessionEditClient } from '@/src/components/programs/CoachProgramSessionEditClient'
 import { canAccessCoachApp, isPlatformAdmin } from '@/src/lib/auth/roles'
@@ -188,7 +188,7 @@ export default async function CoachProgramSessionEditPage({ params, searchParams
   return (
     <>
       <Suspense fallback={null}>
-        <CoachQueryFlash omitKeys={PROGRAMS_OMIT_SUCCESS_FLASH} />
+        <CoachQueryFlash omitKeys={OMIT_SUCCESS_FLASH} />
       </Suspense>
       <CoachProgramSessionEditClient
         programId={programId}

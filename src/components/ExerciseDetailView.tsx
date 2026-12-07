@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 import BackButtonClient from './BackButtonClient'
-import { isPngOrGifMedia } from '../lib/exerciseMedia'
+import { isPngOrGifMedia, isVideoMedia, videoPreviewSrc } from '../lib/exerciseMedia'
 
 export type ExerciseDetailData = {
   id: string
@@ -115,14 +115,27 @@ export default function ExerciseDetailView({
 
       <div className="mt-4 grid gap-4">
         {demoMediaUrl ? (
-          <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-[var(--border)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={demoMediaUrl}
-              alt={exercise.name}
-              className={exerciseMediaImageClassName(demoMediaPath ?? demoMediaUrl, 'hero')}
-              loading="lazy"
-            />
+          <div className="media-frame overflow-hidden rounded-2xl ring-1 ring-[var(--border)]">
+            {isVideoMedia(demoMediaPath ?? demoMediaUrl) ? (
+              <video
+                src={videoPreviewSrc(demoMediaUrl)}
+                className="mx-auto max-h-80 w-full object-contain p-2"
+                controls
+                muted
+                playsInline
+                loop
+                autoPlay
+                preload="metadata"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={demoMediaUrl}
+                alt={exercise.name}
+                className={exerciseMediaImageClassName(demoMediaPath ?? demoMediaUrl, 'hero')}
+                loading="lazy"
+              />
+            )}
           </div>
         ) : null}
 
@@ -185,7 +198,7 @@ export default function ExerciseDetailView({
             <ul className="mt-3 grid gap-3">
               {links.map(({ exercise: rep, mediaUrl, bridgeTitle, bridgeNote }) => (
                 <li key={rep.id} className="flex items-center gap-3">
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white ring-1 ring-[var(--border)]">
+                  <div className="media-frame flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl ring-1 ring-[var(--border)]">
                     {mediaUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img

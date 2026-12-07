@@ -1,7 +1,12 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 
-import { Button, daSelectClass } from '@/src/components/ui'
+import {
+  ConfirmSubmitButton,
+  EmptyState,
+  PendingFormButton,
+  daSelectClass,
+} from '@/src/components/ui'
 import { CoachRdvEntryButton } from '../../../../components/coach/calendar/CoachRdvEntryButton'
 import { GroupQuickActions } from '../../../../components/coach/GroupQuickActions'
 import { canAccessCoachApp } from '../../../../lib/auth/roles'
@@ -127,11 +132,15 @@ export default async function GroupInfosPage({ params }: Props) {
           </h2>
         </div>
         {!members.length ? (
-          <p className="px-5 py-8 text-sm text-[color:var(--muted)]">
-            {isLinked
-              ? 'Aucun membre — les clients avec un accès actif à la presta seront ajoutés automatiquement.'
-              : 'Aucun membre.'}
-          </p>
+          <EmptyState
+            bordered={false}
+            title={isLinked ? 'Aucun membre' : 'Aucun membre.'}
+            description={
+              isLinked
+                ? 'Les clients avec un accès actif à la presta seront ajoutés automatiquement.'
+                : undefined
+            }
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
@@ -187,12 +196,15 @@ export default async function GroupInfosPage({ params }: Props) {
                           <form action={removeGroupMemberAction}>
                             <input type="hidden" name="group_id" value={group.id} />
                             <input type="hidden" name="client_id" value={m.id} />
-                            <button
-                              type="submit"
-                              className="text-xs font-semibold text-[var(--danger)] hover:underline"
+                            <ConfirmSubmitButton
+                              confirmMessage="Retirer ce membre du groupe ?"
+                              variant="link"
+                              size="sm"
+                              className="!text-xs !font-semibold text-[var(--danger)]"
+                              pendingLabel="…"
                             >
                               Retirer
-                            </button>
+                            </ConfirmSubmitButton>
                           </form>
                         ) : (
                           <span className="text-[10px] font-semibold text-[color:var(--muted)]">
@@ -227,9 +239,9 @@ export default async function GroupInfosPage({ params }: Props) {
                   ))}
                 </select>
               </label>
-              <Button type="submit" size="sm">
+              <PendingFormButton size="sm" pendingLabel="Ajout…">
                 Ajouter
-              </Button>
+              </PendingFormButton>
             </form>
             <p className="mt-2 text-[11px] text-[color:var(--muted)]">
               Les contenus déjà envoyés depuis ce groupe lui seront aussi attribués.
@@ -240,12 +252,15 @@ export default async function GroupInfosPage({ params }: Props) {
 
       <form action={deleteGroupAction}>
         <input type="hidden" name="group_id" value={group.id} />
-        <button
-          type="submit"
-          className="text-xs font-semibold text-[var(--danger)] hover:underline"
+        <ConfirmSubmitButton
+          confirmMessage="Supprimer ce groupe ?"
+          variant="link"
+          size="sm"
+          className="!text-xs !font-semibold text-[var(--danger)]"
+          pendingLabel="…"
         >
           Supprimer le groupe
-        </button>
+        </ConfirmSubmitButton>
       </form>
     </div>
   )

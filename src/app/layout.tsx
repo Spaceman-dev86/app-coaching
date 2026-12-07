@@ -17,6 +17,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Krid",
   description: "Plateforme coach marque blanche — programmes, app client, suivi.",
+  // Favicon / apple = src/app/icon.tsx + apple-icon.tsx (dégradé + logo noir)
 };
 
 /** Clavier soft : layout qui se redimensionne ; pas de maximumScale (a11y). */

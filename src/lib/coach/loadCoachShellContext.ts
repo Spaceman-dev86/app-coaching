@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import { cache } from 'react'
 
 import {
@@ -7,9 +8,13 @@ import {
   type CoachBrandingRow,
   type CoachSubscriptionRow,
 } from '../tenancy/ensureCoachTrial'
+import { markExpiredTrials } from '../tenancy/coachEntitlement'
+import { ensureDefaultBilanMensuel } from '../bilans/defaultBilanMensuel'
+import { ensureTrialDemoPack, shouldShowDemoClients } from './ensureTrialDemoPack'
 import { countCoachUnreadSav } from '../admin/savUnread'
 import { countCoachChatUnread } from '../chat/chat'
 import { createClient } from '../supabase/server'
+import { createServiceRoleClient } from '../supabase/serviceRole'
 
 /**
  * Shell coach (branding + compteurs). `cache()` = 1 seul fetch par requête RSC
@@ -27,7 +32,10 @@ export const loadCoachShellContext = cache(async function loadCoachShellContext(
   savUnread: number
   chatUnread: number
   notifUnread: number
-  /** Deep-link cloche (chat thread ou calendrier). */
+  /**
+   * Deep-link cloche — jamais /chat (badge Chat dédié).
+   * Priorité : payload.href non-chat · types métier · fallback /home.
+   */
   notifHref: string
 }> {
   const supabase = await createClient()
@@ -40,13 +48,46 @@ export const loadCoachShellContext = cache(async function loadCoachShellContext(
   let savUnread = 0
   let chatUnread = 0
   let notifUnread = 0
-  let notifHref = '/chat'
+  let notifHref = '/home'
 
   try {
     const trial = await ensureCoachTrial(supabase, userId)
     subscription = trial.subscription
     created = trial.created
     error = trial.error
+
+    if (subscription && isTrialExpired(subscription) && subscription.status === 'trial') {
+      const admin = createServiceRoleClient()
+      if (admin) {
+        await markExpiredTrials(admin, userId)
+        const { data: refreshed } = await supabase
+          .from('coach_subscriptions')
+          .select('*')
+          .eq('coach_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+        if (refreshed) subscription = refreshed
+        else subscription = { ...subscription, status: 'expired_trial' }
+      }
+    }
+
+    // Pack démo essai — hors chemin critique (évite timeout / soft-delete des forks).
+    if (shouldShowDemoClients(subscription)) {
+      const subSnapshot = subscription
+      after(() => {
+        void ensureTrialDemoPack(supabase, userId, subSnapshot).then((r) => {
+          if (r.error) console.error('[trial-demo-pack]', userId, r.error)
+        })
+      })
+    }
+
+    // Template bilan mensuel par défaut (tous les coachs).
+    try {
+      await ensureDefaultBilanMensuel(supabase, userId)
+    } catch {
+      // ignore
+    }
   } catch {
     // ignore
   }
@@ -86,11 +127,13 @@ export const loadCoachShellContext = cache(async function loadCoachShellContext(
   }
 
   try {
+    // Badge cloche = hors chat (le nav Chat a déjà son compteur unread).
     const { count } = await supabase
       .from('notifications')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
       .is('read_at', null)
+      .neq('type', 'chat_message')
     notifUnread = count ?? 0
   } catch {
     // ignore
@@ -102,20 +145,35 @@ export const loadCoachShellContext = cache(async function loadCoachShellContext(
       .select('type, payload')
       .eq('user_id', userId)
       .is('read_at', null)
+      .neq('type', 'chat_message')
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle()
 
     if (latestNotif) {
-      const payload = (latestNotif.payload ?? {}) as { href?: string; thread_id?: string }
-      if (typeof payload.href === 'string' && payload.href.startsWith('/')) {
-        notifHref = payload.href
+      const payload = (latestNotif.payload ?? {}) as { href?: string }
+      const href =
+        typeof payload.href === 'string' && payload.href.startsWith('/')
+          ? payload.href
+          : null
+      // Jamais renvoyer vers le chat via la cloche
+      if (href && !href.startsWith('/chat')) {
+        notifHref = href
       } else if (latestNotif.type === 'showroom_interest') {
         notifHref = '/profile/liens'
-      } else if (latestNotif.type === 'chat_message' && payload.thread_id) {
-        notifHref = `/chat/${payload.thread_id}`
-      } else if (latestNotif.type === 'chat_message') {
-        notifHref = '/chat'
+      } else if (
+        latestNotif.type === 'bilan_submitted' ||
+        latestNotif.type === 'bilan'
+      ) {
+        notifHref = '/clients/bilans'
+      } else if (
+        latestNotif.type === 'rdv' ||
+        latestNotif.type === 'calendar' ||
+        latestNotif.type === 'appointment'
+      ) {
+        notifHref = '/calendar'
+      } else {
+        notifHref = '/home'
       }
     }
   } catch {
@@ -126,7 +184,7 @@ export const loadCoachShellContext = cache(async function loadCoachShellContext(
   const expired = isTrialExpired(subscription)
   const trialLabel =
     subscription?.status === 'active'
-      ? `Plan ${subscription.plan_tier}`
+      ? 'Plan actif'
       : expired
         ? 'Essai expiré'
         : days != null

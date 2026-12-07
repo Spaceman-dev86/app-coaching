@@ -1,7 +1,9 @@
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 
-import { DaBanner, Eyebrow, Muted } from '@/src/components/ui'
+import { Eyebrow, Muted } from '@/src/components/ui'
 import { DriveBrowser } from '../../../components/drive/DriveBrowser'
+import { DriveQueryFlash } from '../../../components/drive/DriveQueryFlash'
 import { DriveRenameControl } from '../../../components/drive/DriveRenameControl'
 import { requireCoachAppUser } from '../../../lib/auth/requireCoachAppUser'
 import { loadCoachDrivePageData } from '../../../lib/drive/loadCoachDrivePageData'
@@ -53,7 +55,9 @@ export default async function DriveFolderPage({ params, searchParams }: Props) {
         </Muted>
       </div>
 
-      {q.error ? <DaBanner tone="danger">{q.error}</DaBanner> : null}
+      <Suspense fallback={null}>
+        <DriveQueryFlash />
+      </Suspense>
 
       <DriveBrowser
         folders={data.folders}

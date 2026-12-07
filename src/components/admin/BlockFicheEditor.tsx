@@ -40,6 +40,7 @@ import {
   summarizeTimerConfig,
   type BlockTimerConfig,
 } from '@/src/lib/blocks/timerConfig'
+import { EXERCISE_MUSCLE_GROUPS } from '@/src/lib/exercises/ficheConstants'
 
 export type BlockExerciseCandidate = {
   id: string
@@ -55,6 +56,9 @@ type Sport = { id: string; label: string }
 type Unit = UnitRow
 type Slot = { key: string; exerciseId: string; prescriptions: ExercisePrescription[] }
 
+/** Admin blocs : Muscle|Type + checkbox sport du bloc. Défaut = Sport|Type (coach / modal). */
+export type BlockExercisePickerVariant = 'default' | 'block-sport-muscle'
+
 type Props = {
   candidates: BlockExerciseCandidate[]
   sports: Sport[]
@@ -66,6 +70,8 @@ type Props = {
    * (équivalent publish d’un bloc catalogue).
    */
   requireComplete?: boolean
+  /** `/admin/blocks/*` : checkbox sport + filtre Muscle à la place de Sport. */
+  exercisePickerVariant?: BlockExercisePickerVariant
   initial: {
     name?: string
     notes?: string
@@ -274,7 +280,9 @@ function ExoRow({
                           mode={valueControlMode(kind)}
                           value={row.value}
                           onChange={(value) => updateRow(idx, { value, input_mode: null })}
-                          placeholder={kind === 'time' ? 'mm:ss' : '0'}
+                          placeholder={
+                            unit.key === 'rpe' ? '-' : kind === 'time' ? 'mm:ss' : '0'
+                          }
                         />
                       )}
                     </div>
@@ -348,9 +356,11 @@ function ExoRow({
                         placeholder={
                           unit?.key === 'note'
                             ? 'Note libre…'
-                            : mode === 'time'
-                              ? 'mm:ss'
-                              : '0'
+                            : unit?.key === 'rpe'
+                              ? '-'
+                              : mode === 'time'
+                                ? 'mm:ss'
+                                : '0'
                         }
                       />
                     )}
@@ -403,7 +413,9 @@ export function BlockFicheEditor({
   initial,
   showDuplicate = true,
   requireComplete = false,
+  exercisePickerVariant = 'block-sport-muscle',
 }: Props) {
+  const adminMusclePicker = exercisePickerVariant === 'block-sport-muscle'
   const [slots, setSlots] = useState<Slot[]>(() =>
     (initial.exercise_ids ?? []).map((exerciseId, i) => ({
       key: newSlotKey(),
@@ -439,11 +451,19 @@ export function BlockFicheEditor({
     listRef: exoListRef,
   })
   const [filterSportId, setFilterSportId] = useState('')
+  const [filterMuscle, setFilterMuscle] = useState('')
   const [filterTypeId, setFilterTypeId] = useState('')
+  /** Opt-in only — sport matches still sort first when unchecked. */
+  const [restrictToBlockSport, setRestrictToBlockSport] = useState(false)
   const [q, setQ] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const searchWrapRef = useRef<HTMLDivElement>(null)
   const resultsRef = useRef<HTMLUListElement>(null)
+
+  const blockSportLabel = useMemo(
+    () => sports.find((s) => s.id === sportId)?.label ?? null,
+    [sports, sportId],
+  )
 
   useEffect(() => {
     setUnitsState((prev) => {
@@ -496,18 +516,51 @@ export function BlockFicheEditor({
 
   const searchHits = useMemo(() => {
     const qq = q.trim().toLowerCase()
-    return candidates
-      .filter((c) => {
-        if (filterSportId && c.sport_id !== filterSportId) return false
-        if (filterTypeId && c.exercise_type_id !== filterTypeId) return false
-        if (qq && !c.name.toLowerCase().includes(qq)) return false
-        return true
+    const preferSportId = adminMusclePicker ? sportId.trim() : ''
+    const hardSportId = adminMusclePicker
+      ? restrictToBlockSport && preferSportId
+        ? preferSportId
+        : ''
+      : filterSportId
+
+    const filtered = candidates.filter((c) => {
+      if (hardSportId && c.sport_id !== hardSportId) return false
+      if (adminMusclePicker && filterMuscle && (c.muscle_group ?? '') !== filterMuscle) {
+        return false
+      }
+      if (filterTypeId && c.exercise_type_id !== filterTypeId) return false
+      if (qq && !c.name.toLowerCase().includes(qq)) return false
+      return true
+    })
+
+    if (preferSportId) {
+      filtered.sort((a, b) => {
+        const aMatch = a.sport_id === preferSportId ? 0 : 1
+        const bMatch = b.sport_id === preferSportId ? 0 : 1
+        if (aMatch !== bMatch) return aMatch - bMatch
+        return a.name.localeCompare(b.name, 'fr')
       })
-      .slice(0, 20)
-  }, [candidates, q, filterSportId, filterTypeId])
+    }
+
+    return filtered.slice(0, 20)
+  }, [
+    adminMusclePicker,
+    candidates,
+    filterMuscle,
+    filterSportId,
+    filterTypeId,
+    q,
+    restrictToBlockSport,
+    sportId,
+  ])
 
   const showSearchList =
-    searchOpen && (q.trim().length > 0 || Boolean(filterSportId) || Boolean(filterTypeId))
+    searchOpen &&
+    (q.trim().length > 0 ||
+      Boolean(filterTypeId) ||
+      (adminMusclePicker
+        ? Boolean(filterMuscle) || (restrictToBlockSport && Boolean(sportId))
+        : Boolean(filterSportId)))
 
   useEffect(() => {
     if (!showSearchList) return
@@ -515,7 +568,7 @@ export function BlockFicheEditor({
       searchWrapRef.current?.scrollIntoView({ behavior: 'auto', block: 'nearest' })
       resultsRef.current?.scrollTo({ top: 0 })
     })
-  }, [showSearchList, q, filterSportId, filterTypeId])
+  }, [showSearchList, q, filterSportId, filterMuscle, filterTypeId, restrictToBlockSport, sportId])
 
   function addExo(exerciseId: string) {
     setSlots((prev) => {
@@ -568,7 +621,13 @@ export function BlockFicheEditor({
             name="sport_id"
             required
             value={sportId}
-            onChange={(e) => setSportId(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value
+              setSportId(next)
+              if (adminMusclePicker && !next.trim()) {
+                setRestrictToBlockSport(false)
+              }
+            }}
             className={daSelectClass}
           >
             <option value="" disabled>
@@ -720,25 +779,33 @@ export function BlockFicheEditor({
         </ul>
 
         <div ref={searchWrapRef} className="mt-3 grid gap-2">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <label className="grid gap-1">
-              <span className="text-[11px] font-semibold text-[color:var(--muted)]">Sport</span>
-              <select
-                value={filterSportId}
+          {adminMusclePicker ? (
+            <label
+              className={`flex items-start gap-2 text-[12px] font-semibold ${
+                sportId
+                  ? 'cursor-pointer text-[color:var(--fg)]'
+                  : 'cursor-not-allowed text-[color:var(--muted)] opacity-70'
+              }`}
+            >
+              <input
+                type="checkbox"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--brand)]"
+                checked={restrictToBlockSport && Boolean(sportId)}
+                disabled={!sportId}
                 onChange={(e) => {
-                  setFilterSportId(e.target.value)
+                  setRestrictToBlockSport(e.target.checked)
                   setSearchOpen(true)
                 }}
-                className={daSelectClass}
-              >
-                <option value="">Tous les sports</option>
-                {sports.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
+              />
+              <span>
+                {blockSportLabel
+                  ? `Exercices liés à ${blockSportLabel}`
+                  : 'Exercices liés au sport du bloc'}
+              </span>
             </label>
+          ) : null}
+
+          <div className="grid gap-2 sm:grid-cols-2">
             <label className="grid gap-1">
               <span className="text-[11px] font-semibold text-[color:var(--muted)]">Type</span>
               <select
@@ -757,6 +824,45 @@ export function BlockFicheEditor({
                 ))}
               </select>
             </label>
+            {adminMusclePicker ? (
+              <label className="grid gap-1">
+                <span className="text-[11px] font-semibold text-[color:var(--muted)]">Muscle</span>
+                <select
+                  value={filterMuscle}
+                  onChange={(e) => {
+                    setFilterMuscle(e.target.value)
+                    setSearchOpen(true)
+                  }}
+                  className={daSelectClass}
+                >
+                  <option value="">Tous les groupes</option>
+                  {EXERCISE_MUSCLE_GROUPS.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <label className="grid gap-1">
+                <span className="text-[11px] font-semibold text-[color:var(--muted)]">Sport</span>
+                <select
+                  value={filterSportId}
+                  onChange={(e) => {
+                    setFilterSportId(e.target.value)
+                    setSearchOpen(true)
+                  }}
+                  className={daSelectClass}
+                >
+                  <option value="">Tous les sports</option>
+                  {sports.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
 
           <input
@@ -797,7 +903,13 @@ export function BlockFicheEditor({
                         {c.name}
                       </span>
                       <span className="shrink-0 text-[10px] text-[color:var(--muted)]">
-                        {[c.sport_label, c.exercise_type_label].filter(Boolean).join(' · ')}
+                        {[
+                          c.sport_label,
+                          adminMusclePicker ? c.muscle_group : null,
+                          c.exercise_type_label,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </span>
                     </button>
                   </li>

@@ -189,7 +189,7 @@ export async function saveCoachPublicProfileAction(formData: FormData) {
   if (!result.ok) {
     redirect(`${returnTo}?error=${encodeURIComponent(result.error)}`)
   }
-  redirect(`${returnTo}?saved=1`)
+  redirect(returnTo)
 }
 
 /** Autosave silencieux présentation showroom (pas de redirect). */

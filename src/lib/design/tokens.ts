@@ -128,7 +128,7 @@ export const DESIGN_RULES = [
   'Boutons : 2/mode — Black mist/beam · White cta/secondary. Secondary = --btn-secondary-*.',
   'Utilitaire .on-brand = bg brand + color brand-fg. Ombres = shadow-da-*.',
   'UI : @/src/components/ui · tokens CSS · pas de hex hors DA.',
-  'Statuts conformité : --status-ok/--status-warn/--status-bad (= success/warning/danger).',
+  'Feedback = pastilles (dot + label) via --status-ok/--status-warn/--status-bad. Pas de grosses bannières ni pills plein fond.',
   'Dossiers doc : uniquement DocFolderCard (onglet gauche, feuille peek, tokens dark/light).',
   'Nav shell : barre progress + prefetch — pas de remount page (key=pathname) à chaque clic.',
 ] as const

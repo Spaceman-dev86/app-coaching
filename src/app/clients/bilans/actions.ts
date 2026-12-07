@@ -88,10 +88,10 @@ export async function createTemplateAction(formData: FormData) {
   if (returnTo) {
     revalidatePath(returnTo)
     const sep = returnTo.includes('?') ? '&' : '?'
-    // Reste sur la fiche — envoi manuel via bouton Envoyer
-    redirect(`${returnTo}${sep}template_created=1`)
+    // Reste sur la fiche — envoi manuel via bouton Envoyer (pas de ?created=)
+    redirect(returnTo)
   }
-  redirect('/clients/bilans?tab=templates&created=1')
+  redirect('/clients/bilans?tab=templates')
 }
 
 /** Brouillon template (status=draft) — onglet Brouillons. */
@@ -137,9 +137,9 @@ export async function saveDraftTemplateAction(formData: FormData) {
   if (returnTo) {
     revalidatePath(returnTo)
     const sep = returnTo.includes('?') ? '&' : '?'
-    redirect(`${returnTo}${sep}saved=1`)
+    redirect(returnTo)
   }
-  redirect('/clients/bilans?tab=brouillon&saved=1')
+  redirect('/clients/bilans?tab=brouillon')
 }
 
 /** Publie un brouillon → ready (catalogue Templates). */
@@ -172,7 +172,7 @@ export async function publishDraftTemplateAction(formData: FormData) {
   }
 
   revalidatePath('/clients/bilans')
-  redirect('/clients/bilans?tab=templates&created=1')
+  redirect('/clients/bilans?tab=templates')
 }
 
 export async function updateTemplateAction(formData: FormData) {
@@ -202,7 +202,7 @@ export async function updateTemplateAction(formData: FormData) {
 
   revalidatePath('/clients/bilans')
   revalidatePath(`/clients/bilans/templates/${id}`)
-  redirect('/clients/bilans?tab=templates&saved=1')
+  redirect('/clients/bilans?tab=templates')
 }
 
 export async function deleteTemplateAction(formData: FormData) {
@@ -234,7 +234,7 @@ export async function deleteTemplateAction(formData: FormData) {
   }
 
   revalidatePath('/clients/bilans')
-  redirect('/clients/bilans?tab=templates&deleted=1')
+  redirect('/clients/bilans?tab=templates')
 }
 
 export async function sendBilanAction(formData: FormData) {
@@ -408,8 +408,7 @@ export async function sendBilanAction(formData: FormData) {
   if (returnTo.startsWith('/programs/plans/')) {
     revalidatePath(returnTo.split('?')[0])
   }
-  const sep = returnTo.includes('?') ? '&' : '?'
-  redirect(`${returnTo}${sep}sent=1`)
+  redirect(returnTo)
 }
 
 export async function markInstanceReadAction(formData: FormData) {
@@ -480,8 +479,7 @@ export async function deleteBilanInstanceAction(formData: FormData) {
   revalidatePath(`/clients/${inst.client_id}/bilan`)
   if (inst.batch_id) revalidatePath(`/clients/bilans/batch/${inst.batch_id}`)
 
-  const sep = returnTo.includes('?') ? '&' : '?'
-  redirect(`${returnTo}${sep}deleted=1`)
+  redirect(returnTo)
 }
 
 /** Supprime toutes les instances encore non remplies d’un lot groupe. */
@@ -555,11 +553,10 @@ export async function deleteBilanBatchDeletableAction(formData: FormData) {
     .eq('batch_id', batchId)
 
   if (!(count ?? 0)) {
-    redirect('/clients/bilans?deleted=1')
+    redirect('/clients/bilans')
   }
 
-  const sep = returnTo.includes('?') ? '&' : '?'
-  redirect(`${returnTo}${sep}deleted=1`)
+  redirect(returnTo)
 }
 
 /** Relance 1:1 — envoi chat immédiat, reste sur la page bilans. */

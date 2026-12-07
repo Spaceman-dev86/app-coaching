@@ -11,7 +11,11 @@ import { RelanceBilanButton } from '../../../components/bilans/RelanceBilanButto
 import { SendBilanDialog } from '../../../components/bilans/SendBilanDialog'
 import { BilansListFilters } from '../../../components/coach/BilansListFilters'
 import { ClientsHubHeader } from '../../../components/coach/ClientsHubHeader'
-import { CoachQueryFlash } from '../../../components/coach/CoachQueryFlash'
+import { EmptyState } from '../../../components/ui'
+import {
+  OMIT_SUCCESS_FLASH,
+  CoachQueryFlash,
+} from '../../../components/coach/CoachQueryFlash'
 import { canAccessCoachApp } from '../../../lib/auth/roles'
 import {
   listInstancesForCoach,
@@ -35,7 +39,6 @@ type Props = {
         tab?: string
         error?: string
         created?: string
-        saved?: string
         deleted?: string
         sent?: string
         q?: string
@@ -51,7 +54,6 @@ type Props = {
         tab?: string
         error?: string
         created?: string
-        saved?: string
         deleted?: string
         sent?: string
         q?: string
@@ -160,17 +162,7 @@ export default async function ClientsBilansPage({ searchParams }: Props) {
   return (
     <>
       <Suspense fallback={null}>
-        <CoachQueryFlash
-          overrides={{
-            sent: { tone: 'success', message: 'Bilan(s) envoyé(s)' },
-            created: { tone: 'success', message: 'Template créé' },
-            deleted: { tone: 'success', message: 'Supprimé' },
-            saved: {
-              tone: 'success',
-              message: tab === 'brouillon' ? 'Brouillon enregistré' : 'Modèle enregistré',
-            },
-          }}
-        />
+        <CoachQueryFlash omitKeys={OMIT_SUCCESS_FLASH} />
       </Suspense>
 
       <div className="mx-auto grid max-w-5xl gap-5 sm:gap-6">
@@ -241,11 +233,17 @@ export default async function ClientsBilansPage({ searchParams }: Props) {
             </Suspense>
             <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-da-sm">
               {!hubRows.length ? (
-                <p className="px-5 py-8 text-sm text-[color:var(--muted)]">
-                  {instances.length
-                    ? 'Aucun bilan ne correspond aux filtres.'
-                    : 'Aucun bilan envoyé. Crée un template (+) puis Envoyer.'}
-                </p>
+                <EmptyState
+                  bordered={false}
+                  title={
+                    instances.length
+                      ? 'Aucun bilan ne correspond aux filtres.'
+                      : 'Aucun bilan envoyé'
+                  }
+                  description={
+                    instances.length ? undefined : 'Crée un template (+) puis Envoyer.'
+                  }
+                />
               ) : (
                 <ul className="divide-y divide-[var(--border)]">
                   {hubRows.map((row) => {
@@ -355,11 +353,10 @@ export default async function ClientsBilansPage({ searchParams }: Props) {
         {tab === 'brouillon' ? (
           <section className="grid gap-4">
             {!drafts.length ? (
-              <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-8 text-sm text-[color:var(--muted)] shadow-da-sm">
-                Aucun brouillon. Dans + → « Nouveau bilan », clique{' '}
-                <strong className="text-[color:var(--fg)]">Brouillon</strong> pour y revenir plus
-                tard.
-              </p>
+              <EmptyState
+                title="Aucun brouillon"
+                description="Dans + → « Nouveau bilan », clique Brouillon pour y revenir plus tard."
+              />
             ) : (
               <>
                 {drafts.length > 1 ? (

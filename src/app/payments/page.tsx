@@ -1,15 +1,11 @@
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
 
-import { PageTitle, Muted, PendingFormButton } from '@/src/components/ui'
-import { CoachAppShell } from '../../components/coach/CoachAppShell'
+import { PageTitle, Muted, PendingFormButton, EmptyState } from '@/src/components/ui'
 import { ManualPaymentForm } from '../../components/coach/ManualPaymentForm'
 import { PaymentsSubnav } from '../../components/coach/PaymentsSubnav'
-import { canAccessCoachApp } from '../../lib/auth/roles'
+import { requireCoachAppUser } from '../../lib/auth/requireCoachAppUser'
 import { clientDisplayName } from '../../lib/chat/chat'
-import { loadCoachShellContext } from '../../lib/coach/loadCoachShellContext'
 import { formatPriceCents } from '../../lib/prestations/modules'
-import { createClient } from '../../lib/supabase/server'
 import { markPaymentPaidAction, refundPaymentAction } from './actions'
 
 export const dynamic = 'force-dynamic'
@@ -70,23 +66,14 @@ type Props = {
 
 export default async function PaymentsLedgerPage({ searchParams }: Props) {
   const params = await Promise.resolve(searchParams ?? {})
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
-  if (!canAccessCoachApp(profile?.role)) redirect('/login')
-
-  const shell = await loadCoachShellContext(user.id)
+  const { supabase, userId } = await requireCoachAppUser()
 
   let query = supabase
     .from('payment_ledger')
     .select(
       'id, amount_cents, status, source, paid_at, created_at, period_ym, client_id, prestation_id, clients(first_name, last_name, email), prestations(name)'
     )
-    .eq('coach_id', user.id)
+    .eq('coach_id', userId)
     .order('created_at', { ascending: false })
     .limit(100)
 
@@ -99,7 +86,7 @@ export default async function PaymentsLedgerPage({ searchParams }: Props) {
   const { data: clients } = await supabase
     .from('clients')
     .select('id, first_name, last_name, email')
-    .eq('coach_id', user.id)
+    .eq('coach_id', userId)
     .is('deleted_at', null)
     .neq('status', 'archived')
     .order('first_name', { ascending: true })
@@ -107,7 +94,7 @@ export default async function PaymentsLedgerPage({ searchParams }: Props) {
   const { data: prestations } = await supabase
     .from('prestations')
     .select('id, name, price_cents, pricing_type')
-    .eq('coach_id', user.id)
+    .eq('coach_id', userId)
     .is('deleted_at', null)
     .eq('status', 'active')
     .order('name', { ascending: true })
@@ -115,7 +102,7 @@ export default async function PaymentsLedgerPage({ searchParams }: Props) {
   const { data: paidRows } = await supabase
     .from('payment_ledger')
     .select('client_id, prestation_id, period_ym')
-    .eq('coach_id', user.id)
+    .eq('coach_id', userId)
     .eq('status', 'paid')
 
   const q = (params.q ?? '').trim().toLowerCase()
@@ -153,10 +140,7 @@ export default async function PaymentsLedgerPage({ searchParams }: Props) {
   }
 
   return (
-    <CoachAppShell appName={shell.branding?.app_name} trialLabel={shell.trialLabel} title="Comptabilités" savUnread={shell.savUnread} chatUnread={shell.chatUnread}
-      notifUnread={shell.notifUnread}
-      notifHref={shell.notifHref}>
-      <div className="mx-auto grid max-w-4xl gap-6">
+    <div className="mx-auto grid max-w-4xl gap-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <PageTitle className="text-2xl">Paiements</PageTitle>
@@ -243,7 +227,7 @@ export default async function PaymentsLedgerPage({ searchParams }: Props) {
 
         <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-da-sm">
           {!filtered.length ? (
-            <p className="px-5 py-8 text-sm text-[color:var(--muted)]">Aucun paiement.</p>
+            <EmptyState bordered={false} title="Aucun paiement." />
           ) : (
             <ul className="divide-y divide-[var(--border)]">
               {filtered.map((r) => {
@@ -315,6 +299,5 @@ export default async function PaymentsLedgerPage({ searchParams }: Props) {
           )}
         </section>
       </div>
-    </CoachAppShell>
   )
 }

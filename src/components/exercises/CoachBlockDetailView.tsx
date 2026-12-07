@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 
-import { isPngOrGifMedia } from '@/src/lib/exerciseMedia'
+import { isPngOrGifMedia, isVideoMedia, videoPreviewSrc } from '@/src/lib/exerciseMedia'
 import type { CoachBlockPreview } from '@/src/lib/blocks/loadCoachBlockPreview'
 
 type Props = {
@@ -83,17 +83,29 @@ export function CoachBlockDetailView({ preview }: Props) {
                   className="relative block w-full overflow-hidden"
                   aria-label="Fermer la démo"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={open.demo_media_url}
-                    alt={open.name}
-                    className={
-                      isPngOrGifMedia(open.demo_media_path ?? open.demo_media_url)
-                        ? 'mx-auto max-h-80 w-full object-contain p-3'
-                        : 'h-64 w-full object-cover sm:h-72'
-                    }
-                    loading="lazy"
-                  />
+                  {isVideoMedia(open.demo_media_path ?? open.demo_media_url) ? (
+                    <video
+                      src={videoPreviewSrc(open.demo_media_url)}
+                      className="mx-auto max-h-80 w-full object-contain p-3"
+                      muted
+                      playsInline
+                      loop
+                      autoPlay
+                      preload="metadata"
+                    />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={open.demo_media_url}
+                      alt={open.name}
+                      className={
+                        isPngOrGifMedia(open.demo_media_path ?? open.demo_media_url)
+                          ? 'mx-auto max-h-80 w-full object-contain p-3'
+                          : 'h-64 w-full object-cover sm:h-72'
+                      }
+                      loading="lazy"
+                    />
+                  )}
                 </button>
               ) : (
                 <p className="px-4 py-6 text-center text-xs text-[color:var(--muted)] sm:px-5">

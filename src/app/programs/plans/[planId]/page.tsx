@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 
 import {
   CoachQueryFlash,
-  PROGRAMS_OMIT_SUCCESS_FLASH,
+  OMIT_SUCCESS_FLASH,
 } from '@/src/components/coach/CoachQueryFlash'
 import { ProgramsPlanFicheClient } from '@/src/components/programs/ProgramsPlanFicheClient'
 import { canAccessCoachApp } from '@/src/lib/auth/roles'
@@ -21,8 +21,8 @@ export const dynamic = 'force-dynamic'
 type Props = {
   params: Promise<{ planId: string }> | { planId: string }
   searchParams?:
-    | Promise<{ w?: string; sid?: string; saved?: string }>
-    | { w?: string; sid?: string; saved?: string }
+    | Promise<{ w?: string; sid?: string }>
+    | { w?: string; sid?: string }
 }
 
 export default async function ProgramsPlanFichePage({ params, searchParams }: Props) {
@@ -98,7 +98,7 @@ export default async function ProgramsPlanFichePage({ params, searchParams }: Pr
   return (
     <>
       <Suspense fallback={null}>
-        <CoachQueryFlash omitKeys={PROGRAMS_OMIT_SUCCESS_FLASH} />
+        <CoachQueryFlash omitKeys={OMIT_SUCCESS_FLASH} />
       </Suspense>
       <ProgramsPlanFicheClient
         data={data}

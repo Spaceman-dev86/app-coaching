@@ -41,7 +41,7 @@ export async function createClientAction(formData: FormData) {
   }
 
   revalidatePath('/clients')
-  redirect(`/clients/${data!.id}?created=1`)
+  redirect(`/clients/${data!.id}`)
 }
 
 /** Lifecycle hors archive : lié → active, sinon invited. */
@@ -90,7 +90,7 @@ export async function archiveClientAction(formData: FormData) {
 
   revalidatePath('/clients')
   revalidatePath(`/clients/${id}`)
-  redirect('/clients?archived=1')
+  redirect('/clients')
 }
 
 /** Désarchive → invited ou active selon présence du compte lié. */
@@ -129,5 +129,6 @@ export async function unarchiveClientAction(formData: FormData) {
 
   revalidatePath('/clients')
   revalidatePath(`/clients/${id}`)
-  redirect(`/clients/${id}?saved=1`)
+  redirect(`/clients/${id}`)
 }
+

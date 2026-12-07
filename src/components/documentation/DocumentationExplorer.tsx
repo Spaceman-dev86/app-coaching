@@ -8,7 +8,7 @@ import {
   recoverDocumentationItemAction,
 } from '@/src/app/documentation/actions'
 import { DocFolderCard } from '@/src/components/documentation/DocFolderCard'
-import { Button, daFieldClass } from '@/src/components/ui'
+import { Button, daFieldClass, EmptyState} from '@/src/components/ui'
 import { FORMATION_MEDIA_LABEL } from '@/src/lib/admin/trainlyMedia'
 import type { DocFolder, DocItem, DocMediaType } from '@/src/lib/documentation/types'
 import { formatBytes } from '@/src/lib/drive/drive'
@@ -178,9 +178,9 @@ export function DocumentationExplorer({ folders, itemsByFolderId, initialFolderS
             />
           ))
         ) : (
-          <p className="col-span-full rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-10 text-center text-sm text-[color:var(--muted)]">
-            Aucun dossier publié pour l’instant.
-          </p>
+          <div className="col-span-full">
+            <EmptyState title="Aucun dossier publié pour l’instant." />
+          </div>
         )}
       </div>
     )
@@ -244,9 +244,13 @@ export function DocumentationExplorer({ folders, itemsByFolderId, initialFolderS
       ) : null}
 
       {!filtered.length ? (
-        <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-10 text-center text-sm text-[color:var(--muted)]">
-          Aucun document dans ce dossier{q || type !== 'all' ? ' pour ce filtre' : ''}.
-        </p>
+        <EmptyState
+          title={
+            q || type !== 'all'
+              ? 'Aucun document pour ce filtre.'
+              : 'Aucun document dans ce dossier.'
+          }
+        />
       ) : (
         <ul className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
           {filtered.map((item, i) => {

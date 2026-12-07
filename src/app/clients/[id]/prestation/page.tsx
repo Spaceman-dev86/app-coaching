@@ -7,6 +7,7 @@ import { parseModules } from '../../../../lib/prestations/modules'
 import { createClient } from '../../../../lib/supabase/server'
 import { endClientGrantAction } from '../../../payments/actions'
 import { clientDisplayName } from '../../../../lib/chat/chat'
+import { ConfirmSubmitButton, EmptyState } from '@/src/components/ui'
 
 export const dynamic = 'force-dynamic'
 
@@ -84,7 +85,7 @@ export default async function ClientPrestationPage({ params }: Props) {
       </p>
 
       {!grants?.length ? (
-        <p className="mt-3 text-sm text-[color:var(--muted)]">Aucun accès actif.</p>
+        <EmptyState bordered={false} className="mt-3" title="Aucun accès actif." />
       ) : (
         <ul className="mt-3 divide-y divide-[var(--border)]">
           {grants.map((g) => {
@@ -104,9 +105,15 @@ export default async function ClientPrestationPage({ params }: Props) {
                   <input type="hidden" name="grant_id" value={g.id} />
                   <input type="hidden" name="client_id" value={client.id} />
                   <input type="hidden" name="return_to" value={returnTo} />
-                  <button type="submit" className="text-xs font-semibold text-red-600 hover:underline">
+                  <ConfirmSubmitButton
+                    confirmMessage="Terminer cet accès ?"
+                    variant="link"
+                    size="sm"
+                    className="!text-xs !font-semibold text-[var(--danger)]"
+                    pendingLabel="…"
+                  >
                     Terminer
-                  </button>
+                  </ConfirmSubmitButton>
                 </form>
               </li>
             )

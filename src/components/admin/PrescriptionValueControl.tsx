@@ -4,7 +4,7 @@ import {
   formatSecondsToMmSs,
   parseFlexibleTimeToSeconds,
   parseMmSsToSeconds,
-} from '@/src/components/program-editor-v2/utils/prescriptionHelpers'
+} from '@/src/lib/prescription/timeHelpers'
 
 const shell =
   'box-border flex h-9 w-full min-w-0 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--page-bg)] focus-within:border-[var(--brand)] max-[1099px]:h-12'
@@ -90,10 +90,10 @@ export function PrescriptionValueControl({
                 onChange(formatSecondsToMmSs(Math.max(0, cur + timeStepSec)))
                 return
               }
-              // hybrid : comme l’ancien builder — texte non numérique → 0 puis ±
-              const n = value.trim() === '' ? 0 : Number(value)
+              // hybrid : accepte "7,5" / "8-10" (1er nombre) ; sinon repart de 0
+              const n = Number(String(value).trim().replace(',', '.').match(/-?\d+(?:\.\d+)?/)?.[0] ?? '')
               const base = Number.isFinite(n) ? n : 0
-              onChange(String(Math.max(0, Math.floor(base) + step)))
+              onChange(String(Math.max(0, Math.round((base + step) * 10) / 10)))
             }}
           >
             +
@@ -108,9 +108,9 @@ export function PrescriptionValueControl({
                 onChange(formatSecondsToMmSs(Math.max(0, cur - timeStepSec)))
                 return
               }
-              const n = value.trim() === '' ? 0 : Number(value)
+              const n = Number(String(value).trim().replace(',', '.').match(/-?\d+(?:\.\d+)?/)?.[0] ?? '')
               const base = Number.isFinite(n) ? n : 0
-              onChange(String(Math.max(0, Math.floor(base) - step)))
+              onChange(String(Math.max(0, Math.round((base - step) * 10) / 10)))
             }}
           >
             −
@@ -151,7 +151,7 @@ export function PrescriptionListSelect({
   )
 }
 
-/** @deprecated alias — préférer PrescriptionListSelect */
+/** @deprecated RPE = saisie libre — préférer PrescriptionValueControl hybrid */
 export function PrescriptionRpeSelect({
   value,
   onChange,
@@ -160,11 +160,11 @@ export function PrescriptionRpeSelect({
   onChange: (v: string) => void
 }) {
   return (
-    <PrescriptionListSelect
+    <PrescriptionValueControl
+      mode="hybrid"
       value={value}
       onChange={onChange}
-      options={['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']}
-      ariaLabel="RPE"
+      placeholder="-"
     />
   )
 }

@@ -328,3 +328,324 @@ input.no-native-spin {
     transform: translate3d(0, -8px, 0);
   }
 }
+
+/* Contact header — attention douce (#9b6bb8) */
+@keyframes contactIconPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(155, 107, 184, 0.45);
+  }
+  55% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 10px rgba(155, 107, 184, 0);
+  }
+}
+
+@keyframes contactIconNudge {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0deg);
+  }
+  78% {
+    transform: rotate(-12deg);
+  }
+  86% {
+    transform: rotate(10deg);
+  }
+  94% {
+    transform: rotate(-6deg);
+  }
+}
+
+.contact-icon-attn {
+  position: relative;
+  animation: contactIconPulse 2.4s ease-out infinite;
+}
+
+.contact-icon-attn > svg {
+  animation: contactIconNudge 3.6s ease-in-out infinite;
+  transform-origin: 50% 60%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-icon-attn,
+  .contact-icon-attn > svg {
+    animation: none;
+  }
+}
+
+/* Bibliothèque — cartes « Trois gestes » */
+@keyframes gesteCardIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes gesteFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes gesteArrowPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.geste-card {
+  animation: gesteCardIn 0.7s ease-out both, gesteFloat 5.5s ease-in-out infinite;
+}
+
+.geste-card:nth-child(2) {
+  animation-delay: 0.12s, 0.4s;
+}
+
+.geste-card:nth-child(3) {
+  animation-delay: 0.24s, 0.8s;
+}
+
+.geste-arrow {
+  animation: gesteArrowPulse 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .geste-card,
+  .geste-arrow {
+    animation: none;
+  }
+}
+
+/* Profil public — cards de fin */
+@keyframes profilSoftCardIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes profilSoftIconBob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+.profil-soft-card {
+  animation: profilSoftCardIn 0.55s ease-out both;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s ease,
+    border-color 0.35s ease,
+    background-color 0.35s ease;
+  will-change: transform;
+}
+
+.profil-soft-card:hover {
+  transform: translate3d(0, -5px, 0) scale(1.015);
+  border-color: rgba(155, 107, 184, 0.5);
+  background-color: rgba(155, 107, 184, 0.14);
+  box-shadow: 0 16px 40px rgba(52, 28, 68, 0.12);
+}
+
+.profil-soft-card:active {
+  transform: translate3d(0, -2px, 0) scale(1.005);
+}
+
+.profil-soft-card-icon {
+  transition: transform 0.35s ease;
+}
+
+.profil-soft-card:hover .profil-soft-card-icon {
+  animation: profilSoftIconBob 1.4s ease-in-out infinite;
+  transform: scale(1.08);
+}
+
+.profil-soft-card-shine {
+  background: linear-gradient(
+    120deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.45) 48%,
+    transparent 62%
+  );
+  transform: translateX(-120%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.profil-soft-card:hover .profil-soft-card-shine {
+  opacity: 1;
+  animation: profilSoftShine 0.9s ease forwards;
+}
+
+@keyframes profilSoftShine {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profil-soft-card,
+  .profil-soft-card:hover .profil-soft-card-icon,
+  .profil-soft-card:hover .profil-soft-card-shine {
+    animation: none;
+  }
+
+  .profil-soft-card:hover {
+    transform: none;
+  }
+}
+
+/* Bibliothèque — illustrations collab (dégradés autour du titre #9b6bb8) */
+.collab-illu-card {
+  --collab-main: #9b6bb8;
+  --collab-main-deep: #7d5299;
+  --collab-soft: #f5eef8;
+  --collab-soft-strong: #e8d9f0;
+  --collab-grad-from: #d6c4e8;
+  --collab-grad-via: #9b6bb8;
+  --collab-grad-to: #7d5299;
+}
+
+.collab-illu-card:hover {
+  --collab-main: #b089c9;
+  --collab-main-deep: #9b6bb8;
+  --collab-soft: #faf6fc;
+  --collab-soft-strong: #f0e4f6;
+  --collab-grad-from: #e4d6f0;
+  --collab-grad-via: #b089c9;
+  --collab-grad-to: #9b6bb8;
+}
+
+.collab-main {
+  fill: var(--collab-main);
+  transition: fill 0.4s ease;
+}
+
+.collab-main-deep {
+  fill: var(--collab-main-deep);
+  transition: fill 0.4s ease;
+}
+
+.collab-soft {
+  fill: var(--collab-soft);
+  transition: fill 0.4s ease;
+}
+
+.collab-soft-strong {
+  fill: var(--collab-soft-strong);
+  transition: fill 0.4s ease;
+}
+
+.collab-stroke-main {
+  stroke: var(--collab-main);
+  transition: stroke 0.4s ease;
+}
+
+.collab-stroke-deep {
+  stroke: var(--collab-main-deep);
+  transition: stroke 0.4s ease;
+}
+
+@keyframes collabFloatA {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes collabFloatB {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 5px, 0);
+  }
+}
+
+@keyframes collabPulse {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes collabSpark {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+.collab-float-a {
+  animation: collabFloatA 4.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.collab-float-b {
+  animation: collabFloatB 4.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.collab-pulse {
+  animation: collabPulse 2.6s ease-in-out infinite;
+}
+
+.collab-spark {
+  animation: collabSpark 2.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.collab-illu-card:hover .collab-float-a {
+  animation-duration: 2.4s;
+}
+
+.collab-illu-card:hover .collab-float-b {
+  animation-duration: 2.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collab-float-a,
+  .collab-float-b,
+  .collab-pulse,
+  .collab-spark {
+    animation: none;
+  }
+}

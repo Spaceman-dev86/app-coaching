@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useMemo, useRef, useState } from 'react'
 
-import { IconButton, IconClose, daSelectClass } from '@/src/components/ui'
+import { EmptyState, IconButton, IconClose, daSelectClass } from '@/src/components/ui'
 
 type Option = { id: string; label: string }
 
@@ -93,9 +93,7 @@ function MultiSelectDropdown({
             ))}
           </select>
         ) : (
-          <p className="rounded-xl border border-dashed border-[var(--border)] px-3 py-2 text-[11px] text-[color:var(--muted)]">
-            {emptyHint}
-          </p>
+          <EmptyState bordered title={emptyHint} className="px-3 py-4" />
         )}
       </div>
 

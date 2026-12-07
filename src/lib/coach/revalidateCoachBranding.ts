@@ -13,8 +13,12 @@ export function revalidateCoachBranding(slug: string | null | undefined, opts?: 
 
   revalidatePath('/home')
   revalidatePath('/profile')
+  revalidatePath('/profile', 'layout')
   revalidatePath('/profile/mon-app')
   revalidatePath('/profile/rendu')
+  // Fiches presta (preview iPhone / popup) chargent loadCoachShellContext — invalider après mon-app.
+  revalidatePath('/profile/prestations')
+  revalidatePath('/profile/prestations', 'layout')
 
   for (const s of slugs) {
     const base = `/c/${s}`

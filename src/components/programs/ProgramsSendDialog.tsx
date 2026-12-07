@@ -8,7 +8,7 @@ import {
   assignProgramToGroupAction,
   linkProgramTemplateToPrestationAction,
 } from '@/src/app/programs/actions'
-import { Button, IconButton, IconClose, PendingFormButton, daSelectClass } from '@/src/components/ui'
+import { Button, IconButton, IconClose, PendingFormButton, daSelectClass , Dialog } from '@/src/components/ui'
 import type { ProgramsHubSendOption } from '@/src/lib/programs/loadProgramsHub'
 
 export type SendTargetKind = 'client' | 'group' | 'presta'
@@ -27,44 +27,6 @@ function CloseWhenSettled({ onClose }: { onClose: () => void }) {
   return null
 }
 
-function ModalShell({
-  title,
-  titleId,
-  onClose,
-  children,
-}: {
-  title: string
-  titleId: string
-  onClose: () => void
-  children: ReactNode
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/50"
-        aria-label="Fermer"
-        onClick={onClose}
-      />
-      <div className="relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-da-md sm:max-w-md sm:rounded-2xl">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-base font-extrabold text-[color:var(--fg)]">
-            {title}
-          </h2>
-          <IconButton type="button" label="Fermer" tone="soft" size="sm" onClick={onClose}>
-            <IconClose size={16} />
-          </IconButton>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
-}
 
 type Props = {
   open: boolean
@@ -140,7 +102,7 @@ export function ProgramsSendDialog({
         : 'Lie le template à l’offre — livré à l’achat / grant.'
 
   return (
-    <ModalShell title="Envoyer le programme" titleId={titleId} onClose={onClose}>
+    <Dialog open title="Envoyer le programme" titleId={titleId} onClose={onClose}>
       <p className="mb-4 text-sm text-[color:var(--muted)]">
         <span className="font-semibold text-[color:var(--fg)]">{programTitle}</span>
         {' — '}
@@ -309,6 +271,6 @@ export function ProgramsSendDialog({
           </form>
         ) : null}
       </div>
-    </ModalShell>
+    </Dialog>
   )
 }

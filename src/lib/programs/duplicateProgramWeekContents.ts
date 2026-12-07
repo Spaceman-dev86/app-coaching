@@ -27,7 +27,16 @@ export async function duplicateProgramWeekContents(
     const row = Array.isArray(rpcData) ? rpcData[0] : rpcData
     const result = row as { ok?: boolean; error?: string } | null
     if (result?.ok === true) return { ok: true }
-    if (result?.ok === false) return { ok: false, error: result.error || 'Duplication échouée' }
+    // RPC métier refuse souvent les copies catalogue→coach (auth.uid).
+    // Fallback TS avec le client appelant (service role en seed démo).
+    const rpcDenied =
+      result?.ok === false &&
+      /acc[eè]s refus|permission|policy|forbidden|not authorized/i.test(
+        String(result.error ?? ''),
+      )
+    if (result?.ok === false && !rpcDenied) {
+      return { ok: false, error: result.error || 'Duplication échouée' }
+    }
   }
 
   const rpcMissing =
@@ -36,7 +45,13 @@ export async function duplicateProgramWeekContents(
       rpcErr.code === 'PGRST202' ||
       rpcErr.message.includes('Could not find the function'))
 
-  if (rpcErr && !rpcMissing) {
+  const rpcAuthDenied =
+    rpcErr &&
+    /acc[eè]s refus|permission|policy|forbidden|42501|not authorized/i.test(
+      rpcErr.message,
+    )
+
+  if (rpcErr && !rpcMissing && !rpcAuthDenied) {
     return { ok: false, error: rpcErr.message }
   }
 

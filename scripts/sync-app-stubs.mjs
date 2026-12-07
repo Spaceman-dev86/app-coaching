@@ -88,6 +88,10 @@ for (const srcFile of sources) {
     } else {
       exportLine = `export { default } from '${aliasTarget}'\n`
     }
+    // Next exige "use client" sur le fichier route error.tsx (pas seulement la source).
+    if (srcFile.endsWith('error.tsx')) {
+      exportLine = `'use client'\n\n${exportLine}`
+    }
   } else {
     const src = fs.readFileSync(srcFile, 'utf8')
     const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].filter((m) =>

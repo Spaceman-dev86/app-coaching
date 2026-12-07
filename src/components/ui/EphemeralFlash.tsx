@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { cn } from '../../lib/cn'
 
+import { StatusPastille } from './StatusPastille'
+
 export type FlashTone = 'success' | 'warning' | 'danger'
 
 export type FlashItem = {
@@ -39,17 +41,8 @@ export const FLASH_QUERY_KEYS = [
   'question_deleted',
 ] as const
 
-const TONE: Record<FlashTone, string> = {
-  success:
-    'border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success)]',
-  warning:
-    'border-[var(--warning-border)] bg-[var(--warning-bg)] text-[var(--warning)]',
-  danger:
-    'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger)]',
-}
-
 /**
- * Soft flash one-shot : URL nettoyée tout de suite, auto-dismiss ~5s, tokens DA.
+ * Flash one-shot : pastille haut d’écran, URL nettoyée, auto-dismiss ~5s.
  */
 export function EphemeralFlash({
   items,
@@ -117,20 +110,14 @@ export function EphemeralFlash({
       role="status"
       aria-live="polite"
     >
-      <div className="pointer-events-auto flex w-full max-w-md flex-col gap-1.5">
+      <div className="pointer-events-auto flex max-w-lg flex-col items-center gap-2 rounded-[var(--radius-md)] bg-[var(--surface)]/90 px-3 py-2 shadow-da-sm ring-1 ring-[var(--border)] backdrop-blur-sm">
         {visible.map((item) => (
-          <div
-            key={item.id}
-            className={cn(
-              'relative rounded-full border px-3.5 py-1.5 pr-9 text-center text-xs font-semibold shadow-da-sm backdrop-blur-sm sm:text-[13px]',
-              TONE[item.tone],
-            )}
-          >
-            {item.message}
+          <div key={item.id} className="relative flex items-center gap-2 pr-6">
+            <StatusPastille tone={item.tone}>{item.message}</StatusPastille>
             <button
               type="button"
               onClick={dismiss}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full px-1.5 py-0.5 text-[11px] font-bold opacity-60 hover:opacity-100"
+              className="absolute right-0 top-1/2 -translate-y-1/2 rounded-full px-1.5 py-0.5 text-[11px] font-bold text-[color:var(--muted)] hover:text-[color:var(--fg)]"
               aria-label="Fermer"
             >
               ×

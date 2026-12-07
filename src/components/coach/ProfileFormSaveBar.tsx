@@ -15,6 +15,8 @@ type Props = {
   debounceMs?: number
   savedMs?: number
   buttonLabel?: string
+  /** Aussi `router.refresh()` après autosave silencieux (ex. DA mon-app → fiches presta). */
+  refreshOnSilent?: boolean
 }
 
 /**
@@ -28,6 +30,7 @@ export function ProfileFormSaveBar({
   debounceMs = 900,
   savedMs = 3000,
   buttonLabel = 'Enregistrer',
+  refreshOnSilent = false,
 }: Props) {
   const router = useRouter()
   const [status, setStatus] = useState<'idle' | 'pending' | 'saved' | 'error'>('idle')
@@ -60,7 +63,8 @@ export function ProfileFormSaveBar({
       setStatus('pending')
       setError(null)
     }
-    startTransition(async () => {
+
+    const finish = async () => {
       const res = await saveActionRef.current(fd)
       if (seq !== seqRef.current) return
       if (!res.ok) {
@@ -76,15 +80,26 @@ export function ProfileFormSaveBar({
         hideRef.current = setTimeout(() => {
           setStatus((s) => (s === 'saved' ? 'idle' : s))
         }, savedMs)
+      } else if (refreshOnSilent) {
+        router.refresh()
       }
+    }
+
+    // Autosave silencieux : pas de useTransition (évite le hint « Enregistrement… »).
+    if (announce) startTransition(() => {
+      void finish()
     })
+    else void finish()
   }
 
   useEffect(() => {
     const form = document.getElementById(formId) as HTMLFormElement | null
     if (!form) return
 
-    const schedule = () => {
+    const schedule = (e: Event) => {
+      const t = e.target as HTMLSelectElement | HTMLInputElement | null
+      // Aperçu semaine : preview locale seule — pas d’autosave (évite refresh RSC / reset select).
+      if (t && 'name' in t && t.name === 'showroom_week_id') return
       if (skipNextRef.current) {
         skipNextRef.current = false
         return

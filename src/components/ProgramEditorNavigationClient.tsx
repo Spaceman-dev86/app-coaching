@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import {
   createContext,
   useCallback,
@@ -97,37 +96,6 @@ function useProgramEditorNavigation() {
   return useContext(ProgramEditorNavigationContext)
 }
 
-type ProgramEditorLinkProps = {
-  href: string
-  className?: string
-  children: ReactNode
-  ariaLabel?: string
-}
-
-export function ProgramEditorLink({ href, className, children, ariaLabel }: ProgramEditorLinkProps) {
-  const navigation = useProgramEditorNavigation()
-
-  if (!isProgramEditorHref(href) || !navigation) {
-    return (
-      <Link href={href} className={className} aria-label={ariaLabel}>
-        {children}
-      </Link>
-    )
-  }
-
-  return (
-    <button
-      type="button"
-      className={className}
-      aria-label={ariaLabel}
-      disabled={navigation.isNavigating}
-      onClick={() => void navigation.startNavigation(href)}
-    >
-      {children}
-    </button>
-  )
-}
-
 /** À appeler depuis l’éditeur une fois le contenu principal monté (après paint). */
 export function useMarkProgramEditorReady() {
   const navigation = useProgramEditorNavigation()
@@ -148,9 +116,4 @@ export function useMarkProgramEditorReady() {
       if (innerFrame) cancelAnimationFrame(innerFrame)
     }
   }, [markEditorReady, navigation?.isNavigating])
-}
-
-export default function ProgramEditorNavigationEndClient() {
-  useMarkProgramEditorReady()
-  return null
 }

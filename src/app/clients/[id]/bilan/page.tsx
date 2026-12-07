@@ -19,6 +19,7 @@ import {
 import { clientDisplayName } from '../../../../lib/chat/chat'
 import { createClient } from '../../../../lib/supabase/server'
 import { appUrl } from '../../../../lib/urls'
+import { EmptyState } from '@/src/components/ui'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +30,6 @@ type Props = {
         envoyer?: string
         template_created?: string
         sent?: string
-        saved?: string
         deleted?: string
         error?: string
       }>
@@ -37,7 +37,6 @@ type Props = {
         envoyer?: string
         template_created?: string
         sent?: string
-        saved?: string
         deleted?: string
         error?: string
       }
@@ -131,7 +130,7 @@ export default async function ClientBilanPage({ params, searchParams }: Props) {
       </p>
 
       {!instances.length ? (
-        <p className="mt-3 text-sm text-[color:var(--muted)]">Aucun bilan pour ce client.</p>
+        <EmptyState bordered={false} className="mt-3" title="Aucun bilan pour ce client." />
       ) : (
         <ul className="mt-3 divide-y divide-[var(--border)]">
           {instances.map((inst) => (

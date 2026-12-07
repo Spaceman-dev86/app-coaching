@@ -8,6 +8,8 @@ export type DevExerciseLibraryEntry = {
 
 export const DEV_EXERCISE_MUSCLE_GROUPS = [
   'Pectoraux',
+  'Trapèzes',
+  'Avant-bras',
   'Dos',
   'Jambes',
   'Épaules',

@@ -51,6 +51,8 @@ export type ChatInboxItem = {
   kind: 'dm' | 'group'
   pinned?: boolean
   archived?: boolean
+  /** Photo client (DM) — clients.avatar_url. */
+  avatarUrl?: string | null
 }
 
 export type ChatThreadUserState = {
@@ -360,10 +362,11 @@ export async function listCoachInbox(
     new Set(list.map((t) => t.client_id).filter((id): id is string => Boolean(id)))
   )
   const clientNames = new Map<string, string>()
+  const clientAvatars = new Map<string, string | null>()
   if (clientIds.length) {
     const { data: clients } = await db
       .from('clients')
-      .select('id, first_name, last_name, email')
+      .select('id, first_name, last_name, email, avatar_url')
       .in('id', clientIds)
     for (const c of clients ?? []) {
       clientNames.set(
@@ -374,6 +377,7 @@ export async function listCoachInbox(
           email: c.email,
         })
       )
+      clientAvatars.set(c.id, (c.avatar_url as string | null) ?? null)
     }
   }
 
@@ -455,6 +459,7 @@ export async function listCoachInbox(
       kind,
       pinned: st?.pinned ?? false,
       archived: st?.archived ?? false,
+      avatarUrl: t.client_id ? clientAvatars.get(t.client_id) ?? null : null,
     } satisfies ChatInboxItem
   })
 

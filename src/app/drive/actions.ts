@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { canAccessCoachApp } from '../../lib/auth/roles'
 import { chatDb } from '../../lib/chat/chat'
 import { canFitInQuota, getCoachDriveQuota } from '../../lib/drive/quota'
+import { driveQuotaFullMessage } from '../../lib/drive/quotaCopy'
 import { createClient } from '../../lib/supabase/server'
 
 async function requireCoach() {
@@ -117,7 +118,7 @@ export async function createFolderAction(formData: FormData) {
           parentId,
           'error=' +
             encodeURIComponent(
-              `Espace Drive plein (${quota.quotaGo} Go · plan ${quota.planTier}). Archive des fichiers ou upgrade dans Paramètres → Stockage.`,
+              driveQuotaFullMessage(quota.quotaGo, quota.planTier),
             ),
         ),
       )
@@ -242,7 +243,7 @@ export async function uploadFileAction(formData: FormData): Promise<DriveQuietRe
   if (!canFitInQuota(quota, totalBytes)) {
     return {
       ok: false,
-      error: `Espace Drive plein (${quota.quotaGo} Go · plan ${quota.planTier}). Archive des fichiers ou upgrade dans Paramètres → Stockage.`,
+      error: driveQuotaFullMessage(quota.quotaGo, quota.planTier),
     }
   }
 

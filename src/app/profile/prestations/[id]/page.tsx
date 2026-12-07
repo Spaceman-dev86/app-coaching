@@ -24,6 +24,7 @@ import {
 } from '../../../../lib/prestations/loadShowroomWeekPreview'
 import { programShowroomTags } from '../../../../lib/prestations/showroomPresentation'
 import { createClient } from '../../../../lib/supabase/server'
+import { createServiceRoleClient } from '../../../../lib/supabase/serviceRole'
 import { archivePrestationAction } from '../../../payments/actions'
 
 export const dynamic = 'force-dynamic'
@@ -220,11 +221,17 @@ export default async function ProfilePrestationDetailPage({ params, searchParams
   }
 
   const weekOptions = await loadShowroomWeekOptions(supabase, programIds)
+  const linkedWeekIds = weekOptions
+    .filter(
+      (w) =>
+        linkedProgramIds.includes(w.programId) ||
+        (showroomWeekId ? w.id === showroomWeekId : false),
+    )
+    .map((w) => w.id)
+  // Service role : composition (session_items) fiable pour la preview téléphone / select semaine.
+  const weekClient = createServiceRoleClient() ?? supabase
   const [weekPreviewById, libraryCovers] = await Promise.all([
-    loadShowroomWeekPreviews(
-      supabase,
-      weekOptions.map((w) => w.id),
-    ),
+    loadShowroomWeekPreviews(weekClient, linkedWeekIds),
     listActiveMediaLibraryCovers(),
   ])
 
@@ -372,6 +379,7 @@ export default async function ProfilePrestationDetailPage({ params, searchParams
           </section>
 
           <PrestationMiseEnFormeEditor
+            key={`da-${shell.branding?.primary_color ?? ''}-${shell.branding?.secondary_color ?? ''}-${shell.branding?.theme_mode ?? ''}-${shell.branding?.bg_style ?? ''}-${(shell.branding as { updated_at?: string | null } | null)?.updated_at ?? ''}`}
             name={p.name}
             description={p.description}
             showroomDescription={showroomDescription}

@@ -4,6 +4,7 @@ import { useMemo, useRef, type CSSProperties } from 'react'
 
 import PhoneMockupFrameClient from '@/src/components/PhoneMockupFrameClient'
 import { IosStatusBar } from '@/src/components/client-portal/IosStatusBar'
+import { ShowroomTag } from '@/src/components/showroom/ShowroomTag'
 import {
   contrastBrandFg,
   deriveSecondaryColor,
@@ -44,6 +45,10 @@ type Props = {
   popupTags?: string[]
   included?: IncludedContentItem[]
   weekPreview?: ShowroomWeekPreview | null
+  /** Force l’ouverture de la fiche (changement semaine éditeur). */
+  openSignal?: number
+  /** Ouvre la fiche au mount (ex. après changement de semaine). */
+  defaultOpen?: boolean
   brandColor?: string | null
   secondaryColor?: string | null
   themeMode?: ClientThemeMode | string | null
@@ -63,6 +68,8 @@ export function PrestationShowroomPhonePreview({
   secondaryColor,
   themeMode: themeModeRaw,
   bgStyle: bgStyleRaw,
+  openSignal = 0,
+  defaultOpen = false,
   ...vignetteProps
 }: Props) {
   const sheetHostRef = useRef<HTMLDivElement>(null)
@@ -107,7 +114,7 @@ export function PrestationShowroomPhonePreview({
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[6] pt-[0.58rem] pb-1">
           <IosStatusBar
             light
-            className="!pl-[1.35rem] !pr-[1.15rem] !text-[10px] drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)]"
+            className="!pl-[1.35rem] !pr-[1.15rem] !text-[10px] shadow-da-sm"
           />
         </div>
 
@@ -120,7 +127,7 @@ export function PrestationShowroomPhonePreview({
                 <img
                   src={coverUrl!}
                   alt=""
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="absolute inset-0 h-full w-full object-cover object-[center_12%]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/25 to-black/75" />
               </>
@@ -138,7 +145,7 @@ export function PrestationShowroomPhonePreview({
                 <img
                   src={coachPhotoUrl}
                   alt=""
-                  className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-white/90"
+                  className="h-8 w-8 shrink-0 rounded-full object-cover object-[center_8%] ring-2 ring-white/90"
                 />
               ) : (
                 <div
@@ -157,17 +164,13 @@ export function PrestationShowroomPhonePreview({
             </div>
           </div>
 
-          <div className={`px-3 py-3 ${pageBg}`}>
+          <div className="relative z-[1] px-3 py-3">
             {headerTags.length ? (
               <div className="mb-2.5 flex flex-wrap gap-1">
                 {headerTags.slice(0, 8).map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full px-2 py-0.5 text-[9px] font-bold"
-                    style={{ background: brand, color: brandFg }}
-                  >
+                  <ShowroomTag key={tag} brandColor={brand} tone="solid" size="sm">
                     {tag}
-                  </span>
+                  </ShowroomTag>
                 ))}
               </div>
             ) : null}
@@ -178,6 +181,8 @@ export function PrestationShowroomPhonePreview({
             <div className="pointer-events-auto mx-auto mt-1.5 w-full">
               <PrestationShowroomVignette
                 {...vignetteProps}
+                openSignal={openSignal}
+                defaultOpen={defaultOpen}
                 appName={appLabel}
                 logoUrl={logoUrl}
                 brandColor={brand}

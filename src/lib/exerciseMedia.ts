@@ -29,9 +29,9 @@ export function isPngOrGifMedia(pathOrUrl: string | null | undefined) {
   const withoutQuery = pathOrUrl.split('?')[0] ?? pathOrUrl
   try {
     const pathname = /^https?:\/\//i.test(withoutQuery) ? new URL(withoutQuery).pathname : withoutQuery
-    return /\.(png|gif|webp)$/i.test(pathname)
+    return /\.(png|gif|webp|jpe?g)$/i.test(pathname)
   } catch {
-    return /\.(png|gif|webp)$/i.test(withoutQuery)
+    return /\.(png|gif|webp|jpe?g)$/i.test(withoutQuery)
   }
 }
 
@@ -44,6 +44,12 @@ export function isVideoMedia(pathOrUrl: string | null | undefined) {
   } catch {
     return /\.(mp4|mov|webm)$/i.test(withoutQuery)
   }
+}
+
+/** Force a painted frame for <video preload="metadata"> (white-on-white demos otherwise look empty). */
+export function videoPreviewSrc(url: string) {
+  if (!url || url.includes('#')) return url
+  return `${url}#t=0.1`
 }
 
 export async function signExerciseMediaUrl(
@@ -68,4 +74,51 @@ export async function signExerciseMediaUrl(
     .createSignedUrl(normalizeStoragePath(internalPath, bucket), 60 * 60)
 
   return data?.signedUrl ?? null
+}
+
+/** Batch sign — bien plus rapide que N× createSignedUrl sur les listes admin/coach. */
+export async function signExerciseMediaUrls(
+  supabase: SupabaseClient,
+  paths: Array<string | null | undefined>,
+  bucket = STORAGE_BUCKET,
+): Promise<Map<string, string>> {
+  const signedUrlByPath = new Map<string, string>()
+  const unique = Array.from(
+    new Set(paths.map((p) => (p == null ? '' : String(p).trim())).filter(Boolean)),
+  )
+  const internalEntries: { original: string; normalized: string }[] = []
+
+  for (const path of unique) {
+    const isHttp = /^https?:\/\//i.test(path)
+    const internalFromUrl = isHttp ? getStoragePathFromUrl(path, bucket) : null
+    const internalPath = internalFromUrl ?? (isHttp ? null : path)
+
+    if (!internalPath) {
+      signedUrlByPath.set(path, path)
+      continue
+    }
+
+    internalEntries.push({
+      original: path,
+      normalized: normalizeStoragePath(internalPath, bucket),
+    })
+  }
+
+  const batchSize = 80
+  for (let i = 0; i < internalEntries.length; i += batchSize) {
+    const batch = internalEntries.slice(i, i + batchSize)
+    const { data } = await supabase.storage
+      .from(bucket)
+      .createSignedUrls(
+        batch.map((entry) => entry.normalized),
+        60 * 60,
+      )
+
+    batch.forEach((entry, index) => {
+      const signedUrl = data?.[index]?.signedUrl
+      if (signedUrl) signedUrlByPath.set(entry.original, signedUrl)
+    })
+  }
+
+  return signedUrlByPath
 }

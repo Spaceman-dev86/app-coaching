@@ -9,7 +9,7 @@ import {
   type ClientBilanRecapItem,
 } from '@/src/components/bilans/ClientBilanSendDialog'
 import { ClientMessageDialog } from '@/src/components/chat/ClientMessageDialog'
-import { IconEdit, IconSend } from '@/src/components/ui'
+import { EmptyState, IconEdit, IconSend } from '@/src/components/ui'
 import {
   complianceDotClass,
   complianceLabel,
@@ -235,9 +235,11 @@ function SessionDetail({
       </div>
 
       {session.items.length === 0 ? (
-        <p className="py-6 text-center text-sm text-[color:var(--muted)]">
-          {session.isFuture ? 'Pas encore de détail snapshot.' : 'Aucun exercice.'}
-        </p>
+        <EmptyState
+          bordered={false}
+          className="py-6"
+          title={session.isFuture ? 'Pas encore de détail snapshot.' : 'Aucun exercice.'}
+        />
       ) : (
         <div>
           {session.items.map((item) =>
@@ -543,9 +545,7 @@ export function ProgramsPlanFicheClient({
           }}
         />
       ) : (
-        <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] px-4 py-10 text-center text-sm text-[color:var(--muted)]">
-          Aucune séance dans cette semaine.
-        </p>
+        <EmptyState title="Aucune séance dans cette semaine." />
       )}
     </div>
   )

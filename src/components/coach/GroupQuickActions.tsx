@@ -5,7 +5,7 @@ import { useFormStatus } from 'react-dom'
 
 import { enableGroupChatAction, updateGroupAction } from '@/src/app/clients/groupes/actions'
 import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
-import { Button, IconClose, daFieldClass } from '@/src/components/ui'
+import { Button, IconClose, daFieldClass , Dialog } from '@/src/components/ui'
 
 type Props = {
   group: {
@@ -33,49 +33,6 @@ function SubmitSave({ label }: { label: string }) {
   )
 }
 
-function ModalShell({
-  title,
-  titleId,
-  onClose,
-  children,
-}: {
-  title: string
-  titleId: string
-  onClose: () => void
-  children: ReactNode
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
-      role="dialog"
-      aria-modal
-      aria-labelledby={titleId}
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
-        aria-label="Fermer"
-        onClick={onClose}
-      />
-      <div className="relative z-[1] w-full max-w-md rounded-t-[1.25rem] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-md sm:rounded-[1.25rem] sm:p-5">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <p id={titleId} className="text-sm font-extrabold text-[color:var(--fg)]">
-            {title}
-          </p>
-          <button
-            type="button"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[color:var(--muted)] hover:bg-[var(--accent)] hover:text-[color:var(--fg)]"
-            aria-label="Fermer"
-            onClick={onClose}
-          >
-            <IconClose size={18} />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
-}
 
 const pillBtn =
   '!rounded-[var(--radius-sm)] !px-3 !py-1.5 text-sm font-semibold'
@@ -142,7 +99,7 @@ export function GroupQuickActions({ group, chatThreadId }: Props) {
       </div>
 
       {editOpen ? (
-        <ModalShell title="Infos du groupe" titleId={editTitleId} onClose={() => setEditOpen(false)}>
+        <Dialog open title="Infos du groupe" titleId={editTitleId} onClose={() => setEditOpen(false)}>
           <form action={updateGroupAction} className="grid gap-3">
             <input type="hidden" name="id" value={group.id} />
             <label className="grid gap-1 text-sm">
@@ -171,11 +128,11 @@ export function GroupQuickActions({ group, chatThreadId }: Props) {
               <SubmitSave label="Enregistrer" />
             </div>
           </form>
-        </ModalShell>
+        </Dialog>
       ) : null}
 
       {chatOpen ? (
-        <ModalShell title="Créer le chat" titleId={chatTitleId} onClose={() => setChatOpen(false)}>
+        <Dialog open title="Créer le chat" titleId={chatTitleId} onClose={() => setChatOpen(false)}>
           <form action={enableGroupChatAction} className="grid gap-3">
             <input type="hidden" name="id" value={group.id} />
             <p className="text-xs text-[color:var(--muted)]">
@@ -214,7 +171,7 @@ export function GroupQuickActions({ group, chatThreadId }: Props) {
               <SubmitSave label="Créer et ouvrir" />
             </div>
           </form>
-        </ModalShell>
+        </Dialog>
       ) : null}
     </>
   )

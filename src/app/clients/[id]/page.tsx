@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 
-import { Button } from '@/src/components/ui'
+import { ConfirmSubmitButton, EmptyState, PendingFormButton } from '@/src/components/ui'
 import { InviteLinkBox } from '../../../components/coach/InviteLinkBox'
 import { RequestClientInfosPanel } from '../../../components/coach/RequestClientInfosPanel'
 import { canAccessCoachApp } from '../../../lib/auth/roles'
@@ -130,9 +130,9 @@ export default async function ClientDetailPage({ params, searchParams }: Props) 
 
           <form action={createClientInviteAction} className="mt-4">
             <input type="hidden" name="client_id" value={client.id} />
-            <Button type="submit" className="!rounded-lg !px-4 !py-2 text-sm font-bold">
+            <PendingFormButton className="!rounded-lg !px-4 !py-2 text-sm font-bold" pendingLabel="Génération…">
               Générer un lien d’invitation
-            </Button>
+            </PendingFormButton>
           </form>
 
           <div className="mt-4 border-t border-[var(--border)] pt-3">
@@ -210,17 +210,21 @@ export default async function ClientDetailPage({ params, searchParams }: Props) 
           ) : null}
         </div>
         {!latestBilan ? (
-          <p className="mt-2 text-sm text-[color:var(--muted)]">
-            Aucun bilan soumis pour l’instant.
+          <div className="mt-2">
+            <EmptyState
+              bordered={false}
+              className="!px-0 !py-2 text-left"
+              title="Aucun bilan soumis pour l’instant."
+            />
             {(client.weight_kg != null || client.height_cm != null) && (
-              <span className="mt-2 block text-[color:var(--fg)]">
+              <p className="mt-2 text-sm text-[color:var(--fg)]">
                 {client.weight_kg != null ? `${client.weight_kg} kg` : null}
                 {client.weight_kg != null && client.height_cm != null ? ' · ' : null}
                 {client.height_cm != null ? `${client.height_cm} cm` : null}
                 <span className="text-[color:var(--muted)]"> (fiche)</span>
-              </span>
+              </p>
             )}
-          </p>
+          </div>
         ) : (
           <>
             <p className="mt-1 text-xs text-[color:var(--muted)]">
@@ -285,19 +289,21 @@ export default async function ClientDetailPage({ params, searchParams }: Props) 
         {isArchived ? (
           <form action={unarchiveClientAction} className="mt-4">
             <input type="hidden" name="id" value={client.id} />
-            <Button type="submit" className="!rounded-lg !px-4 !py-2 text-sm font-bold">
+            <PendingFormButton className="!rounded-lg !px-4 !py-2 text-sm font-bold" pendingLabel="…">
               Désarchiver
-            </Button>
+            </PendingFormButton>
           </form>
         ) : (
           <form action={archiveClientAction} className="mt-4">
             <input type="hidden" name="id" value={client.id} />
-            <button
-              type="submit"
-              className="rounded-lg border border-[var(--danger-border)] px-4 py-2 text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger-bg)]"
+            <ConfirmSubmitButton
+              confirmMessage="Archiver ce client ?"
+              variant="secondary"
+              className="!rounded-lg !border ![border-color:var(--danger-border)] !px-4 !py-2 !text-sm !font-semibold !text-[var(--danger)]"
+              pendingLabel="…"
             >
               Archiver le client
-            </button>
+            </ConfirmSubmitButton>
           </form>
         )}
       </section>

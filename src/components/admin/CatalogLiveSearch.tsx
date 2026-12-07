@@ -16,10 +16,15 @@ type Props = {
   initialCoach?: string
   initialSport?: string
   initialType?: string
+  initialMuscle?: string
   showCoachFilter?: boolean
   sportOptions?: Opt[]
   typeOptions?: Opt[]
+  /** Labels only (muscle_group text). */
+  muscleOptions?: string[]
   titlePlaceholder?: string
+  /** Feedback parent pendant le replace RSC (liste opacity…). */
+  onPendingChange?: (pending: boolean) => void
 }
 
 function buildHref(
@@ -32,6 +37,7 @@ function buildHref(
     coach: string
     sport?: string
     type?: string
+    muscle?: string
   },
 ) {
   const params = new URLSearchParams()
@@ -42,6 +48,7 @@ function buildHref(
   if (opts.coach.trim()) params.set('coach', opts.coach.trim())
   if (opts.sport?.trim()) params.set('sport', opts.sport.trim())
   if (opts.type?.trim()) params.set('type', opts.type.trim())
+  if (opts.muscle?.trim()) params.set('muscle', opts.muscle.trim())
   const s = params.toString()
   return s ? `${basePath}?${s}` : basePath
 }
@@ -56,25 +63,36 @@ export function CatalogLiveSearch({
   initialCoach = '',
   initialSport = '',
   initialType = '',
+  initialMuscle = '',
   showCoachFilter = false,
   sportOptions,
   typeOptions,
+  muscleOptions,
   titlePlaceholder = 'Rechercher par titre…',
+  onPendingChange,
 }: Props) {
   const router = useRouter()
   const [q, setQ] = useState(initialQ)
   const [coach, setCoach] = useState(initialCoach)
   const [sport, setSport] = useState(initialSport)
   const [typeId, setTypeId] = useState(initialType)
+  const [muscle, setMuscle] = useState(initialMuscle)
   const [pending, startTransition] = useTransition()
   const first = useRef(true)
+  const onPendingChangeRef = useRef(onPendingChange)
+  onPendingChangeRef.current = onPendingChange
+
+  useEffect(() => {
+    onPendingChangeRef.current?.(pending)
+  }, [pending])
 
   useEffect(() => {
     setQ(initialQ)
     setCoach(initialCoach)
     setSport(initialSport)
     setTypeId(initialType)
-  }, [initialQ, initialCoach, initialSport, initialType])
+    setMuscle(initialMuscle)
+  }, [initialQ, initialCoach, initialSport, initialType, initialMuscle])
 
   useEffect(() => {
     if (first.current) {
@@ -90,21 +108,31 @@ export function CatalogLiveSearch({
         coach,
         sport,
         type: typeId,
+        muscle,
       })
       startTransition(() => {
         router.replace(href, { scroll: false })
       })
-    }, 280)
+    }, 350)
     return () => window.clearTimeout(t)
-  }, [q, coach, sport, typeId, basePath, kind, mode, view, router])
+  }, [q, coach, sport, typeId, muscle, basePath, kind, mode, view, router])
 
-  const showTaxonomy = Boolean(sportOptions?.length || typeOptions?.length)
-  const hasFilters = Boolean(q.trim() || coach.trim() || sport || typeId)
+  const showTaxonomy = Boolean(
+    sportOptions?.length || typeOptions?.length || muscleOptions?.length,
+  )
+  const hasFilters = Boolean(q.trim() || coach.trim() || sport || typeId || muscle)
 
   return (
     <div className="mb-4 grid gap-2">
       {showTaxonomy ? (
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div
+          className={`grid gap-2 ${
+            [sportOptions?.length, typeOptions?.length, muscleOptions?.length].filter(Boolean)
+              .length >= 3
+              ? 'sm:grid-cols-3'
+              : 'sm:grid-cols-2'
+          }`}
+        >
           {sportOptions?.length ? (
             <label className="grid gap-1">
               <span className="text-[11px] font-semibold text-[color:var(--muted)]">Sport</span>
@@ -134,6 +162,23 @@ export function CatalogLiveSearch({
                 {typeOptions.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {muscleOptions?.length ? (
+            <label className="grid gap-1">
+              <span className="text-[11px] font-semibold text-[color:var(--muted)]">Muscle</span>
+              <select
+                value={muscle}
+                onChange={(e) => setMuscle(e.target.value)}
+                className={daSelectClass}
+              >
+                <option value="">Tous les groupes</option>
+                {muscleOptions.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
                   </option>
                 ))}
               </select>
@@ -172,6 +217,7 @@ export function CatalogLiveSearch({
               setCoach('')
               setSport('')
               setTypeId('')
+              setMuscle('')
             }}
           >
             Effacer

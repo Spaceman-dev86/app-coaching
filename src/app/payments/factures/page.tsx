@@ -1,13 +1,8 @@
-import { redirect } from 'next/navigation'
-
-import { PageTitle, Muted, PendingFormButton } from '@/src/components/ui'
-import { CoachAppShell } from '../../../components/coach/CoachAppShell'
+import { EmptyState, PageTitle, Muted, PendingFormButton } from '@/src/components/ui'
 import { PaymentsSubnav } from '../../../components/coach/PaymentsSubnav'
-import { canAccessCoachApp } from '../../../lib/auth/roles'
+import { requireCoachAppUser } from '../../../lib/auth/requireCoachAppUser'
 import { clientDisplayName } from '../../../lib/chat/chat'
-import { loadCoachShellContext } from '../../../lib/coach/loadCoachShellContext'
 import { formatPriceCents } from '../../../lib/prestations/modules'
-import { createClient } from '../../../lib/supabase/server'
 import { generateInvoiceAction } from '../actions'
 
 export const dynamic = 'force-dynamic'
@@ -20,23 +15,14 @@ type Props = {
 
 export default async function PaymentsFacturesPage({ searchParams }: Props) {
   const q = await Promise.resolve(searchParams ?? {})
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
-  if (!canAccessCoachApp(profile?.role)) redirect('/login')
-
-  const shell = await loadCoachShellContext(user.id)
+  const { supabase, userId } = await requireCoachAppUser()
 
   const { data: paid } = await supabase
     .from('payment_ledger')
     .select(
       'id, amount_cents, paid_at, created_at, client_id, clients(first_name, last_name, email), prestations(name)'
     )
-    .eq('coach_id', user.id)
+    .eq('coach_id', userId)
     .eq('status', 'paid')
     .order('created_at', { ascending: false })
     .limit(50)
@@ -55,7 +41,7 @@ export default async function PaymentsFacturesPage({ searchParams }: Props) {
     const { data, error } = await supabase
       .from('invoices')
       .select('id, number, amount_cents, issued_at, client_id, payment_ledger_id, clients(first_name, last_name, email)')
-      .eq('coach_id', user.id)
+      .eq('coach_id', userId)
       .order('issued_at', { ascending: false })
     if (error) invoicesError = error.message
     else invoices = (data as typeof invoices) ?? []
@@ -66,10 +52,7 @@ export default async function PaymentsFacturesPage({ searchParams }: Props) {
   const invoicedLedgerIds = new Set(invoices.map((i) => i.payment_ledger_id))
 
   return (
-    <CoachAppShell appName={shell.branding?.app_name} trialLabel={shell.trialLabel} title="Factures" savUnread={shell.savUnread} chatUnread={shell.chatUnread}
-      notifUnread={shell.notifUnread}
-      notifHref={shell.notifHref}>
-      <div className="mx-auto grid max-w-4xl gap-6">
+    <div className="mx-auto grid max-w-4xl gap-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <PageTitle className="text-2xl">Factures</PageTitle>
@@ -92,7 +75,7 @@ export default async function PaymentsFacturesPage({ searchParams }: Props) {
         <section className="grid gap-2">
           <h2 className="text-xs font-extrabold uppercase tracking-wide text-[color:var(--muted)]">Factures émises</h2>
           {!invoices.length ? (
-            <p className="text-sm text-[color:var(--muted)]">Aucune facture.</p>
+            <EmptyState title="Aucune facture." />
           ) : (
             <ul className="grid gap-2">
               {invoices.map((inv) => {
@@ -173,10 +156,9 @@ export default async function PaymentsFacturesPage({ searchParams }: Props) {
               })}
           </ul>
           {!(paid ?? []).filter((p) => !invoicedLedgerIds.has(p.id)).length ? (
-            <p className="text-sm text-[color:var(--muted)]">Rien à facturer.</p>
+            <EmptyState title="Rien à facturer." />
           ) : null}
         </section>
       </div>
-    </CoachAppShell>
   )
 }

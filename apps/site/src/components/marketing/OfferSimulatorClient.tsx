@@ -10,8 +10,6 @@ const TOTAL_STEPS = 4
 
 function getClientSliderPercent(value: number): number {
   const v = Math.max(0, Math.min(500, value))
-  // We want ticks (0, 15, 75, 200, 500) evenly spaced visually.
-  // So we map each segment to 25% of the slider width.
   if (v <= 15) return (v / 15) * 25
   if (v <= 75) return 25 + ((v - 15) / (75 - 15)) * 25
   if (v <= 200) return 50 + ((v - 75) / (200 - 75)) * 25
@@ -24,16 +22,6 @@ function clientCountFromSliderPercent(percent: number): number {
   if (p <= 50) return Math.round(15 + ((p - 25) / 25) * (75 - 15))
   if (p <= 75) return Math.round(75 + ((p - 50) / 25) * (200 - 75))
   return Math.round(200 + ((p - 75) / 25) * (500 - 200))
-}
-
-function GoalIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width={18} height={18} aria-hidden fill="none" stroke="currentColor" strokeWidth={2}>
-      <path d="M5 16l2-4h10l2 4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M12 4v4" strokeLinecap="round" />
-      <path d="M9 12h6" strokeLinecap="round" />
-    </svg>
-  )
 }
 
 function YesNoOptions(props: {
@@ -73,9 +61,9 @@ export default function OfferSimulatorClient() {
   const [step, setStep] = useState(1)
   const [answers, setAnswers] = useState<SimulationAnswers>({
     clientCount: 10,
-    paymentInApp: null,
-    appStore: null,
-    strava: null,
+    automationSite: null,
+    gamificationStores: null,
+    buyback: null,
   })
 
   const offer = useMemo(() => (step > TOTAL_STEPS ? computeSimulationOffer(answers) : null), [answers, step])
@@ -90,9 +78,9 @@ export default function OfferSimulatorClient() {
 
   const canContinue =
     step === 1 ||
-    (step === 2 && answers.paymentInApp !== null) ||
-    (step === 3 && answers.appStore !== null) ||
-    (step === 4 && answers.strava !== null)
+    (step === 2 && answers.automationSite !== null) ||
+    (step === 3 && answers.gamificationStores !== null) ||
+    (step === 4 && answers.buyback !== null)
 
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -101,12 +89,14 @@ export default function OfferSimulatorClient() {
           Simule ton offre idéale
         </h1>
         <p className="mt-3 text-sm text-black/60 sm:text-base">
-          Réponds à 4 questions rapides pour savoir quelle offre te convient.
+          Starter pour lancer · Business pour faire tourner ton studio · Scale & Studio pour aller plus loin.
         </p>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3 text-xs font-semibold text-black/50 sm:text-sm">
           <span className="inline-flex items-center gap-2 rounded-full bg-[#f8f6fa] px-3 py-1.5 ring-1 ring-black/10">
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#9b6bb8]/15 text-[#9b6bb8]">?</span>
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#9b6bb8]/15 text-[#9b6bb8]">
+              ?
+            </span>
             4 questions rapides
           </span>
           <span className="inline-flex items-center gap-2 rounded-full bg-[#f8f6fa] px-3 py-1.5 ring-1 ring-black/10">
@@ -134,28 +124,28 @@ export default function OfferSimulatorClient() {
                       const sliderPercent = getClientSliderPercent(answers.clientCount)
                       return (
                         <>
-                    <div
-                      className="pointer-events-none absolute -translate-x-1/2 rounded-full border border-[#9b6bb8]/40 bg-white px-3 py-1 text-xs font-extrabold text-[#9b6bb8] shadow-sm"
-                      style={{ left: `${sliderPercent}%`, top: 0 }}
-                    >
-                      {answers.clientCount >= 500 ? '500+' : answers.clientCount}
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={sliderPercent}
-                      onChange={(e) =>
-                        setAnswers((prev) => ({
-                          ...prev,
-                          clientCount: clientCountFromSliderPercent(Number(e.target.value)),
-                        }))
-                      }
-                      className="offer-simulator-range w-full"
-                      style={{
-                        ['--offer-range-progress' as string]: `${sliderPercent}%`,
-                      }}
-                    />
+                          <div
+                            className="pointer-events-none absolute -translate-x-1/2 rounded-full border border-[#9b6bb8]/40 bg-white px-3 py-1 text-xs font-extrabold text-[#9b6bb8] shadow-sm"
+                            style={{ left: `${sliderPercent}%`, top: 0 }}
+                          >
+                            {answers.clientCount >= 500 ? '500+' : answers.clientCount}
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={sliderPercent}
+                            onChange={(e) =>
+                              setAnswers((prev) => ({
+                                ...prev,
+                                clientCount: clientCountFromSliderPercent(Number(e.target.value)),
+                              }))
+                            }
+                            className="offer-simulator-range w-full"
+                            style={{
+                              ['--offer-range-progress' as string]: `${sliderPercent}%`,
+                            }}
+                          />
                         </>
                       )
                     })()}
@@ -174,12 +164,15 @@ export default function OfferSimulatorClient() {
             {step === 2 ? (
               <div className="mt-4">
                 <h2 className="text-xl font-extrabold text-[#9b6bb8] sm:text-2xl">
-                  Tu veux que tes clients puissent payer depuis ton app ?
+                  Tu veux des automatisations (relances, messages) et un site lié à ton offre ?
                 </h2>
+                <p className="mt-2 text-sm text-black/55">
+                  C’est le cœur de Business : moins d’ops, plus de conversion.
+                </p>
                 <div className="mt-5">
                   <YesNoOptions
-                    value={answers.paymentInApp}
-                    onChange={(paymentInApp) => setAnswers((prev) => ({ ...prev, paymentInApp }))}
+                    value={answers.automationSite}
+                    onChange={(automationSite) => setAnswers((prev) => ({ ...prev, automationSite }))}
                   />
                 </div>
               </div>
@@ -188,12 +181,17 @@ export default function OfferSimulatorClient() {
             {step === 3 ? (
               <div className="mt-4">
                 <h2 className="text-xl font-extrabold text-[#9b6bb8] sm:text-2xl">
-                  Tu veux une app publiée sur l&apos;App Store / Google Play à ton nom ?
+                  Tu veux de la gamification client et une app sur l&apos;App Store / Google Play ?
                 </h2>
+                <p className="mt-2 text-sm text-black/55">
+                  Scale pousse la rétention et la présence stores.
+                </p>
                 <div className="mt-5">
                   <YesNoOptions
-                    value={answers.appStore}
-                    onChange={(appStore) => setAnswers((prev) => ({ ...prev, appStore }))}
+                    value={answers.gamificationStores}
+                    onChange={(gamificationStores) =>
+                      setAnswers((prev) => ({ ...prev, gamificationStores }))
+                    }
                   />
                 </div>
               </div>
@@ -202,12 +200,13 @@ export default function OfferSimulatorClient() {
             {step === 4 ? (
               <div className="mt-4">
                 <h2 className="text-xl font-extrabold text-[#9b6bb8] sm:text-2xl">
-                  Tu veux synchroniser l&apos;activité via Strava (course, vélo, etc.) ?
+                  Tu veux pouvoir racheter l&apos;app un jour et rester propriétaire de tes données ?
                 </h2>
+                <p className="mt-2 text-sm text-black/55">Studio = sur devis, avec option de rachat.</p>
                 <div className="mt-5">
                   <YesNoOptions
-                    value={answers.strava}
-                    onChange={(strava) => setAnswers((prev) => ({ ...prev, strava }))}
+                    value={answers.buyback}
+                    onChange={(buyback) => setAnswers((prev) => ({ ...prev, buyback }))}
                   />
                 </div>
               </div>
@@ -234,21 +233,33 @@ export default function OfferSimulatorClient() {
           </>
         ) : offer ? (
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9b6bb8]">Ton estimation</div>
+            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9b6bb8]">
+              Ton estimation
+            </div>
             <h2 className="mt-2 text-2xl font-extrabold text-[#9b6bb8] sm:text-3xl">{offer.planName}</h2>
             <p className="mt-2 text-sm text-black/60">{offer.summary}</p>
 
             <div className="mt-6 rounded-[1.5rem] border border-black/10 bg-[#f8f6fa] p-5 sm:p-6">
               <div className="flex flex-wrap items-end gap-2">
-                <div className="text-4xl font-extrabold text-[#341c44]">{offer.monthlyPrice}€</div>
-                <div className="pb-1 text-sm font-semibold text-black/50">/ mois</div>
+                {offer.monthlyPrice !== null ? (
+                  <>
+                    <div className="text-4xl font-extrabold text-[#341c44]">{offer.monthlyPrice}€</div>
+                    <div className="pb-1 text-sm font-semibold text-black/50">/ mois</div>
+                  </>
+                ) : (
+                  <div className="text-4xl font-extrabold text-[#341c44]">Sur devis</div>
+                )}
               </div>
               {offer.setupFee > 0 ? (
                 <div className="mt-1 text-sm font-semibold text-black/50">
                   + {offer.setupFee}€ de mise en place
                 </div>
-              ) : (
+              ) : offer.monthlyPrice !== null ? (
                 <div className="mt-1 text-sm font-semibold text-black/50">Sans frais de mise en place</div>
+              ) : (
+                <div className="mt-1 text-sm font-semibold text-black/50">
+                  Accompagnement + option de rachat
+                </div>
               )}
             </div>
 

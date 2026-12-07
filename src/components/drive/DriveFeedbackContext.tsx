@@ -5,7 +5,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useState,
   type ReactNode,
 } from 'react'
@@ -26,11 +25,7 @@ export function DriveFeedbackProvider({ children }: { children: ReactNode }) {
   const [softFlash, setSoftFlash] = useState<string | null>(null)
   const [softError, setSoftError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!softFlash) return
-    const t = window.setTimeout(() => setSoftFlash(null), 1600)
-    return () => window.clearTimeout(t)
-  }, [softFlash])
+  /* TTL flash porté par EphemeralFlash dans DriveBrowser — pas de double timer ici. */
 
   const runQuiet = useCallback(
     async (fn: () => Promise<DriveQuietResult>, successMsg?: string) => {

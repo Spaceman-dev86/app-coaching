@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from 'react'
 
 import { Button, IconClose } from '@/src/components/ui'
-import { isPngOrGifMedia, isVideoMedia, normalizeStoragePath } from '@/src/lib/exerciseMedia'
+import { isPngOrGifMedia, isVideoMedia, normalizeStoragePath, videoPreviewSrc } from '@/src/lib/exerciseMedia'
 import { createClient } from '@/src/lib/supabase/client'
 
 const BUCKET = 'exercise-media'
@@ -102,10 +102,10 @@ export function CoachExerciseDemoMediaField({
       </div>
 
       {previewUrl ? (
-        <div className="relative overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--page-bg)]">
+        <div className="media-frame relative overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)]">
           {isVideoMedia(path || previewUrl) ? (
             <video
-              src={previewUrl}
+              src={videoPreviewSrc(previewUrl)}
               className="mx-auto max-h-56 w-full object-contain p-2"
               controls
               muted

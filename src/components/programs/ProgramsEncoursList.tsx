@@ -1,13 +1,13 @@
 'use client'
 
 import { Fragment, useState, type MouseEvent } from 'react'
-import { useRouter } from 'next/navigation'
 
 import {
   archiveClientFitnessPlanAction,
   archiveProgramEncoursPlansAction,
 } from '@/src/app/programs/actions'
-import { ConfirmSubmitButton, IconClose } from '@/src/components/ui'
+import { useSoftHubNav } from '@/src/components/shell/useSoftHubNav'
+import { ConfirmSubmitButton, EmptyState, IconClose } from '@/src/components/ui'
 import type { ProgramsHubEncoursRow } from '@/src/lib/programs/loadProgramsHub'
 
 function stopRowClick(e: MouseEvent) {
@@ -22,20 +22,25 @@ function statusLabel(status: string) {
 }
 
 export function ProgramsEncoursList({ rows }: { rows: ProgramsHubEncoursRow[] }) {
-  const router = useRouter()
+  const { pending, go } = useSoftHubNav()
   /** Fermé par défaut (comme Templates). */
   const [open, setOpen] = useState<Record<string, boolean>>({})
 
   if (!rows.length) {
     return (
-      <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-10 text-center text-sm text-[color:var(--muted)]">
-        Aucun programme en cours.
-      </p>
+      <EmptyState
+        title="Aucun programme en cours"
+        description="Envoie un programme à un client pour le voir ici."
+      />
     )
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-da-sm">
+    <div
+      className={`overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-da-sm ${
+        pending ? 'opacity-70' : ''
+      }`}
+    >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead>
@@ -103,7 +108,7 @@ export function ProgramsEncoursList({ rows }: { rows: ProgramsHubEncoursRow[] })
                         <tr
                           key={c.planId}
                           className="cursor-pointer bg-[var(--page-bg)]/40 hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
-                          onClick={() => router.push(`/programs/plans/${c.planId}`)}
+                          onClick={() => go(`/programs/plans/${c.planId}`)}
                         >
                           <td className="px-4 py-3 sm:px-5">
                             <span className="block truncate pl-6 font-semibold text-[color:var(--brand)]">

@@ -1,6 +1,8 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 
-import { PageTitle, Muted, Button, ConfirmSubmitButton, DaBanner } from '@/src/components/ui'
+import { PageTitle, Muted, Button, ConfirmSubmitButton, EmptyState} from '@/src/components/ui'
+import { AdminQueryFlash } from '@/src/components/admin/AdminQueryFlash'
 import { CatalogBackLink } from '@/src/components/admin/CatalogScopeToggle'
 import { CatalogLiveSearch } from '@/src/components/admin/CatalogLiveSearch'
 import { CreateProgramDialogTrigger } from '@/src/components/admin/CreateProgramDialog'
@@ -248,25 +250,6 @@ export default async function AdminProgramsPage({
 
   programs = programs.map((p) => ({ ...p, profiles: byId.get(p.coach_id) ?? null }))
 
-  const flash =
-    params.error
-      ? decodeURIComponent(String(params.error))
-      : params.ok === 'published'
-        ? 'Programme publié — visible dans le catalogue coach.'
-        : params.ok === 'review'
-          ? 'Programme envoyé en review.'
-          : params.ok === 'draft'
-            ? 'Repassé en brouillon (retiré du catalogue coach).'
-            : params.ok === 'rights'
-              ? 'Droits enregistrés.'
-              : params.ok === 'to_coach'
-                ? 'Déplacé vers biblio coach.'
-                : params.ok === 'to_trainly'
-                  ? 'Déplacé vers le catalogue plateforme.'
-                  : params.ok === 'deleted'
-                    ? 'Programme mis à la corbeille.'
-                    : null
-
   const tabs = [
     { key: 'all', label: 'Tous' },
     { key: 'draft', label: 'Brouillons' },
@@ -308,13 +291,13 @@ export default async function AdminProgramsPage({
         </Button>
       </div>
 
-      {flash ? (
-        <DaBanner tone={params.error ? 'danger' : 'success'} className="mb-4">
-          {flash}
-        </DaBanner>
-      ) : null}
+      <Suspense fallback={null}>
+        <AdminQueryFlash />
+      </Suspense>
 
-      {error ? <p className="mb-4 text-sm text-red-700">{error.message}</p> : null}
+      {error ? (
+        <p className="mb-4 text-sm text-[var(--danger)]">{error.message}</p>
+      ) : null}
 
       <div className="mb-4 flex flex-wrap gap-2">
         {tabs.map((t) => (
@@ -348,13 +331,16 @@ export default async function AdminProgramsPage({
           {programs.length} programme{programs.length === 1 ? '' : 's'}
         </p>
         {!programs.length ? (
-          <Muted>
-            {search || coachQ
-              ? 'Aucun programme pour ces filtres.'
-              : isCoachScope
-                ? 'Aucun programme coach.'
-                : 'Aucun programme dans ce filtre.'}
-          </Muted>
+          <EmptyState
+            bordered={false}
+            title={
+              search || coachQ
+                ? 'Aucun programme pour ces filtres.'
+                : isCoachScope
+                  ? 'Aucun programme coach.'
+                  : 'Aucun programme dans ce filtre.'
+            }
+          />
         ) : (
           <ul className="divide-y divide-[var(--border)]">
             {programs.map((p) => {

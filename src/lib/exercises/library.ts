@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import { signExerciseMediaUrl } from '../exerciseMedia'
 import { chatDb } from '../chat/chat'
 import { isSchemaCacheError } from '../supabase/errors'
 
@@ -274,15 +273,16 @@ export function originLabel(kind: ExerciseSourceKind): string {
   return 'Perso'
 }
 
-/** Hydrate les vignettes média pour les listes coach. */
+/**
+ * Hydrate les vignettes média pour les listes coach.
+ * Signing reporté au client (ExerciseDemoThumb) — garde la forme pour les call-sites.
+ */
 export async function withExerciseMediaUrls(
-  supabase: SupabaseClient,
+  _supabase: SupabaseClient,
   items: CoachExerciseRow[],
 ): Promise<CoachExerciseRow[]> {
-  return Promise.all(
-    items.map(async (ex) => ({
-      ...ex,
-      demo_media_url: await signExerciseMediaUrl(supabase, ex.demo_media_path),
-    })),
-  )
+  return items.map((ex) => ({
+    ...ex,
+    demo_media_url: null,
+  }))
 }

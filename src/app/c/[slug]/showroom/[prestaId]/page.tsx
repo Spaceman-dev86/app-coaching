@@ -5,12 +5,14 @@ import type { CSSProperties } from 'react'
 import { ShowroomInterestCta } from '../../../../../components/showroom/ShowroomInterestCta'
 import { ShowroomTrackedRef } from '../../../../../components/showroom/ShowroomTrackedRef'
 import { hasPasswordSet } from '../../../../../lib/auth/password'
+import { ShowroomTag } from '../../../../../components/showroom/ShowroomTag'
 import { ShowroomWeekPreviewBlock } from '../../../../../components/showroom/ShowroomWeekPreviewBlock'
 import {
   contrastBrandFg,
   normalizeBgStyle,
   normalizeThemeMode,
 } from '../../../../../lib/coach/clientBrandTheme'
+import { DEFAULT_CLIENT_PRIMARY_COLOR } from '../../../../../lib/coach/defaultClientPrimaryColor'
 import {
   resolveDriveIds,
   resolveNutritionIds,
@@ -19,6 +21,7 @@ import {
 import { formatPriceCents, parseShowroomTags } from '../../../../../lib/prestations/modules'
 import { loadProgramShowroomMeta } from '../../../../../lib/prestations/loadProgramShowroomMeta'
 import { loadShowroomWeekPreview } from '../../../../../lib/prestations/loadShowroomWeekPreview'
+import { createServiceRoleClient } from '../../../../../lib/supabase/serviceRole'
 import {
   includedFromContentLinks,
   mergeShowroomTags,
@@ -202,7 +205,8 @@ export default async function ShowroomPrestationPage({ params, searchParams }: P
     Boolean(prestation.photo_url?.trim()) &&
     prestation.showroom_photo_is_cover !== false &&
     !videoIsCover
-  const weekPreview = await loadShowroomWeekPreview(supabase, prestation.showroom_week_id)
+  const weekClient = createServiceRoleClient() ?? supabase
+  const weekPreview = await loadShowroomWeekPreview(weekClient, prestation.showroom_week_id)
   const bodyDescription = prestation.description?.trim() || null
   const bodyNote = prestation.showroom_description?.trim() || null
   const eyebrow = prestation.showroom_eyebrow?.trim() || null
@@ -263,7 +267,7 @@ export default async function ShowroomPrestationPage({ params, searchParams }: P
     }
   }
 
-  const brand = branding.primary_color?.trim() || '#341c44'
+  const brand = branding.primary_color?.trim() || DEFAULT_CLIENT_PRIMARY_COLOR
   const brandFg = contrastBrandFg(brand)
   const secondary = branding.secondary_color?.trim() || undefined
   const themeMode = normalizeThemeMode(branding.theme_mode)
@@ -435,13 +439,9 @@ export default async function ShowroomPrestationPage({ params, searchParams }: P
                 {tags.length ? (
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm"
-                        style={{ background: `${brand}99` }}
-                      >
+                      <ShowroomTag key={tag} brandColor={brand} tone="solid" size="md">
                         {tag}
-                      </span>
+                      </ShowroomTag>
                     ))}
                   </div>
                 ) : null}
@@ -598,12 +598,10 @@ export default async function ShowroomPrestationPage({ params, searchParams }: P
                 </p>
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {included.map((item) => (
-                    <li
-                      key={item.id}
-                      className="rounded-full px-3 py-1 text-xs font-semibold"
-                      style={{ background: `${brand}18`, color: brand }}
-                    >
-                      {item.label}
+                    <li key={item.id}>
+                      <ShowroomTag brandColor={brand} tone="solid" size="md">
+                        {item.label}
+                      </ShowroomTag>
                     </li>
                   ))}
                 </ul>

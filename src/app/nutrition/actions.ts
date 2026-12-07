@@ -99,7 +99,7 @@ export async function saveNutritionPlanAction(formData: FormData) {
 
   revalidatePath('/nutrition')
   revalidatePath(`/nutrition/${planId}`)
-  redirect(`/nutrition/${planId}?saved=1`)
+  redirect(`/nutrition/${planId}`)
 }
 
 export async function softDeleteNutritionPlanAction(formData: FormData) {
@@ -289,7 +289,7 @@ export async function saveRecipeAction(formData: FormData) {
   }
 
   revalidatePath('/nutrition/recipes')
-  redirect('/nutrition/recipes?saved=1')
+  redirect('/nutrition/recipes')
 }
 
 export async function deleteRecipeAction(formData: FormData) {

@@ -1,6 +1,6 @@
 'use client'
 
-import { Button } from '@/src/components/ui'
+import { PendingFormButton } from '@/src/components/ui'
 import type { BilanSchema } from '../../lib/bilans/bilans'
 import { BilanTemplateFormFields } from './BilanTemplateFormFields'
 
@@ -34,20 +34,21 @@ export function BilanTemplateForm({
         templateId={templateId}
         titleRequired={titleRequired}
       />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         {secondaryAction ? (
-          <Button
+          <PendingFormButton
             type="submit"
             formAction={secondaryAction}
             variant="secondary"
             className="!rounded-lg !px-4 !py-2 text-sm"
+            pendingLabel="Enregistrement…"
           >
             {secondaryLabel}
-          </Button>
+          </PendingFormButton>
         ) : null}
-        <Button type="submit" className="!rounded-lg !px-4 !py-2.5 text-sm font-bold">
+        <PendingFormButton type="submit" className="!rounded-lg !px-4 !py-2.5 text-sm font-bold">
           {submitLabel}
-        </Button>
+        </PendingFormButton>
       </div>
     </form>
   )

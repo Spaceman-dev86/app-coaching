@@ -10,6 +10,7 @@ export function MonAppBrandingSaveBar() {
     <ProfileFormSaveBar
       formId="coach-branding-form"
       saveAction={autosaveCoachBrandingAction}
+      refreshOnSilent
     />
   )
 }

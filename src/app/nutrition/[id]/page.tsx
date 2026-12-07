@@ -1,6 +1,8 @@
-import Link from 'next/link'
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 
+import { CoachQueryFlash } from '@/src/components/coach/CoachQueryFlash'
+import { SoftNavLink } from '@/src/components/shell/SoftNavLink'
 import { CoachAppShell } from '../../../components/coach/CoachAppShell'
 import { NutritionPlanEditor } from '../../../components/nutrition/NutritionPlanEditor'
 import { canAccessCoachApp } from '../../../lib/auth/roles'
@@ -18,8 +20,8 @@ export const dynamic = 'force-dynamic'
 type Props = {
   params: Promise<{ id: string }> | { id: string }
   searchParams?:
-    | Promise<{ error?: string; saved?: string; sent?: string }>
-    | { error?: string; saved?: string; sent?: string }
+    | Promise<{ error?: string; sent?: string }>
+    | { error?: string; sent?: string }
 }
 
 export default async function NutritionPlanEditPage({ params, searchParams }: Props) {
@@ -82,27 +84,27 @@ export default async function NutritionPlanEditPage({ params, searchParams }: Pr
       notifHref={shell.notifHref}>
       <div className="mx-auto grid max-w-3xl gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link href="/nutrition" className="text-sm font-semibold text-[color:var(--brand)] underline">
+          <SoftNavLink href="/nutrition" className="text-sm font-semibold text-[color:var(--brand)] underline">
             ← Nutrition
-          </Link>
-          <Link href="/nutrition/recipes" className="text-sm font-semibold text-[color:var(--muted)] underline">
+          </SoftNavLink>
+          <SoftNavLink
+            href="/nutrition/recipes"
+            className="text-sm font-semibold text-[color:var(--muted)] underline"
+          >
             Recettes
-          </Link>
+          </SoftNavLink>
         </div>
 
+        <Suspense fallback={null}>
+          <CoachQueryFlash
+            overrides={{
+              sent: { tone: 'success', message: 'Plan envoyé au client (statut En attente).' },
+            }}
+          />
+        </Suspense>
         {q.error ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+          <div className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger)]">
             {q.error}
-          </div>
-        ) : null}
-        {q.saved ? (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            Plan enregistré.
-          </div>
-        ) : null}
-        {q.sent ? (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            Plan envoyé au client (statut En attente).
           </div>
         ) : null}
 

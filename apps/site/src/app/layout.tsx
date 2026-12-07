@@ -15,22 +15,29 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 })
 
+const logoApp =
+  (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '') +
+  '/storage/v1/object/public/home_page/Logo/logo%20app.png'
+
 export const metadata: Metadata = {
   title: {
     default: 'Krid',
     template: '%s · Krid',
   },
   description: 'L’app de coaching pour coachs sportifs indépendants.',
+  icons: process.env.NEXT_PUBLIC_SUPABASE_URL
+    ? { icon: [{ url: logoApp, type: 'image/png' }], apple: [{ url: logoApp }] }
+    : undefined,
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr" suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`} suppressHydrationWarning>
-        <Suspense fallback={<div className="h-16" />}>
+        <Suspense fallback={<div className="h-20" />}>
           <SiteHeader />
         </Suspense>
-        <div className="pt-16">{children}</div>
+        <div className="pt-24">{children}</div>
       </body>
     </html>
   )

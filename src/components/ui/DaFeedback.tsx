@@ -2,18 +2,14 @@ import type { ReactNode } from 'react'
 
 import { cn } from '../../lib/cn'
 
-type Tone = 'success' | 'warning' | 'danger'
+import { StatusPastille, type StatusPastilleTone } from './StatusPastille'
 
-const TONE: Record<Tone, string> = {
-  success:
-    'rounded-[var(--radius-md)] border border-[var(--success-border)] bg-[var(--success-bg)] px-4 py-3 text-sm text-[var(--success)]',
-  warning:
-    'rounded-[var(--radius-md)] border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-3 text-sm text-[var(--warning)]',
-  danger:
-    'rounded-[var(--radius-md)] border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger)]',
-}
+type Tone = StatusPastilleTone
 
-/** Bannières feedback DA (/admin/design). */
+/**
+ * Message sticky page (essai, billing, support…).
+ * Visuel = pastille (dot + label) — plus de gros bandeau.
+ */
 export function DaBanner({
   tone,
   children,
@@ -23,7 +19,11 @@ export function DaBanner({
   children: ReactNode
   className?: string
 }) {
-  return <div className={cn(TONE[tone], className)}>{children}</div>
+  return (
+    <div className={cn('py-1', className)} role="status">
+      <StatusPastille tone={tone}>{children}</StatusPastille>
+    </div>
+  )
 }
 
 /** Champ formulaire thème-aware. ≥16px sous 1100px (évite zoom iOS). */

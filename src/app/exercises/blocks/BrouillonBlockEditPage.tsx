@@ -20,8 +20,8 @@ export const dynamic = 'force-dynamic'
 type Props = {
   params: Promise<{ id: string }> | { id: string }
   searchParams?:
-    | Promise<{ error?: string; saved?: string; forked?: string; returnTo?: string }>
-    | { error?: string; saved?: string; forked?: string; returnTo?: string }
+    | Promise<{ error?: string; forked?: string; returnTo?: string }>
+    | { error?: string; forked?: string; returnTo?: string }
 }
 
 export default async function EditBrouillonBlockPage({ params, searchParams }: Props) {

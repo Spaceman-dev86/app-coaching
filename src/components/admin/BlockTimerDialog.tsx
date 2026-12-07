@@ -8,7 +8,7 @@ import { Button, daSelectClass } from '@/src/components/ui'
 import {
   formatSecondsToMmSs,
   parseMmSsToSeconds,
-} from '@/src/components/program-editor-v2/utils/prescriptionHelpers'
+} from '@/src/lib/prescription/timeHelpers'
 import {
   BLOCK_TIMER_KIND_LABEL,
   BLOCK_TIMER_KINDS,

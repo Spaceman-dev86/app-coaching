@@ -5,7 +5,7 @@ import { useFormStatus } from 'react-dom'
 
 import { updateGroupManualTagsAction } from '@/src/app/clients/groupes/actions'
 import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
-import { Button, IconButton, IconClose, IconEdit } from '@/src/components/ui'
+import { Button, IconButton, IconClose, IconEdit , Dialog } from '@/src/components/ui'
 
 export type GroupTagOpt = {
   kind: 'prestation' | 'program'
@@ -37,44 +37,6 @@ function SubmitSave() {
   )
 }
 
-function ModalShell({
-  title,
-  titleId,
-  onClose,
-  children,
-}: {
-  title: string
-  titleId: string
-  onClose: () => void
-  children: ReactNode
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/50"
-        aria-label="Fermer"
-        onClick={onClose}
-      />
-      <div className="relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-da-md sm:max-w-md sm:rounded-2xl">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-base font-extrabold text-[color:var(--fg)]">
-            {title}
-          </h2>
-          <IconButton type="button" label="Fermer" tone="soft" size="sm" onClick={onClose}>
-            <IconClose size={16} />
-          </IconButton>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
-}
 
 type Props = {
   groupId: string
@@ -160,7 +122,7 @@ export function GroupManualTagsCard({ groupId, tags, prestations, programs }: Pr
       </section>
 
       {open ? (
-        <ModalShell title="Tags du groupe" titleId={titleId} onClose={() => setOpen(false)}>
+        <Dialog open title="Tags du groupe" titleId={titleId} onClose={() => setOpen(false)}>
           <p className="mb-3 text-xs text-[color:var(--muted)]">
             Choisis jusqu’à {MAX_TAGS} tags (presta et/ou programme sport).
           </p>
@@ -222,7 +184,7 @@ export function GroupManualTagsCard({ groupId, tags, prestations, programs }: Pr
               <SubmitSave />
             </div>
           </form>
-        </ModalShell>
+        </Dialog>
       ) : null}
     </>
   )

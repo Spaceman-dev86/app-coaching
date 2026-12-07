@@ -56,7 +56,17 @@ Filet code : `/?code=` ou `/?token_hash=` → 307 `/auth/callback/coach` (query 
 - Vercel / `.env.local` : **`NEXT_PUBLIC_APP_URL`** obligatoire pour les liens mail (sinon fallback `http://localhost:3000`)
   - Prod : `https://get-krid.vercel.app`
   - Local : `http://localhost:3000`
+- Billing simu (local) :
+  - `COACH_BILLING_MODE=simulation` (défaut si absent)
+  - `COACH_PROMO_CODES=KRID86`
+  - `SUPABASE_SERVICE_ROLE_KEY` requis pour activer un plan / promo (écritures abo)
 - Site : `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- Site WhatsApp (QR `/contact`) : `NEXT_PUBLIC_WHATSAPP_NUMBER` (ex. `33612345678`, sans `+`)
+- Site démo calendrier : `NEXT_PUBLIC_BOOKING_URL` (URL embed Calendly ou Cal.com)
+  - **Cal.com** (reco si tu veux *accepter* à la main) : event type → “Requires confirmation” → toi = notif + Accept → eux = e-mail confirmé
+  - **Calendly** : créneaux ouverts = booking auto + e-mails/invites Google/Outlook des deux côtés (pas d’étape “accepter”)
 - App : `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_URL` (+ Supabase déjà présents)
+
+Pages SEO site : `/bibliotheque-exercices-gratuite` · `/plan-marketing-coaching` · `/nos-offres` (ex-`/simulation`)
 
 Plus tard : `.com` = site, `.app` = produit.

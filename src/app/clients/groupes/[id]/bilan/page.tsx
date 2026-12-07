@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 
 import { DeleteBilanBatchButton } from '@/src/components/bilans/DeleteBilanBatchButton'
+import { EmptyState } from '@/src/components/ui'
 import { RelanceBilanBatchDialog } from '@/src/components/bilans/RelanceBilanBatchDialog'
 import { SendBilanDialog } from '@/src/components/bilans/SendBilanDialog'
 import { canAccessCoachApp } from '../../../../../lib/auth/roles'
@@ -116,9 +117,7 @@ export default async function GroupBilanPage({ params, searchParams }: Props) {
 
       <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-da-sm">
         {!hubRows.length ? (
-          <p className="px-5 py-8 text-sm text-[color:var(--muted)]">
-            Aucun envoi groupe pour l’instant.
-          </p>
+          <EmptyState bordered={false} title="Aucun envoi groupe pour l’instant." />
         ) : (
           <ul className="divide-y divide-[var(--border)]">
             {hubRows.map((row) => {

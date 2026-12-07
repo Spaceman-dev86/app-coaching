@@ -8,26 +8,28 @@ type Props = {
   rdvCreated?: boolean
   clientCreated?: boolean
   templateCreated?: boolean
-  saved?: boolean
   assigned?: boolean
   granted?: boolean
   ended?: boolean
   sent?: boolean
   deleted?: boolean
+  invited?: boolean
+  unlinked?: boolean
   error?: string | null
 }
 
-/** Flash one-shot fiche client (RDV + actions CRM). */
+/** Flash one-shot fiche client (RDV + actions CRM). Pas de « Enregistré » — save bar / pending. */
 export function ClientFicheFlash({
   rdvCreated,
   clientCreated,
   templateCreated,
-  saved,
   assigned,
   granted,
   ended,
   sent,
   deleted,
+  invited,
+  unlinked,
   error,
 }: Props) {
   const items = useMemo(() => {
@@ -56,7 +58,6 @@ export function ClientFicheFlash({
     if (templateCreated) {
       list.push({ id: 'template_created', tone: 'success', message: 'Template créé — tu peux l’envoyer.' })
     }
-    if (saved) list.push({ id: 'saved', tone: 'success', message: 'Enregistré.' })
     if (assigned) {
       list.push({
         id: 'assigned',
@@ -74,8 +75,22 @@ export function ClientFicheFlash({
     if (ended) list.push({ id: 'ended', tone: 'success', message: 'Grant terminé.' })
     if (sent) list.push({ id: 'sent', tone: 'success', message: 'Bilan(s) envoyé(s)' })
     if (deleted) list.push({ id: 'deleted', tone: 'success', message: 'Bilan supprimé' })
+    if (invited) list.push({ id: 'invited', tone: 'success', message: 'Invitation créée' })
+    if (unlinked) list.push({ id: 'unlinked', tone: 'success', message: 'Compte délié' })
     return list
-  }, [rdvCreated, clientCreated, templateCreated, saved, assigned, granted, ended, sent, deleted, error])
+  }, [
+    rdvCreated,
+    clientCreated,
+    templateCreated,
+    assigned,
+    granted,
+    ended,
+    sent,
+    deleted,
+    invited,
+    unlinked,
+    error,
+  ])
 
   return <EphemeralFlash items={items} />
 }

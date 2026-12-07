@@ -13,12 +13,13 @@ import {
   type RefObject,
 } from 'react'
 
+import { ShowroomTag } from '@/src/components/showroom/ShowroomTag'
 import { ShowroomWeekPreviewBlock } from '@/src/components/showroom/ShowroomWeekPreviewBlock'
 import {
   contrastBrandFg,
   deriveSecondaryColor,
-  normalizeBgStyle,
   normalizeThemeMode,
+  readableBrandInk,
   type ClientBgStyle,
   type ClientThemeMode,
 } from '@/src/lib/coach/clientBrandTheme'
@@ -68,6 +69,8 @@ export type PrestationShowroomVignetteProps = {
   ctaHref?: string | null
   /** Ouvre la sheet au mount (ex. retour ?open= depuis page intérêt). */
   defaultOpen?: boolean
+  /** Incrémente pour forcer l’ouverture (ex. changement semaine dans l’éditeur). */
+  openSignal?: number
   /** Preview coach : CTA popup au lieu de fermer (ex. page infos prospect). */
   onPreviewCta?: () => void
   /** DnD réordonnancement (mockup showroom). */
@@ -100,7 +103,7 @@ export function PrestationShowroomVignette({
   brandColor,
   secondaryColor,
   themeMode: themeModeRaw,
-  bgStyle: bgStyleRaw,
+  bgStyle: _bgStyleRaw,
   previewMode = false,
   compact = false,
   className = '',
@@ -109,6 +112,7 @@ export function PrestationShowroomVignette({
   sheetContainerRef,
   ctaHref = null,
   defaultOpen = false,
+  openSignal = 0,
   onPreviewCta,
   reorderable = false,
   dragging = false,
@@ -126,12 +130,16 @@ export function PrestationShowroomVignette({
   useEffect(() => {
     if (defaultOpen) setOpen(true)
   }, [defaultOpen])
+
+  useEffect(() => {
+    if (openSignal > 0) setOpen(true)
+  }, [openSignal])
+
   const brand = brandColor?.trim() || DEFAULT_CLIENT_PRIMARY_COLOR
   const secondary = secondaryColor?.trim() || deriveSecondaryColor(brand)
   const brandFg = useMemo(() => contrastBrandFg(brand), [brand])
+  const brandInk = useMemo(() => readableBrandInk(brand), [brand])
   const themeMode = normalizeThemeMode(themeModeRaw)
-  const bgStyle = normalizeBgStyle(bgStyleRaw)
-  const pageBg = bgStyle === 'carbon' ? 'bg-da-canvas' : 'bg-[var(--page-bg)]'
   const pricing = pricingType === 'renewable' ? 'Mensuel' : 'Paiement unique'
   const meta = [pricing, formatPriceCents(priceCents)].filter(Boolean).join(' · ')
   const bodyDescription = String(description ?? '').trim() || null
@@ -200,7 +208,7 @@ export function PrestationShowroomVignette({
       data-theme={themeMode}
       className={
         phone
-          ? `pointer-events-auto absolute inset-0 z-30 flex flex-col overflow-hidden text-[color:var(--fg)] ${pageBg}`
+          ? 'pointer-events-auto absolute inset-0 z-30 flex flex-col overflow-hidden bg-[var(--page-bg)] text-[color:var(--fg)]'
           : 'fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto p-4 sm:p-8'
       }
       style={brandVars}
@@ -220,14 +228,16 @@ export function PrestationShowroomVignette({
         data-theme={themeMode}
         className={
           phone
-            ? `relative flex h-full min-h-0 w-full flex-col overflow-hidden text-[color:var(--fg)] ${pageBg}`
-            : `relative z-10 my-4 flex max-h-[min(92vh,880px)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl text-[color:var(--fg)] shadow-2xl ring-1 ring-[var(--border)] ${pageBg}`
+            ? // Fond uni (pas bg-da-canvas) : évite le flou light devant la cover photo.
+              'relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[var(--page-bg)] text-[color:var(--fg)]'
+            : `relative z-10 my-4 flex max-h-[min(92vh,880px)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-[var(--page-bg)] text-[color:var(--fg)] shadow-da-md ring-1 ring-[var(--border)]`
         }
         style={brandVars}
       >
         {closeBtn}
 
-        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {/* z-[1] : au-dessus du flou light `.bg-da-canvas[data-theme]::before` (sinon voile sur la photo). */}
+        <div className="no-scrollbar relative z-[1] min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div
             className={`relative ${
               phone ? 'min-h-[11.5rem]' : 'min-h-[240px] sm:min-h-[280px]'
@@ -286,15 +296,14 @@ export function PrestationShowroomVignette({
               {sheetTags.length ? (
                 <div className={`flex flex-wrap gap-1 ${phone ? 'mt-2' : 'mt-3 gap-1.5'}`}>
                   {sheetTags.map((tag) => (
-                    <span
+                    <ShowroomTag
                       key={tag}
-                      className={`rounded-full font-semibold backdrop-blur-sm ${
-                        phone ? 'px-2 py-0.5 text-[9px]' : 'px-2.5 py-1 text-xs'
-                      }`}
-                      style={{ background: `${brand}99`, color: brandFg }}
+                      brandColor={brand}
+                      tone="solid"
+                      size={phone ? 'sm' : 'md'}
                     >
                       {tag}
-                    </span>
+                    </ShowroomTag>
                   ))}
                 </div>
               ) : null}
@@ -310,7 +319,7 @@ export function PrestationShowroomVignette({
               <div>
                 <p
                   className={`font-extrabold uppercase tracking-wide ${phone ? 'text-[9px]' : 'text-xs'}`}
-                  style={{ color: brand }}
+                  style={{ color: brandInk }}
                 >
                   Vidéo
                 </p>
@@ -340,7 +349,7 @@ export function PrestationShowroomVignette({
               <div>
                 <p
                   className={`font-extrabold uppercase tracking-wide ${phone ? 'text-[9px]' : 'text-xs'}`}
-                  style={{ color: brand }}
+                  style={{ color: brandInk }}
                 >
                   À quoi t’attendre
                 </p>
@@ -358,7 +367,7 @@ export function PrestationShowroomVignette({
               <div>
                 <p
                   className={`font-extrabold uppercase tracking-wide ${phone ? 'text-[9px]' : 'text-xs'}`}
-                  style={{ color: brand }}
+                  style={{ color: brandInk }}
                 >
                   Note
                 </p>
@@ -374,6 +383,7 @@ export function PrestationShowroomVignette({
 
             {weekPreview ? (
               <ShowroomWeekPreviewBlock
+                key={weekPreview.id}
                 week={weekPreview}
                 brandColor={brand}
                 compact={phone}
@@ -384,20 +394,20 @@ export function PrestationShowroomVignette({
               <div>
                 <p
                   className={`font-extrabold uppercase tracking-wide ${phone ? 'text-[9px]' : 'text-xs'}`}
-                  style={{ color: brand }}
+                  style={{ color: brandInk }}
                 >
                   Inclus
                 </p>
                 <ul className={`mt-1.5 flex flex-wrap ${phone ? 'gap-1' : 'gap-2'}`}>
                   {included.map((item) => (
-                    <li
-                      key={item.id}
-                      className={`rounded-full font-semibold ${
-                        phone ? 'px-2 py-0.5 text-[9px]' : 'px-3 py-1 text-xs'
-                      }`}
-                      style={{ background: `${brand}18`, color: brand }}
-                    >
-                      {item.label}
+                    <li key={item.id}>
+                      <ShowroomTag
+                        brandColor={brand}
+                        tone="solid"
+                        size={phone ? 'sm' : 'md'}
+                      >
+                        {item.label}
+                      </ShowroomTag>
                     </li>
                   ))}
                 </ul>
@@ -441,6 +451,7 @@ export function PrestationShowroomVignette({
     </div>
   ) : null
 
+  // Portal volontaire : host in-phone (preview) ≠ Dialog chrome ; desktop = overlay plein cadre brandé.
   const phoneHost = sheetContainerRef?.current
   const sheetNode =
     mounted && open
@@ -554,15 +565,14 @@ export function PrestationShowroomVignette({
           {cardTags.length ? (
             <div className={`flex flex-wrap gap-1 ${phone || compact ? 'mt-1.5' : 'mt-2.5'}`}>
               {cardTags.map((tag) => (
-                <span
-                  key={tag}
-                  className={`rounded-full font-semibold backdrop-blur-sm ${
-                    phone || compact ? 'px-1.5 py-0.5 text-[9px]' : 'px-2 py-0.5 text-[10px]'
-                  }`}
-                  style={{ background: `${brand}aa`, color: brandFg }}
-                >
-                  {tag}
-                </span>
+                  <ShowroomTag
+                    key={tag}
+                    brandColor={brand}
+                    tone="solid"
+                    size={phone || compact ? 'xs' : 'sm'}
+                  >
+                    {tag}
+                  </ShowroomTag>
               ))}
             </div>
           ) : null}

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { createServiceRoleClient } from '../supabase/serviceRole'
 import {
   resolveDriveIds,
   resolveNutritionIds,
@@ -88,7 +89,9 @@ export async function hydrateShowroomOfferCards(
   const weekIds = rows
     .map((row) => String(row.showroom_week_id ?? '').trim())
     .filter(Boolean)
-  const weekPreviewById = await loadShowroomWeekPreviews(supabase, weekIds)
+  // Showroom public (anon) : RLS programme bloque weeks/sessions — lire via service role.
+  const weekClient = createServiceRoleClient() ?? supabase
+  const weekPreviewById = await loadShowroomWeekPreviews(weekClient, weekIds)
 
   return rows.map((row) => {
     const programIds = resolveProgramIds(row)

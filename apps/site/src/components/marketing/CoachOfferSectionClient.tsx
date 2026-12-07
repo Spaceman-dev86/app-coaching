@@ -64,11 +64,11 @@ const offers: OfferItem[] = [
     ),
   },
   {
-    href: '/simulation',
+    href: '/nos-offres',
     title: 'Un prix adapté à ta structure',
     description:
       'Une offre pensée pour évoluer avec toi : tu choisis un plan selon le nombre de clients et les options dont tu as besoin (paiement, app, Strava…).',
-    cta: 'Simuler mon offre',
+    cta: 'Voir nos offres',
     iconKey: 'bike',
     fallbackIcon: (
       <SportIcon>

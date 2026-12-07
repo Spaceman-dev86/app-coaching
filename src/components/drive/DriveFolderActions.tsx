@@ -270,9 +270,6 @@ export function DriveFolderActions({
             disabled={pending}
             className="text-xs font-semibold text-[var(--danger)] hover:underline disabled:opacity-60"
             onClick={() => {
-              if (!window.confirm('Archiver cet élément ? Il disparaîtra de la liste (contenu inclus pour un dossier).')) {
-                return
-              }
               const fd = new FormData()
               fd.set('folder_id', folderId)
               fd.set('parent_id', parentId ?? '')

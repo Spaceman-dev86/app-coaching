@@ -10,6 +10,11 @@ import {
 } from '@/src/lib/prestations/showroomPresentation'
 import type { ShowroomWeekOption } from '@/src/lib/prestations/loadShowroomWeekPreview'
 import type { ShowroomWeekPreview } from '@/src/lib/prestations/loadShowroomWeekPreview'
+import {
+  fetchShowroomWeekPreviewAction,
+  fetchShowroomWeekPreviewsAction,
+  saveShowroomWeekAction,
+} from '@/src/app/profile/prestations/week-preview-actions'
 
 import { PrestationShowroomPhonePreview } from './PrestationShowroomPhonePreview'
 import { PrestationShowroomTagsEditor } from './PrestationShowroomTagsEditor'
@@ -109,6 +114,9 @@ export function PrestationMiseEnFormeEditor({
   const [hiddenProgramTags, setHiddenProgramTags] = useState(initialHiddenProgramTags)
   const [cardTagCount, setCardTagCount] = useState(initialCardTagCount)
   const [weekId, setWeekId] = useState(initialWeekId ?? '')
+  const [weekOpenSignal, setWeekOpenSignal] = useState(0)
+  const [previewMap, setPreviewMap] = useState(weekPreviewById)
+  const [previewLoading, setPreviewLoading] = useState(false)
   const [previewPhoto, setPreviewPhoto] = useState<string | null>(savedPhotoUrl)
   const [removePhoto, setRemovePhoto] = useState(false)
   const [photoLibraryId, setPhotoLibraryId] = useState('')
@@ -135,7 +143,10 @@ export function PrestationMiseEnFormeEditor({
     const form = document.getElementById('prestation-edit-form')
     if (!form) return
 
-    const sync = () => {
+    const sync = (e: Event) => {
+      const t = e.target as HTMLSelectElement | HTMLInputElement | null
+      // Select semaine : géré en capture (sinon ce listener natif part avant React).
+      if (t && 'name' in t && t.name === 'showroom_week_id') return
       const fd = new FormData(form as HTMLFormElement)
       setName(String(fd.get('name') ?? '').trim() || initialName)
       setDescription(String(fd.get('description') ?? ''))
@@ -179,6 +190,35 @@ export function PrestationMiseEnFormeEditor({
     }
   }, [programIds, weekId, weekOptions])
 
+  useEffect(() => {
+    // Serveur prioritaire ; on garde les semaines déjà fetch côté client.
+    setPreviewMap((prev) => ({ ...prev, ...weekPreviewById }))
+  }, [weekPreviewById])
+
+  const weeksForProgram = useMemo(
+    () =>
+      weekOptions.filter((w) => !programIds.length || programIds.includes(w.programId)),
+    [weekOptions, programIds],
+  )
+  const weeksForProgramKey = weeksForProgram.map((w) => w.id).join(',')
+
+  // Précharge toutes les semaines du programme lié (select fluide).
+  useEffect(() => {
+    const ids = weeksForProgramKey ? weeksForProgramKey.split(',') : []
+    const missing = ids.filter((id) => id && !previewMap[id])
+    if (!missing.length) return
+    let cancelled = false
+    void fetchShowroomWeekPreviewsAction(missing).then((map) => {
+      if (cancelled || !Object.keys(map).length) return
+      setPreviewMap((prev) => ({ ...prev, ...map }))
+    })
+    return () => {
+      cancelled = true
+    }
+    // previewMap volontairement omis : on ne relance que si la liste de semaines change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [weeksForProgramKey])
+
   const programTags = useMemo(() => {
     const out: string[] = []
     for (const id of programIds) {
@@ -208,12 +248,31 @@ export function PrestationMiseEnFormeEditor({
     driveFolderIds: driveIds,
   })
   const photoForCard = removePhoto ? null : previewPhoto
-  const weeksForProgram = useMemo(
-    () =>
-      weekOptions.filter((w) => !programIds.length || programIds.includes(w.programId)),
-    [weekOptions, programIds],
-  )
-  const weekPreview = weekId ? weekPreviewById[weekId] ?? null : null
+  const weekPreview = weekId ? previewMap[weekId] ?? null : null
+
+  function onWeekSelect(next: string) {
+    setWeekId(next)
+    setWeekOpenSignal((n) => n + 1)
+
+    const form = document.getElementById('prestation-edit-form') as HTMLFormElement | null
+    const prestaId = form
+      ? String(new FormData(form).get('id') ?? '').trim()
+      : ''
+    if (prestaId) {
+      void saveShowroomWeekAction(prestaId, next || null)
+    }
+
+    if (!next) return
+    if (previewMap[next]) return
+
+    setPreviewLoading(true)
+    void fetchShowroomWeekPreviewAction(next)
+      .then((preview) => {
+        if (!preview) return
+        setPreviewMap((prev) => ({ ...prev, [preview.id]: preview }))
+      })
+      .finally(() => setPreviewLoading(false))
+  }
 
   return (
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-da-sm sm:p-4">
@@ -251,22 +310,33 @@ export function PrestationMiseEnFormeEditor({
             popupTags={popupDisplayTags}
             included={included}
             weekPreview={weekPreview}
+            openSignal={weekOpenSignal}
             brandColor={brandColor}
             secondaryColor={secondaryColor}
             themeMode={themeMode}
             bgStyle={bgStyle}
           />
-          {(programTitle || included.length) ? (
-            <p className="mt-2 text-center text-[10px] leading-snug text-[color:var(--muted)] lg:text-left">
-              {programTitle ? (
-                <>
-                  <span className="font-semibold text-[color:var(--fg)]">{programTitle}</span>
-                  {included.length ? ' · ' : null}
-                </>
-              ) : null}
-              {included.length ? included.map((i) => i.label).join(' · ') : null}
-            </p>
-          ) : null}
+          <p className="mt-2 text-center text-[10px] leading-snug text-[color:var(--muted)] lg:text-left">
+            {previewLoading ? (
+              <span>Chargement de l’aperçu semaine…</span>
+            ) : (
+              <>
+                {programTitle ? (
+                  <>
+                    <span className="font-semibold text-[color:var(--fg)]">{programTitle}</span>
+                    {included.length ? ' · ' : null}
+                  </>
+                ) : null}
+                {included.length ? included.map((i) => i.label).join(' · ') : null}
+                {weekPreview ? (
+                  <>
+                    {(programTitle || included.length) ? ' · ' : null}
+                    <span className="font-semibold text-[color:var(--fg)]">{weekPreview.title}</span>
+                  </>
+                ) : null}
+              </>
+            )}
+          </p>
         </div>
 
         <div className="relative z-20 grid gap-2.5 content-start">
@@ -500,9 +570,17 @@ export function PrestationMiseEnFormeEditor({
             <select
               name="showroom_week_id"
               value={weekId}
-              onChange={(e) => setWeekId(e.target.value)}
+              // Capture : coupe avant les listeners natifs du <form> (autosave / sync).
+              // Le onChange React (délégé root) arrive trop tard pour stopPropagation.
+              onChangeCapture={(e) => {
+                e.stopPropagation()
+                onWeekSelect(e.currentTarget.value)
+              }}
+              onChange={(e) => {
+                e.stopPropagation()
+              }}
               className={daSelectClass}
-              disabled={!programIds.length || !weeksForProgram.length}
+              disabled={!weeksForProgram.length}
             >
               <option value="">Aucune</option>
               {weeksForProgram.map((w) => (

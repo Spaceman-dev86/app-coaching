@@ -26,6 +26,8 @@ export type CoachThreadBundle = {
   groupDescription: string | null
   groupEditable: boolean
   clientPhone: string | null
+  /** Photo client (DM). */
+  avatarUrl: string | null
   readOnly: boolean
   messages: ChatMessageRow[]
   mediaUrls: Record<string, string>
@@ -129,7 +131,7 @@ export async function loadCoachThreadBundleAction(
   const { data: thread } = await db
     .from('chat_threads')
     .select(
-      'id, coach_id, client_id, type, group_id, clients(first_name, last_name, email, phone, status)'
+      'id, coach_id, client_id, type, group_id, clients(first_name, last_name, email, phone, status, avatar_url)'
     )
     .eq('id', threadId)
     .eq('coach_id', userId)
@@ -155,6 +157,10 @@ export async function loadCoachThreadBundleAction(
   const clientPhone =
     clientRaw && typeof clientRaw === 'object' && 'phone' in clientRaw
       ? (clientRaw.phone as string | null)
+      : null
+  const avatarUrl =
+    clientRaw && typeof clientRaw === 'object' && 'avatar_url' in clientRaw
+      ? ((clientRaw.avatar_url as string | null) ?? null)
       : null
   const clientStatus =
     clientRaw && typeof clientRaw === 'object' && 'status' in clientRaw
@@ -279,6 +285,7 @@ export async function loadCoachThreadBundleAction(
     groupDescription,
     groupEditable,
     clientPhone,
+    avatarUrl,
     readOnly,
     messages,
     mediaUrls,

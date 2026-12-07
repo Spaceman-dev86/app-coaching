@@ -145,9 +145,11 @@ function parseSlots(formData: FormData): SessionSlotInput[] {
 }
 
 function readSessionFields(formData: FormData) {
+  const sportRaw = String(formData.get('sport_id') ?? '').trim()
   return {
     name: String(formData.get('name') ?? '').trim(),
     notes: String(formData.get('notes') ?? '').trim(),
+    sportId: sportRaw || null,
     allowDuplicate: formData.get('allow_duplicate') === 'on',
     objectiveRessenti: formData.get('objective_ressenti') === 'on',
     objectiveNote: formData.get('objective_note') === 'on',
@@ -315,6 +317,7 @@ async function createTrainlySessionCore(intent: SaveIntent, formData: FormData) 
       coach_id: null,
       name: f.name,
       notes: f.notes || null,
+      sport_id: f.sportId,
       objective_ressenti: f.objectiveRessenti,
       objective_note: f.objectiveNote,
       objective_difficulty: f.objectiveDifficulty,
@@ -395,6 +398,7 @@ async function saveTrainlySession(intent: SaveIntent, formData: FormData) {
     .update({
       name: f.name,
       notes: f.notes || null,
+      sport_id: f.sportId,
       objective_ressenti: f.objectiveRessenti,
       objective_note: f.objectiveNote,
       objective_difficulty: f.objectiveDifficulty,

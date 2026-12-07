@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
 
+import { AdminQueryFlash } from '@/src/components/admin/AdminQueryFlash'
 import { BlockFicheEditor, type BlockExerciseCandidate } from '@/src/components/admin/BlockFicheEditor'
 import {
-  Button,
   ConfirmSubmitButton,
-  DaBanner,
   PageTitle,
   Muted,
+  PendingFormButton,
 } from '@/src/components/ui'
 import { requirePlatformAdmin } from '@/src/lib/auth/requirePlatformAdmin'
 import type {
@@ -252,12 +253,9 @@ export default async function EditAdminBlockPage({ params, searchParams }: Props
         <Muted className="mt-1">{block.name}</Muted>
       </div>
 
-      {q.error ? <DaBanner tone="danger" className="mb-4">{q.error}</DaBanner> : null}
-      {q.ok === 'saved' || q.ok === 'draft' ? (
-        <DaBanner tone="success" className="mb-4">
-          {q.ok === 'draft' ? 'Brouillon enregistré.' : 'Enregistré.'}
-        </DaBanner>
-      ) : null}
+      <Suspense fallback={null}>
+        <AdminQueryFlash />
+      </Suspense>
 
       <form className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm md:p-5">
         <input type="hidden" name="id" value={block.id} />
@@ -266,6 +264,7 @@ export default async function EditAdminBlockPage({ params, searchParams }: Props
           candidates={candidates}
           sports={sports}
           units={units}
+          exercisePickerVariant="block-sport-muscle"
           initial={{
             name: block.name,
             notes: block.notes ?? '',
@@ -278,34 +277,43 @@ export default async function EditAdminBlockPage({ params, searchParams }: Props
             hidden_type_ids: hiddenTypeIds,
           }}
         />
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <ConfirmSubmitButton
+            formAction={deleteTrainlyBlockAction}
+            confirmMessage={deleteConfirmMessage}
+            variant="secondary"
+            pendingLabel="Suppression…"
+          >
+            Supprimer
+          </ConfirmSubmitButton>
           {block.status === 'published' ? (
             <>
-              <Button type="submit" formAction={updateTrainlyBlockAction}>
-                Enregistrer
-              </Button>
-              <Button type="submit" formAction={saveDraftTrainlyBlockAction} variant="secondary">
+              <PendingFormButton
+                type="submit"
+                formAction={saveDraftTrainlyBlockAction}
+                variant="secondary"
+              >
                 Repasser brouillon
-              </Button>
+              </PendingFormButton>
+              <PendingFormButton type="submit" formAction={updateTrainlyBlockAction}>
+                Enregistrer
+              </PendingFormButton>
             </>
           ) : (
             <>
-              <Button type="submit" formAction={publishTrainlyBlockAction}>
-                Publier
-              </Button>
-              <Button type="submit" formAction={saveDraftTrainlyBlockAction} variant="secondary">
+              <PendingFormButton
+                type="submit"
+                formAction={saveDraftTrainlyBlockAction}
+                variant="secondary"
+              >
                 Sauvegarder brouillon
-              </Button>
+              </PendingFormButton>
+              <PendingFormButton type="submit" formAction={publishTrainlyBlockAction}>
+                Publier
+              </PendingFormButton>
             </>
           )}
         </div>
-      </form>
-
-      <form action={deleteTrainlyBlockAction} className="mt-6">
-        <input type="hidden" name="id" value={block.id} />
-        <ConfirmSubmitButton confirmMessage={deleteConfirmMessage} variant="secondary">
-          Supprimer
-        </ConfirmSubmitButton>
       </form>
     </main>
   )

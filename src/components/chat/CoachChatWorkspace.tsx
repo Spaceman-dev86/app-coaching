@@ -6,8 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { loadCoachChatBootAction } from '@/src/app/chat/threadActions'
 import { useOptionalShellNav } from '@/src/components/shell/ShellNavContext'
-import { IconPlus, IconUsers } from '@/src/components/ui'
-import { inboxListTime, initialsFromName, type ChatInboxItem } from '@/src/lib/chat/chat'
+import { EmptyState, IconButton, IconPlus, IconUsers } from '@/src/components/ui'
+import { inboxListTime, type ChatInboxItem } from '@/src/lib/chat/chat'
+import { ChatAvatar } from './ChatAvatar'
 import { ChatWorkspaceProvider } from './ChatWorkspaceContext'
 import { NewChatModal, type NewChatClient, type NewChatGroup } from './NewChatModal'
 import { prefetchThreadBundle } from './threadCache'
@@ -123,14 +124,15 @@ export function CoachChatWorkspace({ children }: Props) {
           <div className="coach-chat__aside-head">
             <div className="flex items-center justify-between gap-2">
               <h1 className="text-lg font-extrabold tracking-tight text-[color:var(--fg)]">Messages</h1>
-              <button
+              <IconButton
                 type="button"
+                label="Nouveau chat"
+                tone="solid"
+                size="md"
                 onClick={() => setNewOpen(true)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-fg)] shadow-da-brand transition hover:brightness-105"
-                aria-label="Nouveau chat"
               >
-                <IconPlus size={18} className="shrink-0" />
-              </button>
+                <IconPlus size={18} />
+              </IconButton>
             </div>
 
             <label className="coach-chat__search">
@@ -195,8 +197,15 @@ export function CoachChatWorkspace({ children }: Props) {
                 ))}
               </li>
             ) : !filtered.length ? (
-              <li className="px-4 py-8 text-center text-sm text-[color:var(--muted)]">
-                Aucune conversation{q || filter !== 'all' ? ' pour ce filtre' : ''}.
+              <li className="px-2 py-4">
+                <EmptyState
+                  bordered={false}
+                  title={
+                    q || filter !== 'all'
+                      ? 'Aucune conversation pour ce filtre.'
+                      : 'Aucune conversation.'
+                  }
+                />
               </li>
             ) : (
               filtered.map((item) => {
@@ -220,13 +229,11 @@ export function CoachChatWorkspace({ children }: Props) {
                         item.unread ? 'coach-chat__row--unread' : ''
                       }`}
                     >
-                      <span className="coach-chat__avatar" aria-hidden>
-                        {item.kind === 'group' ? (
-                          <IconUsers size={18} />
-                        ) : (
-                          initialsFromName(item.title)
-                        )}
-                      </span>
+                      <ChatAvatar
+                        title={item.title}
+                        avatarUrl={item.kind === 'dm' ? item.avatarUrl : null}
+                        fallback={item.kind === 'group' ? <IconUsers size={18} /> : undefined}
+                      />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-2">
                           <span className="truncate text-sm font-semibold text-[color:var(--fg)]">
@@ -270,13 +277,12 @@ export function CoachChatWorkspace({ children }: Props) {
 export function CoachChatEmptyPanel() {
   return (
     <div className="coach-chat__empty">
-      <div className="coach-chat__empty-card">
-        <p className="text-base font-extrabold text-[color:var(--fg)]">Tes messages</p>
-        <p className="mt-1 max-w-xs text-sm text-[color:var(--muted)]">
-          Sélectionne une conversation, ou appuie sur <strong>+</strong> pour écrire à un client ou
-          créer un groupe.
-        </p>
-      </div>
+      <EmptyState
+        bordered={false}
+        className="coach-chat__empty-card !py-6"
+        title="Tes messages"
+        description="Sélectionne une conversation, ou appuie sur + pour écrire à un client ou créer un groupe."
+      />
     </div>
   )
 }

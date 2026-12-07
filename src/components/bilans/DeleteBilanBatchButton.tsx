@@ -1,10 +1,11 @@
 'use client'
 
+import { useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 
 import { deleteBilanBatchDeletableAction } from '@/src/app/clients/bilans/actions'
 import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
-import { IconButton, IconTrash } from '@/src/components/ui'
+import { ConfirmDialog, IconButton, IconTrash } from '@/src/components/ui'
 
 function Submit({ count }: { count: number }) {
   const { pending } = useFormStatus()
@@ -40,27 +41,47 @@ export function DeleteBilanBatchButton({
   returnTo,
   className,
 }: Props) {
+  const [open, setOpen] = useState(false)
+  const skipRef = useRef(false)
+  const formRef = useRef<HTMLFormElement | null>(null)
+
   if (deletableCount < 1) return null
 
+  const msg = `Supprimer ${deletableCount} bilan${deletableCount > 1 ? 's' : ''} non rempli${
+    deletableCount > 1 ? 's' : ''
+  } de ce lot ? Les bilans déjà remplis sont conservés.`
+
   return (
-    <form
-      action={deleteBilanBatchDeletableAction}
-      className={className}
-      onSubmit={(e) => {
-        if (
-          !window.confirm(
-            `Supprimer ${deletableCount} bilan${deletableCount > 1 ? 's' : ''} non rempli${
-              deletableCount > 1 ? 's' : ''
-            } de ce lot ? Les bilans déjà remplis sont conservés.`
-          )
-        ) {
+    <>
+      <form
+        ref={formRef}
+        action={deleteBilanBatchDeletableAction}
+        className={className}
+        onSubmit={(e) => {
+          if (skipRef.current) {
+            skipRef.current = false
+            return
+          }
           e.preventDefault()
-        }
-      }}
-    >
-      <input type="hidden" name="batch_id" value={batchId} />
-      <input type="hidden" name="return_to" value={returnTo} />
-      <Submit count={deletableCount} />
-    </form>
+          setOpen(true)
+        }}
+      >
+        <input type="hidden" name="batch_id" value={batchId} />
+        <input type="hidden" name="return_to" value={returnTo} />
+        <Submit count={deletableCount} />
+      </form>
+      <ConfirmDialog
+        open={open}
+        title="Supprimer le lot"
+        message={msg}
+        confirmLabel="Supprimer"
+        onCancel={() => setOpen(false)}
+        onConfirm={() => {
+          setOpen(false)
+          skipRef.current = true
+          formRef.current?.requestSubmit()
+        }}
+      />
+    </>
   )
 }

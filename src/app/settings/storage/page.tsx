@@ -1,11 +1,12 @@
+import Link from 'next/link'
+
 import {
   PageTitle,
   Muted,
   Eyebrow,
   Button,
-  DaBanner,
+  BlockedState,
 } from '@/src/components/ui'
-import { CoachAppShell } from '../../../components/coach/CoachAppShell'
 import { SettingsSubnav } from '../../../components/coach/SettingsSubnav'
 import { isPlatformAdmin } from '../../../lib/auth/roles'
 import { requireCoachAppUser } from '../../../lib/auth/requireCoachAppUser'
@@ -73,15 +74,7 @@ export default async function SettingsStoragePage() {
   }
 
   return (
-    <CoachAppShell
-      appName={shell.branding?.app_name}
-      trialLabel={shell.trialLabel}
-      title="Stockage"
-      savUnread={shell.savUnread} chatUnread={shell.chatUnread}
-      notifUnread={shell.notifUnread}
-      notifHref={shell.notifHref}
-    >
-      <div className="mx-auto grid max-w-xl gap-6">
+    <div className="mx-auto grid max-w-xl gap-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <Eyebrow>Plateforme</Eyebrow>
@@ -94,11 +87,32 @@ export default async function SettingsStoragePage() {
         </div>
 
         {full ? (
-          <DaBanner tone="danger">
-            Quota atteint — nouveaux uploads Drive et récupérations Documentation sont bloqués.
-          </DaBanner>
+          <BlockedState
+            title="Quota atteint"
+            description="Nouveaux uploads Drive et récupérations Documentation sont bloqués. Archive des fichiers ou passe sur un plan supérieur."
+            action={
+              <Link
+                href="/settings/billing"
+                className="text-sm font-semibold text-[color:var(--brand)] underline underline-offset-2"
+              >
+                Voir les offres →
+              </Link>
+            }
+          />
         ) : warn ? (
-          <DaBanner tone="warning">Tu approches de la limite ({pct} %). Archive ou passe sur un plan supérieur.</DaBanner>
+          <BlockedState
+            tone="warning"
+            title={`Limite proche (${pct} %)`}
+            description="Archive ou passe sur un plan supérieur pour garder de la marge."
+            action={
+              <Link
+                href="/settings/billing"
+                className="text-sm font-semibold text-[color:var(--brand)] underline underline-offset-2"
+              >
+                Voir les offres →
+              </Link>
+            }
+          />
         ) : null}
 
         <section className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-da-sm">
@@ -166,6 +180,5 @@ export default async function SettingsStoragePage() {
           </Button>
         </section>
       </div>
-    </CoachAppShell>
   )
 }

@@ -5,7 +5,7 @@
 |---|---|
 | Toujours | ce fichier + `docs/PROGRESS.md` |
 | UI / pages | + `docs/DESIGN.md` (et rules design si besoin) |
-| UI coach flash / transitions | rule `app-fluidity` · skill `.cursor/skills/coach-ux-feedback` si nouvelle page |
+| UI coach / nouvelle section | rule `app-fluidity` + `design-system` · skill `.cursor/skills/coach-ux-feedback` · inventaire `/admin/design` |
 | Feature métier | + section concernée dans `docs/PRD.md` |
 | Où placer le code | + `docs/ARCHITECTURE.md` |
 
@@ -23,6 +23,7 @@ Next.js App Router · TypeScript · Tailwind · Supabase · Stripe · UI en fran
 - Pas de secrets côté client. Stripe / webhooks = serveur.
 - Thème coach = tokens CSS (`--brand`, `--brand-fg`, …), jamais couleurs en dur hors branding custom client.
 - Dual routing : logique dans `src/app/…`, stubs plats dans `app/` (voir rule `dual-app-dir-stubs`).
+- Nouvelle section coach à onglets : layout + `CoachAppShell` · soft-nav `useSoftHubNav` (barre top, pas de `loading.tsx` hub) · UI = tokens / `@/components/ui` (voir `/admin/design`).
 - Details déjà couverts par `.cursor/rules/*` → ne pas les recopier ici.
 
 ## Méthode

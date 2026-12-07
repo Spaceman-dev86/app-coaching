@@ -3,7 +3,7 @@
 import { useFormStatus } from 'react-dom'
 
 import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
-import { Button } from '@/src/components/ui'
+import { Button, Dialog } from '@/src/components/ui'
 import {
   durationMinutes,
   formatRdvDuration,
@@ -64,43 +64,38 @@ export function CoachRdvBatchModal({
   onClose,
   returnTo = '/calendar',
 }: Props) {
-  if (!open || !events.length) return null
-
   const lead = events[0]
-  const batchId = lead.batch_id
-  const mins = durationMinutes(lead.starts_at, lead.ends_at)
+  const batchId = lead?.batch_id
+  const mins = lead ? durationMinutes(lead.starts_at, lead.ends_at) : 0
   const counts = batchCounts(events)
   const pendingMembers = events.filter((e) => e.status === 'pending')
+  const subtitle = lead
+    ? [
+        formatRdvWhen(lead.starts_at),
+        formatRdvDuration(mins),
+        lead.modality ? RDV_MODALITY_LABELS[lead.modality] : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : ''
 
   return (
-    <div className="fixed inset-0 z-[75] flex items-end justify-center sm:items-center" role="dialog" aria-modal>
-      <button type="button" className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" aria-label="Fermer" onClick={onClose} />
-      <div className="relative z-[1] max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[1.25rem] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-md sm:rounded-[1.25rem] sm:p-5">
-        <div className="mb-3 flex items-start justify-between gap-2">
-          <div>
-            <p className="text-sm font-extrabold text-[color:var(--fg)]">{lead.title}</p>
+    <Dialog
+      open={open && events.length > 0}
+      title={lead?.title || 'RDV groupe'}
+      titleId="rdv-batch-title"
+      onClose={onClose}
+      maxWidthClass="max-w-md"
+    >
+        {lead ? (
+          <div className="mb-3">
             <p className="text-xs text-[color:var(--muted)]">{groupLabel}</p>
-            <p className="mt-1 text-xs font-semibold text-[color:var(--fg)]">
-              {[
-                formatRdvWhen(lead.starts_at),
-                formatRdvDuration(mins),
-                lead.modality ? RDV_MODALITY_LABELS[lead.modality] : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
+            <p className="mt-1 text-xs font-semibold text-[color:var(--fg)]">{subtitle}</p>
             <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
               {batchAcceptRateLabel(events)} · {counts.pending} attente · {counts.refused} refus
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full px-2 py-1 text-xs font-bold text-[color:var(--muted)] hover:bg-[var(--accent)]"
-          >
-            Fermer
-          </button>
-        </div>
+        ) : null}
 
         <ul className="grid gap-2">
           {events.map((ev) => (
@@ -159,7 +154,6 @@ export function CoachRdvBatchModal({
             <NudgeSubmitButton label="Relancer (chat)" variant="default" fullWidth />
           </form>
         ) : null}
-      </div>
-    </div>
+    </Dialog>
   )
 }

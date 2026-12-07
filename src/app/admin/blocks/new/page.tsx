@@ -129,7 +129,13 @@ export default async function NewAdminBlockPage({ searchParams }: Props) {
       <form className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm md:p-5">
         {returnTo ? <input type="hidden" name="return_to" value={returnTo} /> : null}
         {asPopup ? <input type="hidden" name="popup" value="1" /> : null}
-        <BlockFicheEditor candidates={candidates} sports={sports} units={units} initial={{}} />
+        <BlockFicheEditor
+          candidates={candidates}
+          sports={sports}
+          units={units}
+          exercisePickerVariant="block-sport-muscle"
+          initial={{}}
+        />
         <div className="mt-5 flex flex-wrap gap-2">
           {returnTo ? (
             <Button type="submit" formAction={createTrainlyBlockDraftAction}>

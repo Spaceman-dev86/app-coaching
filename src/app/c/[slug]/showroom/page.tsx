@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react'
 
 import { PrestationShowroomVignette } from '../../../../components/coach/PrestationShowroomVignette'
 import { ShowroomAppCard } from '../../../../components/showroom/ShowroomAppCard'
+import { ShowroomTag } from '../../../../components/showroom/ShowroomTag'
 import { ShowroomTestimonialsCarousel } from '../../../../components/showroom/ShowroomTestimonialsCarousel'
 import { ShowroomInterestCta } from '../../../../components/showroom/ShowroomInterestCta'
 import { ShowroomTrackedRef } from '../../../../components/showroom/ShowroomTrackedRef'
@@ -15,6 +16,7 @@ import {
   normalizeBgStyle,
   normalizeThemeMode,
 } from '../../../../lib/coach/clientBrandTheme'
+import { DEFAULT_CLIENT_PRIMARY_COLOR } from '../../../../lib/coach/defaultClientPrimaryColor'
 import { hydrateShowroomOfferCards } from '../../../../lib/prestations/hydrateShowroomOfferCards'
 import { parseShowroomTags } from '../../../../lib/prestations/modules'
 import {
@@ -153,7 +155,7 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
     (prestaProbe.data ?? []) as Parameters<typeof hydrateShowroomOfferCards>[1],
   )
 
-  const brand = branding.primary_color?.trim() || '#341c44'
+  const brand = branding.primary_color?.trim() || DEFAULT_CLIENT_PRIMARY_COLOR
   const brandFg = contrastBrandFg(brand)
   const themeMode = normalizeThemeMode(branding.theme_mode)
   const bgStyle = normalizeBgStyle(branding.bg_style)
@@ -207,7 +209,7 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
             <img
               src={coverUrl}
               alt=""
-              className="absolute inset-0 h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-cover object-[center_12%]"
             />
             <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/80" />
           </>
@@ -226,7 +228,7 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
               <img
                 src={photoUrl}
                 alt=""
-                className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-white/90 shadow-md sm:h-16 sm:w-16"
+                className="h-14 w-14 shrink-0 rounded-full object-cover object-[center_8%] ring-2 ring-white/90 shadow-md sm:h-16 sm:w-16"
               />
             ) : (
               <div
@@ -275,13 +277,9 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
         {headerTags.length ? (
           <div className="flex flex-wrap gap-2">
             {headerTags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-full px-3 py-1 text-sm font-bold"
-                style={{ background: brand, color: brandFg }}
-              >
+              <ShowroomTag key={tag} brandColor={brand} tone="solid" size="lg">
                 {tag}
-              </span>
+              </ShowroomTag>
             ))}
           </div>
         ) : null}

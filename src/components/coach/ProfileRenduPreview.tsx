@@ -4,6 +4,7 @@ import { useMemo, useState, type CSSProperties } from 'react'
 
 import PhoneMockupFrameClient from '../PhoneMockupFrameClient'
 import { IosStatusBar } from '../client-portal/IosStatusBar'
+import { ShowroomTag } from '../showroom/ShowroomTag'
 import type { OnboardingQuestion } from '../../lib/client-portal/onboarding'
 import {
   contrastBrandFg,
@@ -285,17 +286,17 @@ function IosHomeScreen({
           <img
             src={iconUrl}
             alt=""
-            className="aspect-square w-full rounded-[22%] object-cover shadow-lg shadow-black/35"
+            className="aspect-square w-full rounded-[22%] object-cover shadow-da-md"
           />
         ) : (
           <div
-            className="flex aspect-square w-full items-center justify-center rounded-[22%] text-[clamp(1rem,4vw,1.4rem)] font-bold shadow-lg shadow-black/35"
+            className="flex aspect-square w-full items-center justify-center rounded-[22%] text-[clamp(1rem,4vw,1.4rem)] font-bold shadow-da-md"
             style={{ background: brand, color: brandFg }}
           >
             {letter}
           </div>
         )}
-        <span className="max-w-full truncate text-[clamp(8px,2.4vw,11px)] font-medium leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+        <span className="max-w-full truncate text-[clamp(8px,2.4vw,11px)] font-medium leading-tight text-white drop-shadow-sm">
           {appName}
         </span>
       </button>
@@ -619,13 +620,9 @@ function PrestaPreview({
       {tags.length ? (
         <div className="mt-2 flex flex-wrap gap-1">
           {tags.slice(0, 8).map((tag) => (
-            <span
-              key={tag}
-              className="rounded-full px-2 py-0.5 text-[9px] font-bold"
-              style={{ background: brand, color: brandFg }}
-            >
+            <ShowroomTag key={tag} brandColor={brand} tone="solid" size="sm">
               {tag}
-            </span>
+            </ShowroomTag>
           ))}
         </div>
       ) : null}

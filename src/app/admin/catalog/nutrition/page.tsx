@@ -133,7 +133,7 @@ export default async function AdminCatalogNutritionPage({ searchParams }: Props)
             titlePlaceholder="Rechercher par titre…"
           />
 
-          {error ? <p className="mb-4 text-sm text-red-700">{error}</p> : null}
+          {error ? <p className="mb-4 text-sm text-[var(--danger)]">{error}</p> : null}
 
           <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-da-sm">
             <SectionTitle className="text-sm uppercase tracking-wide text-[color:var(--muted)]">

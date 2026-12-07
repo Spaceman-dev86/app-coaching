@@ -8,6 +8,8 @@ import { loadDriveAuxQuietAction, moveDriveItemQuietAction, unshareAction } from
 import { DocFolderCard } from '@/src/components/documentation/DocFolderCard'
 import { DriveAddPopup } from '@/src/components/drive/DriveAddPopup'
 import { useDriveFeedback } from '@/src/components/drive/DriveFeedbackContext'
+import { useOptionalShellNav } from '@/src/components/shell/ShellNavContext'
+import { EmptyState, EphemeralFlash, type FlashItem } from '@/src/components/ui'
 import { DriveFileActions } from '@/src/components/drive/DriveFileActions'
 import { DriveFolderActions } from '@/src/components/drive/DriveFolderActions'
 import { DrivePendingSubmit } from '@/src/components/drive/DrivePendingSubmit'
@@ -115,6 +117,7 @@ function FolderBadgePopups({
   listFolderId,
   open,
   onClose,
+  onOpenFolder,
 }: {
   folderId: string
   files: { id: string; name: string }[]
@@ -122,6 +125,7 @@ function FolderBadgePopups({
   listFolderId: string | null
   open: 'files' | 'shares' | null
   onClose: () => void
+  onOpenFolder: (href: string) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -142,7 +146,7 @@ function FolderBadgePopups({
     >
       {open === 'files' ? (
         !files.length ? (
-          <p className="text-[11px] font-semibold text-[color:var(--muted)]">Aucun fichier</p>
+          <EmptyState bordered={false} className="!px-1 !py-2" title="Aucun fichier" />
         ) : (
           <ul className="grid gap-1">
             {files.map((f) => (
@@ -151,14 +155,22 @@ function FolderBadgePopups({
               </li>
             ))}
             <li>
-              <Link href={`/drive/${folderId}`} className="text-[11px] font-bold text-[var(--brand)] hover:underline">
+              <Link
+                href={`/drive/${folderId}`}
+                className="text-[11px] font-bold text-[var(--brand)] hover:underline"
+                onClick={(e) => {
+                  e.preventDefault()
+                  onClose()
+                  onOpenFolder(`/drive/${folderId}`)
+                }}
+              >
                 Ouvrir le dossier →
               </Link>
             </li>
           </ul>
         )
       ) : !shares.length ? (
-        <p className="text-[11px] font-semibold text-[color:var(--muted)]">Aucun partage</p>
+        <EmptyState bordered={false} className="!px-1 !py-2" title="Aucun partage" />
       ) : (
         <ul className="grid gap-1.5">
           {shares.map((s) => (
@@ -288,7 +300,22 @@ export function DriveBrowser({
   breadcrumb = [{ id: null, name: 'Drive' }],
 }: Props) {
   const router = useRouter()
-  const { softFlash, softError } = useDriveFeedback()
+  const shellNav = useOptionalShellNav()
+  const { softFlash, softError, clearFlash } = useDriveFeedback()
+  const driveFlashItems: FlashItem[] = [
+    ...(softFlash
+      ? [{ id: 'drive-ok', tone: 'success' as const, message: softFlash }]
+      : []),
+    ...(softError
+      ? [{ id: 'drive-err', tone: 'danger' as const, message: softError }]
+      : []),
+  ]
+  // TTL unique ≈ EphemeralFlash (5s) — sync contexte sans 2e timer concurrent.
+  useEffect(() => {
+    if (!softFlash && !softError) return
+    const t = window.setTimeout(() => clearFlash(), 5200)
+    return () => window.clearTimeout(t)
+  }, [softFlash, softError, clearFlash])
   const { open: openFile } = useOpenFile()
   const [navPending, startNav] = useTransition()
   const [q, setQ] = useState(initialQuery)
@@ -366,6 +393,7 @@ export function DriveBrowser({
   }, [])
 
   function goFolder(href: string) {
+    shellNav?.beginNav(href)
     startNav(() => {
       router.push(href)
     })
@@ -549,15 +577,11 @@ export function DriveBrowser({
           </span>
         </div>
       ) : null}
-      {softFlash ? (
-        <p className="pointer-events-none absolute left-0 right-0 top-0 z-[70] -translate-y-1 text-center text-[11px] font-bold text-[var(--brand)]">
-          {softFlash}
-        </p>
-      ) : null}
-      {softError ? (
-        <p className="text-xs font-semibold text-[var(--danger)]" role="alert">
-          {softError}
-        </p>
+      {driveFlashItems.length ? (
+        <EphemeralFlash
+          key={driveFlashItems.map((i) => `${i.id}:${i.message}`).join('|')}
+          items={driveFlashItems}
+        />
       ) : null}
 
       {/* Toolbar compacte */}
@@ -569,6 +593,10 @@ export function DriveBrowser({
               className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-sm font-semibold text-[var(--brand)] hover:underline ${dropClass(
                 parentId ? `crumb:${parentId}` : 'crumb:root',
               )}`}
+              onClick={(e) => {
+                e.preventDefault()
+                goFolder(parentId ? `/drive/${parentId}` : '/drive')
+              }}
               onDragOver={(e) => dragOverTarget(e, parentId ? `crumb:${parentId}` : 'crumb:root')}
               onDragLeave={() => setDropOver(null)}
               onDrop={(e) => dropOnFolder(e, parentId)}
@@ -585,6 +613,10 @@ export function DriveBrowser({
                   <Link
                     href={`/drive/${b.id}`}
                     className={`rounded-md px-1 py-0.5 text-[var(--brand)] hover:underline ${dropClass(`crumb:${b.id}`)}`}
+                    onClick={(e) => {
+                      e.preventDefault()
+                      goFolder(`/drive/${b.id}`)
+                    }}
                     onDragOver={(e) => dragOverTarget(e, `crumb:${b.id}`)}
                     onDragLeave={() => setDropOver(null)}
                     onDrop={(e) => dropOnFolder(e, b.id)}
@@ -596,6 +628,10 @@ export function DriveBrowser({
                   <Link
                     href="/drive"
                     className={`rounded-md px-1 py-0.5 text-[var(--brand)] hover:underline ${dropClass('crumb:root')}`}
+                    onClick={(e) => {
+                      e.preventDefault()
+                      goFolder('/drive')
+                    }}
                     onDragOver={(e) => dragOverTarget(e, 'crumb:root')}
                     onDragLeave={() => setDropOver(null)}
                     onDrop={(e) => dropOnFolder(e, null)}
@@ -701,9 +737,12 @@ export function DriveBrowser({
               ))}
             </ul>
           ) : (
-            <p className="mt-1 text-[12px] font-semibold text-[color:var(--muted)]">
-              Personne pour l’instant — utilise l’icône partager.
-            </p>
+            <EmptyState
+              bordered={false}
+              className="!mt-1 !px-0 !py-2 text-left"
+              title="Personne pour l’instant"
+              description="Utilise l’icône partager."
+            />
           )}
         </div>
       ) : null}
@@ -750,14 +789,11 @@ export function DriveBrowser({
       ) : null}
 
       {emptyFolder && !filterActive ? (
-        <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] bg-[var(--accent)] px-4 py-8 text-center">
-          <p className="font-semibold text-[color:var(--fg)]">
-            {folderName ? `« ${folderName} » est vide` : 'Ce dossier est vide'}
-          </p>
-          <p className="mt-1 text-sm text-[color:var(--muted)]">
-            Utilise le + pour un dossier, ou la zone ci-dessus pour des fichiers.
-          </p>
-        </div>
+        <EmptyState
+          title={folderName ? `« ${folderName} » est vide` : 'Ce dossier est vide'}
+          description="Utilise le + pour un dossier, ou la zone ci-dessus pour des fichiers."
+          className="bg-[var(--accent)]"
+        />
       ) : null}
 
       {/* ——— Vue LISTE (explorateur) : desktop ; mobile reste galerie ——— */}
@@ -886,8 +922,13 @@ export function DriveBrowser({
               })}
               {!filteredFolders.length && !filteredFiles.length ? (
                 <tr>
-                  <td colSpan={5} className="px-3 py-6 text-center text-sm text-[color:var(--muted)]">
-                    Aucun élément.
+                  <td colSpan={5} className="px-3 py-4">
+                    <EmptyState
+                      bordered={false}
+                      title="Aucun élément"
+                      description={filterActive ? 'Essaie un autre filtre.' : undefined}
+                      className="py-4"
+                    />
                   </td>
                 </tr>
               ) : null}
@@ -904,7 +945,11 @@ export function DriveBrowser({
               {searchActive ? 'Dossiers trouvés' : insideFolder ? 'Sous-dossiers' : 'Dossiers'} ({filteredFolders.length})
             </h2>
             {!filteredFolders.length ? (
-              <p className="text-sm text-[color:var(--muted)]">Aucun dossier pour ce filtre.</p>
+              <EmptyState
+                bordered={false}
+                title="Aucun dossier pour ce filtre"
+                className="py-4"
+              />
             ) : (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4">
                 {filteredFolders.map((f) => {
@@ -970,6 +1015,7 @@ export function DriveBrowser({
                         listFolderId={folderId}
                         open={open}
                         onClose={() => setBadgeOpen((prev) => ({ ...prev, [f.id]: null }))}
+                        onOpenFolder={goFolder}
                       />
                     </div>
                   )
@@ -985,9 +1031,11 @@ export function DriveBrowser({
               {searchActive ? 'Fichiers trouvés' : 'Fichiers'} ({filteredFiles.length})
             </h2>
             {!filteredFiles.length && !emptyFolder ? (
-              <p className="text-sm text-[color:var(--muted)]">
-                {filterActive ? 'Aucun fichier pour ce filtre.' : 'Aucun fichier.'}
-              </p>
+              <EmptyState
+                bordered={false}
+                title={filterActive ? 'Aucun fichier pour ce filtre' : 'Aucun fichier'}
+                className="py-4"
+              />
             ) : null}
             {filteredFiles.length ? (
               <ul className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">

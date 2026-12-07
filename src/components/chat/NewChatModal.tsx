@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 
 import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
-import { Button, IconUsers } from '@/src/components/ui'
+import { Button, EmptyState, IconUsers } from '@/src/components/ui'
 import { clientDisplayName, initialsFromName } from '@/src/lib/chat/chat'
 import {
   createChatGroupAction,
@@ -159,7 +159,9 @@ export function NewChatModal({ open, onClose, clients, groups }: Props) {
                   )
                 })}
                 {!filteredClients.length ? (
-                  <li className="px-3 py-2 text-xs text-[color:var(--muted)]">Aucun client</li>
+                  <li>
+                    <EmptyState bordered={false} className="!px-3 !py-2" title="Aucun client" />
+                  </li>
                 ) : null}
               </ul>
 
@@ -187,7 +189,9 @@ export function NewChatModal({ open, onClose, clients, groups }: Props) {
                   </li>
                 ))}
                 {!filteredGroups.length ? (
-                  <li className="px-3 py-2 text-xs text-[color:var(--muted)]">Aucun groupe</li>
+                  <li>
+                    <EmptyState bordered={false} className="!px-3 !py-2" title="Aucun groupe" />
+                  </li>
                 ) : null}
               </ul>
             </div>

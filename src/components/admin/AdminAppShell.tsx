@@ -180,6 +180,14 @@ export function AdminAppShell({
                 </div>
               </div>
               <div className="flex min-w-0 items-center gap-1.5">
+                <Link
+                  href="/home"
+                  onClick={() => beginNav('/home')}
+                  onPointerEnter={() => prefetchNav('/home')}
+                  className="hidden shrink-0 rounded-full bg-[var(--brand)] px-3 py-1.5 text-[11px] font-extrabold text-[var(--brand-fg)] shadow-da-sm transition hover:opacity-90 sm:inline-flex"
+                >
+                  Côté coach
+                </Link>
                 <nav className="da-scrollbar flex max-w-[min(100%,14.5rem)] min-w-0 gap-1 overflow-x-auto overscroll-x-contain md:hidden">
                   {NAV.slice(0, 4).map((item) => {
                     const active = navIsActive(pathname, item.href, item.exact)

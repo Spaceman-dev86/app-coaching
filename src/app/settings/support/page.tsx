@@ -1,14 +1,17 @@
 import Link from 'next/link'
 
+import { Suspense } from 'react'
+
 import {
   Button,
   PageTitle,
   Muted,
   Eyebrow,
   DaBanner,
+  PendingFormButton,
   daFieldClass,
 } from '@/src/components/ui'
-import { CoachAppShell } from '../../../components/coach/CoachAppShell'
+import { CoachQueryFlash } from '@/src/components/coach/CoachQueryFlash'
 import { SettingsSubnav } from '../../../components/coach/SettingsSubnav'
 import { CATEGORY_LABEL, STATUS_LABEL } from '../../../lib/admin/supportLabels'
 import { isPlatformAdmin } from '../../../lib/auth/roles'
@@ -59,15 +62,7 @@ export default async function CoachSupportPage({ searchParams }: Props) {
     : { data: null }
 
   return (
-    <CoachAppShell
-      appName={shell.branding?.app_name}
-      trialLabel={shell.trialLabel}
-      title="Aide / SAV"
-      savUnread={shell.savUnread} chatUnread={shell.chatUnread}
-      notifUnread={shell.notifUnread}
-      notifHref={shell.notifHref}
-    >
-      <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid max-w-3xl gap-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <Eyebrow>Paramètres</Eyebrow>
@@ -80,8 +75,11 @@ export default async function CoachSupportPage({ searchParams }: Props) {
           />
         </div>
 
-        {q.error ? <DaBanner tone="danger">{q.error}</DaBanner> : null}
-        {q.created ? <DaBanner tone="success">Ticket créé.</DaBanner> : null}
+        <Suspense fallback={null}>
+          <CoachQueryFlash
+            overrides={{ created: { tone: 'success', message: 'Ticket créé.' } }}
+          />
+        </Suspense>
         {error ? (
           <DaBanner tone="warning">
             SAV pas encore dispo en base — tranche <code>33</code> / <code>35</code>.
@@ -120,9 +118,9 @@ export default async function CoachSupportPage({ searchParams }: Props) {
               className="text-sm font-normal text-[color:var(--muted)]"
             />
           </label>
-          <Button type="submit" size="sm" className="justify-self-start">
+          <PendingFormButton size="sm" className="justify-self-start" pendingLabel="Envoi…">
             Envoyer
-          </Button>
+          </PendingFormButton>
         </form>
 
         <section className="grid gap-2">
@@ -192,13 +190,12 @@ export default async function CoachSupportPage({ searchParams }: Props) {
                 accept="image/*,application/pdf,video/mp4,video/webm"
                 className="text-sm text-[color:var(--muted)]"
               />
-              <Button type="submit" size="sm" className="justify-self-start">
+              <PendingFormButton size="sm" className="justify-self-start" pendingLabel="Envoi…">
                 Répondre
-              </Button>
+              </PendingFormButton>
             </form>
           </section>
         ) : null}
       </div>
-    </CoachAppShell>
   )
 }

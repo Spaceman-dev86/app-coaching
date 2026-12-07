@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { isPngOrGifMedia } from '@/src/lib/exerciseMedia'
+import { isPngOrGifMedia, isVideoMedia, videoPreviewSrc } from '@/src/lib/exerciseMedia'
 import type { SessionLibraryPreviewPayload } from '@/src/lib/sessions/fetchSessionLibraryPreview'
 import { Button, IconClose, IconOpen, IconPlus, IconRest } from '@/src/components/ui'
 
@@ -274,18 +274,30 @@ function ExerciseBody({ preview }: { preview: ExercisePreview }) {
   return (
     <div className="grid gap-3">
       {demoUrl ? (
-        <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--page-bg)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={demoUrl}
-            alt={preview.name}
-            className={
-              gifLike
-                ? 'mx-auto max-h-56 w-full object-contain'
-                : 'max-h-56 w-full object-cover'
-            }
-            loading="lazy"
-          />
+        <div className="media-frame overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)]">
+          {isVideoMedia(mediaRef) ? (
+            <video
+              src={videoPreviewSrc(demoUrl)}
+              className="mx-auto max-h-56 w-full object-contain"
+              controls
+              muted
+              playsInline
+              loop
+              preload="metadata"
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={demoUrl}
+              alt={preview.name}
+              className={
+                gifLike
+                  ? 'mx-auto max-h-56 w-full object-contain'
+                  : 'max-h-56 w-full object-cover'
+              }
+              loading="lazy"
+            />
+          )}
         </div>
       ) : null}
       {videoUrl ? (

@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useTransition } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
+
+import { useSoftHubNav } from '@/src/components/shell/useSoftHubNav'
 
 const TABS = [
   {
@@ -38,11 +39,10 @@ function tabClass(active: boolean) {
     : 'shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[color:var(--muted)] hover:text-[color:var(--brand)] sm:px-3 sm:text-sm'
 }
 
-/** Même fluidité que ProgramsPrimaryNav — pas de beginNav / skeleton page. */
+/** Soft hub nav : barre top + opacity chrome · pas de loading.tsx. */
 export function ProfileSubnav({ savUnread = 0 }: { savUnread?: number }) {
   const pathname = usePathname() || '/profile'
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
+  const { pending, go } = useSoftHubNav()
   void savUnread
 
   return (
@@ -65,7 +65,7 @@ export function ProfileSubnav({ savUnread = 0 }: { savUnread?: number }) {
             onClick={(e) => {
               e.preventDefault()
               if (active) return
-              startTransition(() => router.push(tab.href))
+              go(tab.href)
             }}
           >
             {tab.label}

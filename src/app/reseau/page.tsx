@@ -8,63 +8,26 @@ import { createClient } from '@/src/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
-const OPEN_QUESTIONS = [
+const DECIDED = [
   {
-    id: 'audience',
-    title: 'Qui peut voir / publier ?',
-    items: [
-      'Tous les coachs KRID entre eux, ou seulement sur invitation / groupes ?',
-      'Les comptes en essai peuvent-ils publier, ou seulement lire / récupérer ?',
-      'Visibilité par défaut : public réseau · amis · lien privé ?',
-    ],
+    title: 'Unité',
+    body: 'Packs / bibliothèques d’exercices (sélection depuis Ma biblio) + titre, description, photo de couverture.',
   },
   {
-    id: 'payload',
-    title: 'Que peut-on partager ?',
-    items: [
-      'Programmes complets · séances · blocs · exercices — lesquels en V1 ?',
-      'Deep-copy dans la biblio du destinataire (recommandé) ou lien live vers l’original ?',
-      'Les Rx / notes / médias (démos) voyagent-ils avec la copie ?',
-      'Peut-on partager un pack (plusieurs items) d’un coup ?',
-    ],
+    title: 'Publication',
+    body: 'Standard V2.0 : min 20 exos (max 150), description ≥ 40 car., ≥ 60 % médias (bloquant), couverture recommandée (downrank si absente).',
   },
   {
-    id: 'rights',
-    title: 'Droits après récupération',
-    items: [
-      'Le receveur peut-il modifier librement sa copie ?',
-      'Peut-il re-partager dans le réseau ?',
-      'Crédit / attribution obligatoire du coach source ?',
-      'Le propriétaire peut-il retirer un partage déjà récupéré (copies déjà prises) ?',
-    ],
+    title: 'Récupération',
+    body: 'Deep-copy dans Ma biblio · 1 crédit points / coach / pack · attribution auteur · retrait feed ≠ effacement des copies.',
   },
   {
-    id: 'ux',
-    title: 'Parcours & UI',
-    items: [
-      'Feed type découverte, bibliothèque filtrable, ou les deux ?',
-      'Recherche : titre · sport · tags · auteur ?',
-      'Actions : Aperçu · Récupérer · Demander accès · Message à l’auteur ?',
-      'Où vit le CTA « Partager » : fiche programme / séance / bloc / exo ?',
-    ],
+    title: 'Points Krid',
+    body: 'Bonus publish + points sur téléchargements · avantages statut / crédits produit / perks · ≠ argent.',
   },
   {
-    id: 'moderation',
-    title: 'Modération & confiance',
-    items: [
-      'Libre dès V1, ou validation admin pour les premiers partages ?',
-      'Signalement + retrait — qui traite (admin KRID) ?',
-      'Limites anti-spam (quota partages / jour) ?',
-    ],
-  },
-  {
-    id: 'scope',
-    title: 'Périmètre V1',
-    items: [
-      'MVP minimal : partage par lien + récupération, sans feed social ?',
-      'Notifications in-app / e-mail quand quelqu’un récupère ton contenu ?',
-      'Hors scope V1 : commentaires, likes, classements ?',
-    ],
+    title: 'Soft réciprocité',
+    body: 'Récupérer dès le jour 1 OK · publier pour apparaître comme contributeur.',
   },
 ] as const
 
@@ -91,36 +54,36 @@ export default async function ReseauPage() {
       notifHref={shell.notifHref}
     >
       <main className="mx-auto w-full min-w-0 max-w-3xl px-3 py-5 md:px-6 md:py-8">
-        <Eyebrow>Coach · à cadrer</Eyebrow>
+        <Eyebrow>Coach · V2</Eyebrow>
         <PageTitle className="mt-2 text-2xl md:text-3xl">Réseau</PageTitle>
         <Muted className="mt-2 max-w-2xl text-[13px] md:text-sm">
-          Espace d’échange entre coachs (programmes, séances, blocs, exos). Onglet créé —{' '}
-          <strong className="text-[color:var(--fg)]">pas encore de produit</strong> : on répond à ces
-          questions avant de coder.
+          Espace de bibliothèques partagées entre coachs —{' '}
+          <strong className="text-[color:var(--fg)]">produit à venir</strong>. Spec figée dans le
+          CDC.
         </Muted>
 
-        <ol className="mt-8 grid list-none gap-4 p-0">
-          {OPEN_QUESTIONS.map((block, i) => (
+        <ol className="mt-8 grid list-none gap-3 p-0">
+          {DECIDED.map((item, i) => (
             <li
-              key={block.id}
+              key={item.title}
               className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm md:p-5"
             >
               <p className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
-                {String(i + 1).padStart(2, '0')} · {block.title}
+                {String(i + 1).padStart(2, '0')} · {item.title}
               </p>
-              <ul className="mt-3 grid gap-2">
-                {block.items.map((q) => (
-                  <li
-                    key={q}
-                    className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--page-bg)] px-3 py-2.5 text-[13px] leading-snug text-[color:var(--fg)]"
-                  >
-                    {q}
-                  </li>
-                ))}
-              </ul>
+              <p className="mt-2 text-[13px] leading-snug text-[color:var(--fg)]">{item.body}</p>
             </li>
           ))}
         </ol>
+
+        <p className="mt-6 text-[13px] text-[color:var(--muted)]">
+          Spec :{' '}
+          <code className="rounded bg-[var(--page-bg)] px-1.5 py-0.5 text-[12px]">
+            docs/CDC-reseau-bibliotheques.md
+          </code>
+          {' · '}
+          Com marketing : page site Bibliothèque d’exercices gratuite.
+        </p>
       </main>
     </CoachAppShell>
   )

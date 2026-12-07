@@ -157,6 +157,11 @@ html[data-theme='light'],
   color: var(--brand-fg);
 }
 
+/* Cadre média démo : toujours blanc (dark / light) */
+.media-frame {
+  background-color: #ffffff;
+}
+
 /* Couleur corps — explicite (évite text-[color:var(--fg)] interprété comme font-size) */
 html[data-theme='dark'],
 html[data-theme='dark'] body {
@@ -239,8 +244,11 @@ html[data-theme='light'] .da-datetime-field {
   background-image: var(--da-rail);
 }
 
-/* Flou uniquement sur une copie du fond à traits (contenu net au-dessus) */
-[data-theme='light'] .bg-da-canvas::before,
+/*
+ * Flou haut — UNIQUEMENT sur le nœud canvas qui porte data-theme.
+ * Pas de `[data-theme] .bg-da-canvas::before` : un canvas imbriqué (preview téléphone)
+ * recréait le voile blanc PAR-DESSUS tags / bio / carte (pire si brand = blanc).
+ */
 .bg-da-canvas[data-theme='light']::before {
   content: '';
   pointer-events: none;
@@ -257,7 +265,6 @@ html[data-theme='light'] .da-datetime-field {
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 40%, transparent 100%);
 }
 
-[data-theme='light'] .bg-da-canvas::after,
 .bg-da-canvas[data-theme='light']::after {
   content: '';
   pointer-events: none;
@@ -410,6 +417,14 @@ html[data-theme='light'] .da-datetime-field {
   height: 2px;
   overflow: hidden;
   background: color-mix(in srgb, var(--border) 80%, transparent);
+}
+
+/* loading.tsx pages — barre fixe en haut du viewport (style nprogress) */
+.shell-nav-progress-track--page {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 200;
 }
 
 .shell-nav-progress-track--bottom {
@@ -2073,13 +2088,17 @@ html[data-theme='light'] .coach-cal-week__event {
 }
 
 .coach-chat__avatar {
+  position: relative;
   display: inline-flex;
   height: 2.5rem;
   width: 2.5rem;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   border-radius: 9999px;
+  isolation: isolate;
+  contain: paint;
   background: linear-gradient(
     145deg,
     color-mix(in srgb, var(--brand) 70%, #fff),
@@ -2089,6 +2108,17 @@ html[data-theme='light'] .coach-cal-week__event {
   font-size: 0.75rem;
   font-weight: 800;
   box-shadow: var(--shadow-sm);
+}
+
+.coach-chat__avatar--photo {
+  background: var(--accent);
+}
+
+.coach-chat__avatar--photo > img {
+  display: block;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
 }
 
 .coach-chat__badge {

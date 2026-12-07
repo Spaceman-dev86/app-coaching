@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 
 import {
@@ -6,9 +7,8 @@ import {
   Button,
   ConfirmSubmitButton,
   IconPlus,
-  daFieldClass,
-  DaBanner,
-} from '@/src/components/ui'
+  daFieldClass, EmptyState} from '@/src/components/ui'
+import { AdminQueryFlash } from '@/src/components/admin/AdminQueryFlash'
 import { CatalogBackLink } from '@/src/components/admin/CatalogScopeToggle'
 import { CatalogLiveSearch } from '@/src/components/admin/CatalogLiveSearch'
 import { AddCatalogUnitSection } from '@/src/components/admin/AddCatalogUnitSection'
@@ -27,7 +27,9 @@ import {
   sanitizeSearch,
   type CatalogKind,
 } from '../../../lib/catalog/search'
-import { isPngOrGifMedia, isVideoMedia, signExerciseMediaUrl } from '@/src/lib/exerciseMedia'
+import { EXERCISE_MUSCLE_GROUPS } from '@/src/lib/exercises/ficheConstants'
+import { ExerciseDemoThumb } from '@/src/components/exercises/ExerciseDemoThumb'
+import { CatalogSearchPending } from '@/src/components/admin/CatalogSearchPending'
 import {
   setExerciseCatalogStatusAction,
   updateExerciseCatalogRightsAction,
@@ -54,55 +56,13 @@ type ExerciseRow = {
   muscle_group: string | null
   difficulty: string | null
   status: string | null
+  exercise_type_id?: string | null
+  exercise_type?: string | null
+  type_label?: string | null
   allow_duplicate?: boolean | null
   allow_download?: boolean | null
   demo_media_path?: string | null
-  demo_media_url?: string | null
   profiles?: CoachProfileEmbed | null
-}
-
-function AdminExerciseThumb({
-  url,
-  path,
-}: {
-  url?: string | null
-  path?: string | null
-}) {
-  if (!url) {
-    return (
-      <span
-        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[10px] font-bold text-[color:var(--muted)] ring-1 ring-[var(--border)]"
-        aria-hidden
-      >
-        —
-      </span>
-    )
-  }
-  if (isVideoMedia(path ?? url)) {
-    return (
-      <video
-        src={url}
-        className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-[var(--border)]"
-        muted
-        playsInline
-        preload="metadata"
-        aria-hidden
-      />
-    )
-  }
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={url}
-      alt=""
-      className={
-        isPngOrGifMedia(path ?? url)
-          ? 'h-10 w-10 shrink-0 rounded-lg object-contain bg-[var(--page-bg)] ring-1 ring-[var(--border)]'
-          : 'h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-[var(--border)]'
-      }
-      loading="lazy"
-    />
-  )
 }
 
 type BlockRow = {
@@ -161,6 +121,8 @@ export default async function AdminExercisesPage({ searchParams }: Props) {
   const isCoachScope = view === 'coach'
   const search = sanitizeSearch(params.q)
   const coachQ = sanitizeSearch(params.coach)
+  const filterTypeId = String(params.type ?? '').trim()
+  const filterMuscle = String(params.muscle ?? '').trim()
   const { supabase } = await requirePlatformAdmin()
 
   let exercises: ExerciseRow[] = []
@@ -168,6 +130,7 @@ export default async function AdminExercisesPage({ searchParams }: Props) {
   let error: { message: string } | null = null
   let types: { id: string; label: string }[] = []
   let sports: { id: string; label: string }[] = []
+  let filterTypeOptions: { id: string; label: string }[] = []
   let catalogUnits: {
     id: string
     label: string
@@ -235,13 +198,15 @@ export default async function AdminExercisesPage({ searchParams }: Props) {
         let exoQuery = supabase
           .from('exercise_library')
           .select(
-            'id,name,coach_id,muscle_group,difficulty,status,allow_duplicate,allow_download,demo_media_path,created_at',
+            'id,name,coach_id,muscle_group,difficulty,status,exercise_type_id,exercise_type,allow_duplicate,allow_download,demo_media_path,created_at',
           )
           .in('coach_id', ownerIds)
           .is('deleted_at', null)
-          .order('created_at', { ascending: false })
-          .limit(200)
+          .order('name', { ascending: true })
+          .limit(80)
         if (search) exoQuery = exoQuery.ilike('name', `%${search}%`)
+        if (filterTypeId) exoQuery = exoQuery.eq('exercise_type_id', filterTypeId)
+        if (filterMuscle) exoQuery = exoQuery.eq('muscle_group', filterMuscle)
         const res = await exoQuery
         error = res.error
         exercises = ((res.data ?? []) as unknown as ExerciseRow[]).map((row) => ({
@@ -286,56 +251,43 @@ export default async function AdminExercisesPage({ searchParams }: Props) {
     let query = supabase
       .from('exercise_library')
       .select(
-        'id,name,coach_id,muscle_group,difficulty,status,allow_duplicate,allow_download,demo_media_path,created_at',
+        'id,name,coach_id,muscle_group,difficulty,status,exercise_type_id,exercise_type,allow_duplicate,allow_download,demo_media_path,created_at',
       )
       .is('coach_id', null)
       .is('deleted_at', null)
-      .order('created_at', { ascending: false })
-      .limit(200)
+      .order('name', { ascending: true })
+      .limit(80)
     if (view === 'published' || view === 'draft') {
       query = query.eq('status', view)
     }
     if (search) query = query.ilike('name', `%${search}%`)
+    if (filterTypeId) query = query.eq('exercise_type_id', filterTypeId)
+    if (filterMuscle) query = query.eq('muscle_group', filterMuscle)
     const res = await query
     error = res.error
     exercises = (res.data ?? []) as unknown as ExerciseRow[]
   }
 
-  if (kind === 'exercises' && exercises.length) {
-    exercises = await Promise.all(
-      exercises.map(async (ex) => ({
-        ...ex,
-        demo_media_url: await signExerciseMediaUrl(supabase, ex.demo_media_path ?? null),
-      })),
-    )
+  if (kind === 'exercises') {
+    const { data: typeOptsRaw } = await supabase
+      .from('exercise_types' as never)
+      .select('id, label')
+      .is('deleted_at' as never, null)
+      .is('coach_id' as never, null)
+      .order('label' as never, { ascending: true })
+    filterTypeOptions = ((typeOptsRaw ?? []) as { id: string; label: string }[]).slice()
+
+    const typeLabelById = new Map(filterTypeOptions.map((t) => [t.id, t.label]))
+    exercises = exercises.map((ex) => ({
+      ...ex,
+      type_label:
+        (ex.exercise_type_id ? typeLabelById.get(ex.exercise_type_id) : null) ??
+        ex.exercise_type ??
+        null,
+    }))
   }
 
-  const flash =
-    params.error
-      ? decodeURIComponent(String(params.error))
-      : params.ok === 'published'
-        ? kind === 'blocks'
-          ? 'Bloc publié.'
-          : 'Exercice publié — visible dans le catalogue Krid coaches.'
-        : params.ok === 'draft'
-          ? 'Repassé en brouillon.'
-          : params.ok === 'rights'
-            ? 'Droits enregistrés.'
-            : params.ok === 'type'
-              ? 'Type ajouté.'
-              : params.ok === 'type_deleted'
-                ? 'Type supprimé.'
-                : params.ok === 'sport'
-                  ? 'Sport ajouté.'
-                    : params.ok === 'sport_deleted'
-                    ? 'Sport supprimé.'
-                    : params.ok === 'unit'
-                      ? 'Unité ajoutée.'
-                      : params.ok === 'unit_deleted'
-                        ? 'Unité supprimée.'
-                        : params.ok === 'deleted'
-                          ? 'Supprimé.'
-                          : null
+  // Médias : signés côté client dans ExerciseDemoThumb (évite N createSignedUrl à chaque filtre).
 
   const exerciseTabs = [
     { key: 'all', label: 'Tous' },
@@ -420,19 +372,13 @@ export default async function AdminExercisesPage({ searchParams }: Props) {
         </Button>
       </div>
 
-      {flash ? (
-        params.error ? (
-          <DaBanner tone="danger" className="mb-4">
-            {flash}
-          </DaBanner>
-        ) : (
-          <DaBanner tone="success" className="mb-4">
-            {flash}
-          </DaBanner>
-        )
-      ) : null}
+      <Suspense fallback={null}>
+        <AdminQueryFlash />
+      </Suspense>
 
-      {error ? <p className="mb-4 text-sm text-red-700">{error.message}</p> : null}
+      {error ? (
+        <p className="mb-4 text-sm text-[var(--danger)]">{error.message}</p>
+      ) : null}
 
       <div className="mb-4 flex flex-wrap gap-2">
         {tabs.map((t) => (
@@ -471,7 +417,7 @@ export default async function AdminExercisesPage({ searchParams }: Props) {
               {types.length} type{types.length === 1 ? '' : 's'}
             </p>
             {!types.length ? (
-              <Muted>Aucun type.</Muted>
+              <EmptyState bordered={false} title="Aucun type." />
             ) : (
               <ul className="divide-y divide-[var(--border)]">
                 {types.map((t) => (
@@ -521,7 +467,7 @@ export default async function AdminExercisesPage({ searchParams }: Props) {
               {sports.length} sport{sports.length === 1 ? '' : 's'}
             </p>
             {!sports.length ? (
-              <Muted>Aucun sport — lance la migration 42.</Muted>
+              <EmptyState bordered={false} title="Aucun sport" description="Lance la migration 42." />
             ) : (
               <ul className="divide-y divide-[var(--border)]">
                 {sports.map((s) => (
@@ -551,7 +497,11 @@ export default async function AdminExercisesPage({ searchParams }: Props) {
               {catalogUnits.length} unité{catalogUnits.length === 1 ? '' : 's'}
             </p>
             {!catalogUnits.length ? (
-              <Muted>Aucune unité — lance la migration 42/46.</Muted>
+              <EmptyState
+                bordered={false}
+                title="Aucune unité"
+                description="Lance la migration 42/46."
+              />
             ) : (
               <ul className="divide-y divide-[var(--border)]">
                 {catalogUnits.map((u) => (
@@ -605,7 +555,7 @@ export default async function AdminExercisesPage({ searchParams }: Props) {
               {blocks.length} bloc{blocks.length === 1 ? '' : 's'}
             </p>
             {!blocks.length ? (
-              <Muted>Aucun bloc dans ce filtre.</Muted>
+              <EmptyState bordered={false} title="Aucun bloc dans ce filtre." />
             ) : (
               <ul className="divide-y divide-[var(--border)]">
                 {blocks.map((b) => {
@@ -690,30 +640,38 @@ export default async function AdminExercisesPage({ searchParams }: Props) {
           </section>
         </>
       ) : (
-        <>
-          <CatalogLiveSearch
-            basePath="/admin/exercises"
-            kind="exercises"
-            mode={isCoachScope ? 'coach' : 'trainly'}
-            view={view}
-            initialQ={search}
-            initialCoach={coachQ}
-            showCoachFilter={isCoachScope}
-            titlePlaceholder="Rechercher par nom…"
-          />
-
+        <CatalogSearchPending
+          searchProps={{
+            basePath: '/admin/exercises',
+            kind: 'exercises',
+            mode: isCoachScope ? 'coach' : 'trainly',
+            view,
+            initialQ: search,
+            initialCoach: coachQ,
+            initialType: filterTypeId,
+            initialMuscle: filterMuscle,
+            showCoachFilter: isCoachScope,
+            typeOptions: filterTypeOptions,
+            muscleOptions: [...EXERCISE_MUSCLE_GROUPS],
+            titlePlaceholder: 'Rechercher par nom…',
+          }}
+        >
           <section className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
             <p className="mb-3 text-[11px] font-semibold text-[color:var(--muted)]">
               {exercises.length} exercice{exercises.length === 1 ? '' : 's'}
+              {exercises.length >= 80 ? ' · affine la recherche pour affiner' : ''}
             </p>
             {!exercises.length ? (
-              <Muted>
-                {search || coachQ
-                  ? 'Aucun exercice pour ces filtres.'
-                  : isCoachScope
-                    ? 'Aucun exercice coach.'
-                    : 'Aucun exercice dans ce filtre.'}
-              </Muted>
+              <EmptyState
+                bordered={false}
+                title={
+                  search || coachQ
+                    ? 'Aucun exercice pour ces filtres.'
+                    : isCoachScope
+                      ? 'Aucun exercice coach.'
+                      : 'Aucun exercice dans ce filtre.'
+                }
+              />
             ) : (
               <ul className="divide-y divide-[var(--border)]">
                 {exercises.map((e) => {
@@ -727,7 +685,7 @@ export default async function AdminExercisesPage({ searchParams }: Props) {
                   return (
                     <li key={e.id} className="py-3 first:pt-0 last:pb-0">
                       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                        <AdminExerciseThumb url={e.demo_media_url} path={e.demo_media_path} />
+                        <ExerciseDemoThumb path={e.demo_media_path} />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <Link
@@ -736,6 +694,11 @@ export default async function AdminExercisesPage({ searchParams }: Props) {
                             >
                               {e.name}
                             </Link>
+                            {e.type_label ? (
+                              <span className="shrink-0 rounded-full bg-[var(--brand)]/15 px-2 py-0.5 text-[10px] font-bold text-[var(--brand)] ring-1 ring-[var(--brand)]/30">
+                                {e.type_label}
+                              </span>
+                            ) : null}
                             {!isCoachScope ? (
                               <span
                                 className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusBadgeClass(status)}`}
@@ -844,7 +807,7 @@ export default async function AdminExercisesPage({ searchParams }: Props) {
               </ul>
             )}
           </section>
-        </>
+        </CatalogSearchPending>
       )}
     </main>
   )

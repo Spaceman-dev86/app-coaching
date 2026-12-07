@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
 import { CompositionInsertMarker } from '@/src/components/admin/useCompositionLongPressReorder'
 import { KridMark, KridWordmark } from '@/src/components/brand/KridLogo'
+import { CoachUiCatalog } from '@/src/components/design/CoachUiCatalog'
+import { ShowroomTagDesignDemo } from '@/src/components/design/ShowroomTagDesignDemo'
 import { DocFolderDesignDemo } from '@/src/components/documentation/DocFolderDesignDemo'
 import { DesignDaSummary, DesignThemeToggle } from '../../../components/design/ThemeToggle'
 import {
@@ -28,12 +30,16 @@ import {
   daFieldClass,
   daSelectClass,
 } from '../../../components/ui'
+import { LIB_TOC, UI_UNIFORM_LOTS } from '../../../lib/design/coachUiInventory'
 import { DESIGN_RULES, DESIGN_TOKENS } from '../../../lib/design/tokens'
 
-const TOC = [
+const CURRENT_UI_LOT = UI_UNIFORM_LOTS.find((l) => l.items.some((i) => i.status === 'à valider'))
+
+const DA_TOC = [
   { id: 'da', label: 'DA active' },
   { id: 'rules', label: 'Règles' },
   { id: 'colors', label: 'Couleurs' },
+  { id: 'showroom-tags', label: 'Tags showroom' },
   { id: 'type', label: 'Typo' },
   { id: 'shape', label: 'Forme' },
   { id: 'buttons', label: 'Boutons' },
@@ -135,26 +141,66 @@ export default function AdminDesignPage() {
             <Eyebrow>Verrou design system</Eyebrow>
             <PageTitle className="mt-2">Design</PageTitle>
             <Muted className="mt-3">
-              Deux DA — le toggle n’affiche que la DA active.{' '}
-              <strong className="text-[color:var(--fg)]">Black</strong> : <code>#d6c4e8</code> · carbon · sidebar
-              quasi-noir. <strong className="text-[color:var(--fg)]">White</strong> : <code>#9b6bb8</code> · traits soft
-              · sidebar gris clair.
+              Deux DA (Black / White). Pour uniformiser l’UI coach :{' '}
+              <a href="#lib-proposals" className="font-semibold text-[var(--brand)] hover:underline">
+                Dis-moi ce que tu veux
+              </a>{' '}
+              — lot encadré en bas, tu réponds dans le chat.
             </Muted>
           </div>
           <DesignThemeToggle />
         </div>
 
-        <nav className="mt-6 flex flex-wrap gap-2">
-          {TOC.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              className="rounded-[var(--radius-pill)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--brand)] ring-1 ring-[var(--border)] hover:bg-[var(--accent)]"
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
+        {CURRENT_UI_LOT ? (
+          <a
+            href="#lib-proposals"
+            className="mt-6 flex flex-col gap-1 rounded-[var(--radius-lg)] border-2 border-[var(--brand)] bg-[var(--surface)] px-4 py-3 shadow-da-sm transition hover:bg-[var(--accent)] sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--brand)]">À décider</p>
+              <p className="text-sm font-extrabold text-[color:var(--fg)]">
+                Lot {CURRENT_UI_LOT.lot} — {CURRENT_UI_LOT.title}
+              </p>
+              <p className="text-xs text-[color:var(--muted)]">
+                3 choix simples · dis oui / non dans le chat
+              </p>
+            </div>
+            <span className="text-xs font-bold text-[var(--brand)]">Voir →</span>
+          </a>
+        ) : null}
+
+        <div className="mt-6 grid gap-3">
+          <div>
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]">DA</p>
+            <nav className="flex flex-wrap gap-2">
+              {DA_TOC.map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  className="rounded-[var(--radius-pill)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--brand)] ring-1 ring-[var(--border)] hover:bg-[var(--accent)]"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+          <div>
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
+              Bibliothèque UI coach
+            </p>
+            <nav className="flex flex-wrap gap-2">
+              {LIB_TOC.map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  className="rounded-[var(--radius-pill)] bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--fg)] ring-1 ring-[var(--border)] hover:bg-[var(--surface)] hover:text-[var(--brand)]"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+        </div>
 
         <div className="mt-10 grid gap-14">
           <Section id="da" title="DA active" hint="Résumé de la direction artistique du mode sélectionné.">
@@ -193,6 +239,11 @@ export default function AdminDesignPage() {
               <p className="text-sm font-extrabold text-[color:var(--fg)]">.on-brand</p>
               <Muted className="mt-1">
                 Fond brand + encre <code>--brand-fg</code> — jamais <code>text-white</code> en black mode.
+                Pastilles showroom / client → section{' '}
+                <a href="#showroom-tags" className="font-semibold text-[color:var(--brand)] hover:underline">
+                  Tags showroom
+                </a>
+                .
               </Muted>
               <div className="mt-3 flex flex-wrap gap-2">
                 <span className="on-brand inline-flex rounded-full px-3 py-1.5 text-xs font-bold">
@@ -218,6 +269,14 @@ export default function AdminDesignPage() {
                 />
               ))}
             </div>
+          </Section>
+
+          <Section
+            id="showroom-tags"
+            title="Tags showroom"
+            hint="Pastilles client / offre : fill brand + brand-fg (comme CTA « Je suis intéressé »)."
+          >
+            <ShowroomTagDesignDemo />
           </Section>
 
           <Section id="type" title="Typographie" hint="Composants @/components/ui/Typography.">
@@ -427,42 +486,53 @@ export default function AdminDesignPage() {
           <Section
             id="feedback"
             title="Feedback"
-            hint="Bannières / états / conformité programme — toujours ces tokens (pas de hex ad hoc)."
+            hint="Canon = pastilles (dot + label). Plus de grosses bannières / pills plein fond — tokens ok/warn/bad uniquement."
           >
-            <div className="grid gap-3">
-              <div className="rounded-[var(--radius-md)] border border-[var(--success-border)] bg-[var(--success-bg)] px-4 py-3 text-sm text-[var(--success)]">
-                Succès — enregistrement OK
-              </div>
-              <div className="rounded-[var(--radius-md)] border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-3 text-sm text-[var(--warning)]">
-                Attention — essai bientôt terminé
-              </div>
-              <div className="rounded-[var(--radius-md)] border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger)]">
-                Erreur — action impossible
-              </div>
-            </div>
-            <div className="mt-4 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+            <Card className="rounded-[var(--radius-lg)] p-4 ring-1 ring-[var(--border)] md:p-5">
               <p className="text-xs font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
-                Conformité programme — pastilles
+                Pastilles — canon unique
               </p>
-              <p className="mt-1 text-[11px] text-[color:var(--muted)]">
-                Alias : --status-ok / --status-warn / --status-bad (= success / warning / danger)
-              </p>
-              <div className="mt-3 flex flex-wrap gap-4 text-sm">
+              <Muted className="mt-1">
+                Composant <code>StatusPastille</code>. Tokens : <code>--status-ok</code> /{' '}
+                <code>--status-warn</code> / <code>--status-bad</code>. Flash ={' '}
+                <code>EphemeralFlash</code> · sticky = <code>DaBanner</code> — même look.
+              </Muted>
+              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
                 <span className="inline-flex items-center gap-2 text-[var(--status-ok)]">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--status-ok)]" /> conforme
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--status-ok)]" /> conforme
                 </span>
                 <span className="inline-flex items-center gap-2 text-[var(--status-warn)]">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--status-warn)]" /> adapté
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--status-warn)]" /> adapté
                 </span>
                 <span className="inline-flex items-center gap-2 text-[var(--status-bad)]">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--status-bad)]" /> non fait
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--status-bad)]" /> non fait
                 </span>
               </div>
-            </div>
+              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-[var(--border)] pt-4 text-sm">
+                <span className="inline-flex items-center gap-2 text-[var(--status-ok)]">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--status-ok)]" /> enregistré
+                </span>
+                <span className="inline-flex items-center gap-2 text-[var(--status-warn)]">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--status-warn)]" /> essai bientôt terminé
+                </span>
+                <span className="inline-flex items-center gap-2 text-[var(--status-bad)]">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--status-bad)]" /> action impossible
+                </span>
+                <span className="inline-flex items-center gap-2 text-[var(--status-ok)]">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--status-ok)]" /> forké
+                </span>
+                <span className="inline-flex items-center gap-2 text-[var(--status-bad)]">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--status-bad)]" /> accès refusé
+                </span>
+              </div>
+              <p className="mt-4 text-[11px] font-semibold text-[var(--danger)]">
+                Interdit : gros blocs border+bg (ex-DaBanner) · pills plein fond type flash bar.
+              </p>
+            </Card>
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               <Card className="rounded-[var(--radius-lg)] p-4 ring-1 ring-[var(--border)]">
                 <p className="text-sm font-extrabold">Soft flash (builder)</p>
-                <Muted className="mt-1">Succès discret dans le header — pas de bannière.</Muted>
+                <Muted className="mt-1">Hint inline dans le titre — pas de pastille ni bannière.</Muted>
                 <p className="mt-3 truncate text-sm font-bold text-[color:var(--fg)]">
                   Programme sans titre
                   <span className="ml-1.5 text-[10px] font-medium text-[var(--success)]">
@@ -640,7 +710,7 @@ export default function AdminDesignPage() {
           <Section
             id="icons"
             title="Icônes"
-            hint="IconButton soft/solid · set @/components/ui/icons (extensible)."
+            hint="IconButton soft/solid · set @/components/ui/icons (extensible). Catalogue complet → #lib-primitives."
           >
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <IconTile label="Plus">
@@ -669,10 +739,25 @@ export default function AdminDesignPage() {
               </IconTile>
             </div>
           </Section>
+
+          <div className="border-t border-[var(--border)] pt-14">
+            <Eyebrow>Coach only · uniformiser</Eyebrow>
+            <PageTitle className="mt-2 text-2xl">Bibliothèque UI</PageTitle>
+            <Muted className="mt-2 max-w-2xl">
+              Commence par{' '}
+              <a href="#lib-proposals" className="font-semibold text-[var(--brand)] hover:underline">
+                Dis-moi ce que tu veux
+              </a>
+              . Le lot encadré attend ta réponse dans le chat.
+            </Muted>
+            <div className="mt-10">
+              <CoachUiCatalog />
+            </div>
+          </div>
         </div>
 
         <Muted className="mt-14 text-center text-xs">
-          Migration app : remplacer les hex en dur par tokens + Button/IconButton DA.
+          Migration app : remplacer les hex en dur par tokens + Button/IconButton DA · standardiser via #lib-debt.
         </Muted>
       </Container>
     </main>

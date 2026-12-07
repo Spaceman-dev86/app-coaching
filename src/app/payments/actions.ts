@@ -295,12 +295,14 @@ async function persistPrestationUpdate(formData: FormData): Promise<PrestationSa
     .eq('coach_id', user.id)
 
   if (error) return { ok: false, error: error.message, id }
+  return { ok: true, id, photoUploaded }
+}
 
+function revalidatePrestationPaths(id: string) {
   revalidatePath('/payments')
   revalidatePath('/profile/prestations')
   revalidatePath(`/profile/prestations/${id}`)
   revalidatePath('/c', 'layout')
-  return { ok: true, id, photoUploaded }
 }
 
 export async function updatePrestationAction(formData: FormData) {
@@ -317,10 +319,14 @@ export async function updatePrestationAction(formData: FormData) {
     if (result.code === 'price') redirect(`/profile/prestations/${id}?error=price`)
     redirect(`/profile/prestations/${id}?error=${encodeURIComponent(result.error)}`)
   }
-  redirect(`/profile/prestations/${result.id}?saved=1`)
+  revalidatePrestationPaths(result.id)
+  redirect(`/profile/prestations/${result.id}`)
 }
 
-/** Autosave silencieux (pas de redirect) — debounce côté client. */
+/**
+ * Autosave silencieux : pas de redirect ni revalidatePath
+ * (sinon la page RSC remonte et écrase le select / preview téléphone).
+ */
 export async function autosavePrestationAction(formData: FormData): Promise<PrestationSaveResult> {
   return persistPrestationUpdate(formData)
 }

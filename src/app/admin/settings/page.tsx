@@ -1,11 +1,14 @@
+import { Suspense } from 'react'
+
 import {
   PageTitle,
   Muted,
   Eyebrow,
   Button,
-  DaBanner,
+  PendingFormButton,
   daFieldClass,
 } from '@/src/components/ui'
+import { AdminQueryFlash } from '@/src/components/admin/AdminQueryFlash'
 import { ShellThemeToggle } from '../../../components/design/ThemeToggle'
 import { requirePlatformAdmin } from '../../../lib/auth/requirePlatformAdmin'
 import {
@@ -35,14 +38,17 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
         <Muted className="mt-1">Compte admin · thème · sécurité</Muted>
       </div>
 
-      {q.error ? <DaBanner tone="danger">{q.error}</DaBanner> : null}
-      {q.ok === 'name' ? <DaBanner tone="success">Nom mis à jour.</DaBanner> : null}
-      {q.ok === 'password' ? <DaBanner tone="success">Mot de passe mis à jour.</DaBanner> : null}
-      {q.ok === 'email_pending' ? (
-        <DaBanner tone="warning">
-          Confirme le nouvel e-mail via le lien reçu dans ta boîte mail (ancien + nouveau selon config Auth).
-        </DaBanner>
-      ) : null}
+      <Suspense fallback={null}>
+        <AdminQueryFlash
+          overrides={{
+            email_pending: {
+              tone: 'warning',
+              message:
+                'Confirme le nouvel e-mail via le lien reçu (ancien + nouveau selon config Auth).',
+            },
+          }}
+        />
+      </Suspense>
 
       <div className="grid gap-6">
         <section className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-da-sm">
@@ -68,9 +74,9 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
               className={daFieldClass}
             />
           </label>
-          <Button type="submit" size="sm" className="justify-self-start">
+          <PendingFormButton type="submit" size="sm" className="justify-self-start">
             Enregistrer
-          </Button>
+          </PendingFormButton>
         </form>
 
         <form
@@ -91,9 +97,9 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
             Nouvel e-mail
             <input name="email" type="email" required className={daFieldClass} placeholder="nouveau@email.com" />
           </label>
-          <Button type="submit" size="sm" className="justify-self-start">
+          <PendingFormButton type="submit" size="sm" className="justify-self-start">
             Demander le changement
-          </Button>
+          </PendingFormButton>
         </form>
 
         <form
@@ -123,9 +129,9 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
               autoComplete="new-password"
             />
           </label>
-          <Button type="submit" size="sm" className="justify-self-start">
+          <PendingFormButton type="submit" size="sm" className="justify-self-start">
             Mettre à jour
-          </Button>
+          </PendingFormButton>
         </form>
 
         <section className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-da-sm">

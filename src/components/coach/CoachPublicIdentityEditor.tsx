@@ -185,7 +185,7 @@ export function CoachPublicIdentityEditor({
                 <img
                   src={cover}
                   alt=""
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_12%]"
                 />
               ) : (
                 <div className="pointer-events-none absolute inset-0" style={{ background: brand }} />
@@ -247,7 +247,7 @@ export function CoachPublicIdentityEditor({
                     <img
                       src={photo}
                       alt=""
-                      className="h-20 w-20 rounded-full border-4 border-white object-cover shadow-md"
+                      className="h-20 w-20 rounded-full border-4 border-white object-cover object-[center_8%] shadow-md"
                     />
                   ) : (
                     <div

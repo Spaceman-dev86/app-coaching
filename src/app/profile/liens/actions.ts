@@ -186,7 +186,7 @@ export async function updateTrackedLinkShareAction(formData: FormData) {
   if (error) redirect('/profile/liens?error=' + encodeURIComponent(error.message))
 
   revalidatePath('/profile/liens')
-  redirect('/profile/liens?saved=1')
+  redirect('/profile/liens')
 }
 
 /** Contacts IG / WA / FB utilisés pour ouvrir la discussion après Envoyer. */

@@ -106,12 +106,9 @@ export function ExerciseForm({ mode, exercise }: Props) {
         />
       </label>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         {isNew ? (
           <>
-            <Button type="submit" className="!rounded-xl !px-4 !py-2.5 text-sm">
-              Publier → Ma biblio
-            </Button>
             <Button
               type="submit"
               name="as_draft"
@@ -121,17 +118,12 @@ export function ExerciseForm({ mode, exercise }: Props) {
             >
               Enregistrer en brouillon
             </Button>
+            <Button type="submit" className="!rounded-xl !px-4 !py-2.5 text-sm">
+              Publier → Ma biblio
+            </Button>
           </>
         ) : mode === 'brouillon' ? (
           <>
-            <Button
-              type="submit"
-              name="publish"
-              value="1"
-              className="!rounded-xl !px-4 !py-2.5 text-sm"
-            >
-              Publier → Ma biblio
-            </Button>
             <Button
               type="submit"
               name="keep_draft"
@@ -140,6 +132,14 @@ export function ExerciseForm({ mode, exercise }: Props) {
               className="!rounded-xl !px-4 !py-2.5 text-sm"
             >
               Garder en brouillon
+            </Button>
+            <Button
+              type="submit"
+              name="publish"
+              value="1"
+              className="!rounded-xl !px-4 !py-2.5 text-sm"
+            >
+              Publier → Ma biblio
             </Button>
           </>
         ) : (

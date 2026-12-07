@@ -25,7 +25,6 @@ type Props = {
     | Promise<{
         error?: string
         deleted?: string
-        saved?: string
         q?: string
         type?: string
         sport?: string
@@ -33,7 +32,6 @@ type Props = {
     | {
         error?: string
         deleted?: string
-        saved?: string
         q?: string
         type?: string
         sport?: string

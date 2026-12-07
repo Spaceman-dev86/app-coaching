@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
 
+import { AdminQueryFlash } from '@/src/components/admin/AdminQueryFlash'
 import { SessionFicheEditor } from '@/src/components/admin/SessionFicheEditor'
 import {
-  Button,
   ConfirmSubmitButton,
-  DaBanner,
   PageTitle,
   Muted,
+  PendingFormButton,
 } from '@/src/components/ui'
 import { requirePlatformAdmin } from '@/src/lib/auth/requirePlatformAdmin'
 import type { UnitRow, UnitValueMode } from '@/src/lib/blocks/constants'
@@ -46,7 +47,7 @@ export default async function EditAdminSessionPage({ params, searchParams }: Pro
   const { data: sessionRaw } = await supabase
     .from('session_library' as never)
     .select(
-      'id, name, notes, status, allow_duplicate, objective_ressenti, objective_note, objective_difficulty, coach_id',
+      'id, name, notes, status, sport_id, allow_duplicate, objective_ressenti, objective_note, objective_difficulty, coach_id',
     )
     .eq('id' as never, id as never)
     .is('deleted_at' as never, null)
@@ -57,6 +58,7 @@ export default async function EditAdminSessionPage({ params, searchParams }: Pro
     name: string
     notes: string | null
     status: string
+    sport_id: string | null
     allow_duplicate: boolean
     objective_ressenti: boolean
     objective_note: boolean
@@ -290,17 +292,22 @@ export default async function EditAdminSessionPage({ params, searchParams }: Pro
         </Muted>
       </div>
 
-      {q.error ? <DaBanner tone="danger" className="mb-4">{q.error}</DaBanner> : null}
-      {q.ok === 'saved' ? (
-        <DaBanner tone="success" className="mb-4">
-          Enregistré.
-        </DaBanner>
-      ) : null}
-      {attachBlock ? (
-        <DaBanner tone="success" className="mb-4">
-          Bloc rattaché — à la publication, les blocs brouillon liés seront publiés automatiquement.
-        </DaBanner>
-      ) : null}
+      <Suspense fallback={null}>
+        <AdminQueryFlash
+          extraItems={
+            attachBlock
+              ? [
+                  {
+                    id: 'attach-block',
+                    tone: 'success',
+                    message:
+                      'Bloc rattaché — à la publication, les blocs brouillon liés seront publiés automatiquement.',
+                  },
+                ]
+              : undefined
+          }
+        />
+      </Suspense>
 
       <form className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm md:p-5">
         <input type="hidden" name="id" value={session.id} />
@@ -317,9 +324,11 @@ export default async function EditAdminSessionPage({ params, searchParams }: Pro
           initialBlockDetails={initialBlockDetails}
           sessionPublished={session.status === 'published'}
           returnToForNewBlock={returnTo}
+          exercisePickerVariant="session-sport-muscle"
           initial={{
             name: session.name,
             notes: session.notes ?? '',
+            sport_id: session.sport_id ?? '',
             allow_duplicate: session.allow_duplicate !== false,
             objective_ressenti: session.objective_ressenti !== false,
             objective_note: session.objective_note !== false,
@@ -333,40 +342,46 @@ export default async function EditAdminSessionPage({ params, searchParams }: Pro
             ),
           }}
         />
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <ConfirmSubmitButton
+            formAction={deleteTrainlySessionAction}
+            confirmMessage="Mettre cette séance Trainly à la corbeille ?"
+            variant="secondary"
+            pendingLabel="Suppression…"
+          >
+            Supprimer
+          </ConfirmSubmitButton>
           {session.status === 'published' ? (
             <>
-              <Button type="submit" formAction={updateTrainlySessionAction}>
-                Enregistrer
-              </Button>
-              <Button type="submit" formAction={saveDraftTrainlySessionAction} variant="secondary">
+              <PendingFormButton
+                type="submit"
+                formAction={saveDraftTrainlySessionAction}
+                variant="secondary"
+              >
                 Repasser brouillon
-              </Button>
+              </PendingFormButton>
+              <PendingFormButton type="submit" formAction={updateTrainlySessionAction}>
+                Enregistrer
+              </PendingFormButton>
             </>
           ) : (
             <>
+              <PendingFormButton
+                type="submit"
+                formAction={saveDraftTrainlySessionAction}
+                variant="secondary"
+              >
+                Sauvegarder brouillon
+              </PendingFormButton>
               <ConfirmSubmitButton
                 confirmMessage="Passer en publié admin ? Invisible coaches. Les blocs brouillon liés seront publiés aussi."
                 formAction={publishTrainlySessionAction}
               >
                 Publié admin
               </ConfirmSubmitButton>
-              <Button type="submit" formAction={saveDraftTrainlySessionAction} variant="secondary">
-                Sauvegarder brouillon
-              </Button>
             </>
           )}
         </div>
-      </form>
-
-      <form action={deleteTrainlySessionAction} className="mt-6">
-        <input type="hidden" name="id" value={id} />
-        <ConfirmSubmitButton
-          confirmMessage="Mettre cette séance Trainly à la corbeille ?"
-          variant="secondary"
-        >
-          Supprimer
-        </ConfirmSubmitButton>
       </form>
     </main>
   )

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 
 import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
-import { Button } from '@/src/components/ui'
+import { Button, EmptyState } from '@/src/components/ui'
 
 export type ChatMediaFilter = 'all' | 'image' | 'video' | 'file'
 
@@ -201,9 +201,11 @@ export function ChatThreadToolbar({
             {mediaFilter !== 'all' ? (
               <div className="mt-2 max-h-56 overflow-y-auto overflow-x-visible px-0.5 py-1">
                 {!gallery.length ? (
-                  <p className="py-3 text-center text-[11px] text-[color:var(--muted)]">
-                    Aucun média de ce type
-                  </p>
+                  <EmptyState
+                    bordered={false}
+                    className="!py-3"
+                    title="Aucun média de ce type"
+                  />
                 ) : (
                   <ul className="grid grid-cols-3 gap-2">
                     {gallery.slice(0, 30).map((item) => (

@@ -16,7 +16,7 @@ import { ExercisesHubHeader } from '@/src/components/exercises/ExercisesHubHeade
 import { ExercisesZoneBar } from '@/src/components/exercises/ExercisesZoneBar'
 import { TagsLabelRow } from '@/src/components/tags/TagsLabelRow'
 import { TagsUnitForm } from '@/src/components/tags/TagsUnitForm'
-import { Button, ConfirmSubmitButton, Muted, daFieldClass } from '@/src/components/ui'
+import { ConfirmSubmitButton, EmptyState, PendingFormButton, daFieldClass } from '@/src/components/ui'
 import { requireCoachAppUser } from '@/src/lib/auth/requireCoachAppUser'
 import { formatUnitLabel } from '@/src/lib/tags/formatUnitLabel'
 import { seedCoachTags } from '@/src/lib/tags/seedCoachTags'
@@ -129,7 +129,6 @@ export default async function ExercisesTagsPage({ searchParams }: Props) {
       <Suspense fallback={null}>
         <CoachQueryFlash
           overrides={{
-            saved: { tone: 'success', message: 'Enregistré' },
             deleted: { tone: 'success', message: 'Archivé' },
           }}
         />
@@ -156,14 +155,14 @@ export default async function ExercisesTagsPage({ searchParams }: Props) {
                 placeholder="ex. Hyrox"
                 className={`${daFieldClass} min-w-[12rem] flex-1`}
               />
-              <Button type="submit" size="sm">
+              <PendingFormButton size="sm" pendingLabel="Ajout…">
                 + Sport
-              </Button>
+              </PendingFormButton>
             </form>
           </section>
           <section className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
             {!(sports as { id: string }[] | null)?.length ? (
-              <Muted>Aucun sport.</Muted>
+              <EmptyState bordered={false} title="Aucun sport" className="py-6" />
             ) : (
               <ul className="divide-y divide-[var(--border)]">
                 {((sports ?? []) as { id: string; label: string }[]).map((s) => {
@@ -200,9 +199,9 @@ export default async function ExercisesTagsPage({ searchParams }: Props) {
                 placeholder="ex. Isolation"
                 className={`${daFieldClass} min-w-[12rem] flex-1`}
               />
-              <Button type="submit" size="sm">
+              <PendingFormButton size="sm" pendingLabel="Ajout…">
                 + Type
-              </Button>
+              </PendingFormButton>
             </form>
             <p className="mt-2 text-[11px] text-[color:var(--muted)]">
               Les types d’un bloc viennent des exercices.
@@ -210,7 +209,7 @@ export default async function ExercisesTagsPage({ searchParams }: Props) {
           </section>
           <section className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
             {!(types as { id: string }[] | null)?.length ? (
-              <Muted>Aucun type.</Muted>
+              <EmptyState bordered={false} title="Aucun type" className="py-6" />
             ) : (
               <ul className="divide-y divide-[var(--border)]">
                 {((types ?? []) as { id: string; label: string }[]).map((t) => {
@@ -243,7 +242,7 @@ export default async function ExercisesTagsPage({ searchParams }: Props) {
           </section>
           <section className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
             {!(units as { id: string }[] | null)?.length ? (
-              <Muted>Aucune unité.</Muted>
+              <EmptyState bordered={false} title="Aucune unité" className="py-6" />
             ) : (
               <ul className="divide-y divide-[var(--border)]">
                 {(

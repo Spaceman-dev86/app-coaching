@@ -1,9 +1,15 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useState, useTransition, type MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 
-import { Button, ConfirmSubmitButton, IconClose } from '@/src/components/ui'
+import { useSoftHubNav } from '@/src/components/shell/useSoftHubNav'
+import {
+  Button,
+  ConfirmSubmitButton,
+  EmptyState,
+  IconClose,
+  PendingFormButton,
+} from '@/src/components/ui'
 import type { CoachBlockRow } from '../../lib/blocks/library'
 import { blockOriginLabel } from '../../lib/blocks/library'
 import type { BlockUsageBundle } from '../../lib/blocks/templateUsage'
@@ -45,8 +51,7 @@ export function BlocksList({
   forkedSourceIds = [],
   returnTo,
 }: Props) {
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
+  const { pending, go } = useSoftHubNav()
   const forked = new Set(forkedSourceIds)
   const [usageOpen, setUsageOpen] = useState<{ name: string; usage: BlockUsageBundle } | null>(
     null,
@@ -54,7 +59,7 @@ export function BlocksList({
   const showUsage = mode === 'mine' || mode === 'brouillon'
 
   if (!items.length) {
-    return <p className="px-1 py-6 text-sm text-[color:var(--muted)]">{emptyHint}</p>
+    return <EmptyState title="Aucun bloc" description={emptyHint} />
   }
 
   return (
@@ -93,7 +98,7 @@ export function BlocksList({
                     <tr
                       key={b.id}
                       className="cursor-pointer hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
-                      onClick={() => router.push(detailHref)}
+                      onClick={() => go(detailHref)}
                     >
                       <td className="px-4 py-3 sm:px-5">
                         <span className="block truncate font-semibold text-[color:var(--brand)]">
@@ -119,16 +124,15 @@ export function BlocksList({
                       <td className="px-4 py-3 text-right sm:px-5" onClick={stopRowClick}>
                         <form action={forkKridBlockToDraftAction} className="inline">
                           <input type="hidden" name="id" value={b.id} />
-                          <Button
-                            type="submit"
+                          <PendingFormButton
                             size="sm"
                             title="Ajouter à mes brouillons"
                             className="!rounded-lg !px-2.5 !py-1 text-xs"
+                            pendingLabel="Ajout…"
                             disabled={pending}
-                            onClick={() => startTransition(() => {})}
                           >
                             Ajouter
-                          </Button>
+                          </PendingFormButton>
                         </form>
                       </td>
                     </tr>
@@ -147,7 +151,7 @@ export function BlocksList({
                   <tr
                     key={b.id}
                     className="cursor-pointer hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
-                    onClick={() => router.push(editHref)}
+                    onClick={() => go(editHref)}
                   >
                     <td className="px-4 py-3 sm:px-5">
                       <span className="block truncate font-semibold text-[color:var(--brand)]">
@@ -186,14 +190,14 @@ export function BlocksList({
                           <>
                             <form action={moveCoachBlockToDraftAction}>
                               <input type="hidden" name="id" value={b.id} />
-                              <Button
-                                type="submit"
+                              <PendingFormButton
                                 variant="secondary"
                                 size="sm"
                                 className="!rounded-lg !px-2.5 !py-1 text-xs"
+                                pendingLabel="…"
                               >
                                 → Brouillon
-                              </Button>
+                              </PendingFormButton>
                             </form>
                             {canDelete ? (
                               <form action={softDeleteCoachBlockAction}>
@@ -227,13 +231,13 @@ export function BlocksList({
                           <>
                             <form action={publishCoachBlockAction}>
                               <input type="hidden" name="id" value={b.id} />
-                              <Button
-                                type="submit"
+                              <PendingFormButton
                                 size="sm"
                                 className="!rounded-lg !px-2.5 !py-1 text-xs"
+                                pendingLabel="…"
                               >
                                 Publier
-                              </Button>
+                              </PendingFormButton>
                             </form>
                             {canDelete ? (
                               <form action={softDeleteCoachBlockAction}>

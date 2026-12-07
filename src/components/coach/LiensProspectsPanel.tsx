@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { CopyCodeButton } from './CopyCodeButton'
 import { CopyEmailsListButton } from './CopyEmailsListButton'
 import { channelLabel } from '../../lib/tracking/trackedLinks'
-import { daSelectClass } from '@/src/components/ui'
+import { daSelectClass, EmptyState} from '@/src/components/ui'
 
 export type GlobalProspect = {
   id: string
@@ -145,15 +145,17 @@ export function LiensProspectsPanel({ prospects }: { prospects: GlobalProspect[]
       </div>
 
       {!prospects.length ? (
-        <p className="px-5 py-8 text-sm text-[color:var(--muted)]">
-          Aucun prospect pour l’instant. Partage un lien campagne — les « Je suis intéressé »
-          apparaissent ici.
-        </p>
+        <EmptyState
+          bordered={false}
+          title="Aucun prospect pour l’instant"
+          description="Partage un lien campagne — les « Je suis intéressé » apparaissent ici."
+        />
       ) : !filtered.length ? (
-        <p className="px-5 py-8 text-sm text-[color:var(--muted)]">
-          Aucun prospect pour ces filtres
-          {q.trim() ? ` · « ${q.trim()} »` : ''}.
-        </p>
+        <EmptyState
+          bordered={false}
+          title="Aucun prospect pour ces filtres"
+          description={q.trim() ? `« ${q.trim()} »` : undefined}
+        />
       ) : (
         <ul className="max-h-[22.5rem] divide-y divide-[var(--border)] overflow-y-auto overscroll-contain">
           {filtered.map((p) => (

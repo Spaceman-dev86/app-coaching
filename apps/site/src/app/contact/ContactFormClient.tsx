@@ -2,22 +2,20 @@
 
 import { Card } from '../../components/marketing'
 import { Button } from '../../components/ui'
-import {
-  getOfferContactSummary,
-  getPlanById,
-} from '../../lib/appPricing'
+import { getOfferContactSummary, getPlanById } from '../../lib/appPricing'
 
 type Props = {
   offerId?: string
   clientCount?: string
+  defaultMessage?: string
 }
 
-export default function ContactFormClient({ offerId, clientCount }: Props) {
+export default function ContactFormClient({ offerId, clientCount, defaultMessage }: Props) {
   const plan = offerId ? getPlanById(offerId) : undefined
   const offerSummary = plan ? getOfferContactSummary(plan) : null
 
   return (
-    <Card>
+    <Card className="flex h-full flex-col">
       {plan && offerSummary ? (
         <div className="mb-5 flex items-start gap-3 rounded-2xl border border-[#9b6bb8]/25 bg-[#9b6bb8]/8 px-4 py-3">
           <span className="inline-flex shrink-0 rounded-full bg-[#9b6bb8]/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-[#9b6bb8]">
@@ -32,7 +30,7 @@ export default function ContactFormClient({ offerId, clientCount }: Props) {
         </div>
       ) : null}
 
-      <form className="grid gap-4">
+      <form className="grid flex-1 gap-4 content-start">
         {plan ? (
           <>
             <input type="hidden" name="offer" value={plan.id} />
@@ -65,6 +63,7 @@ export default function ContactFormClient({ offerId, clientCount }: Props) {
             className="min-h-28 rounded-xl bg-white px-4 py-3 text-sm ring-1 ring-black/10 focus:outline-none focus:ring-2 focus:ring-[#341c44]"
             name="message"
             placeholder="Ton message..."
+            defaultValue={defaultMessage ?? ''}
           />
         </label>
 
@@ -74,7 +73,7 @@ export default function ContactFormClient({ offerId, clientCount }: Props) {
             variant="gradient"
             className="w-full px-5 py-3 text-sm sm:px-6 sm:py-3.5"
           >
-            Envoyer
+            Envoyer par e-mail
           </Button>
         </div>
       </form>

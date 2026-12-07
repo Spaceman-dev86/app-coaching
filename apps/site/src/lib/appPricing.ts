@@ -1,3 +1,8 @@
+export type PricingBillingInterval = 'month' | 'year'
+
+/** Annuel = 2 mois offerts (10× le mensuel). */
+export const ANNUAL_MONTHS_BILLED = 10
+
 export type PricingPlan = {
   id: string
   name: string
@@ -10,6 +15,30 @@ export type PricingPlan = {
   clientsForPriceCalc?: number
   features: string[]
   highlighted?: boolean
+}
+
+export function getPlanDisplayPrice(
+  monthlyPrice: number,
+  interval: PricingBillingInterval,
+): {
+  /** Prix affiché (équivalent mensuel si annuel). */
+  amount: number
+  periodLabel: '/ mois' | '/ an'
+  /** Total facturé à l’année (si annuel). */
+  yearlyTotal?: number
+  savingsLabel?: string
+} {
+  if (interval === 'month') {
+    return { amount: monthlyPrice, periodLabel: '/ mois' }
+  }
+  const yearlyTotal = monthlyPrice * ANNUAL_MONTHS_BILLED
+  const equivalentMonthly = Math.round(yearlyTotal / 12)
+  return {
+    amount: equivalentMonthly,
+    periodLabel: '/ mois',
+    yearlyTotal,
+    savingsLabel: '2 mois offerts',
+  }
 }
 
 export function getPlanById(id: string): PricingPlan | undefined {
@@ -36,71 +65,67 @@ export const PRICING_PLANS: PricingPlan[] = [
     id: 'starter',
     name: 'Starter',
     clientRange: 'Jusqu’à 15 clients',
-    tagline: 'Pour démarrer avec un outil pro, simple et efficace.',
+    tagline: 'Lance ton app, vends dès le jour 1 — avec un plafond clients et stockage.',
     monthlyPrice: 39,
     setupFee: 0,
     clientsForPriceCalc: 15,
     features: [
-      'Création et gestion de programmes',
-      'Bibliothèque d’exercices',
-      'Espace client web responsive',
-      'Planning et gestion client',
-      'Calendrier basique',
+      'App client installable (PWA)',
+      'White-label : logo & couleurs',
+      'Showroom pour présenter et vendre',
+      'Paiements Stripe',
+      'Sync Strava',
+      'Programmes + bibliothèque d’exercices',
+      'Plafond clients & stockage média',
     ],
   },
   {
     id: 'business',
     name: 'Business',
     clientRange: 'Jusqu’à 75 clients',
-    tagline: 'Ton app à ton image + paiements intégrés pour vendre plus facilement.',
+    tagline: 'Le plan phare : ton système qui vend, relance et fait tourner ton studio.',
     monthlyPrice: 89,
     setupFee: 0,
     clientsForPriceCalc: 75,
     highlighted: true,
     features: [
       'Tout Starter',
-      'White-label (logo, couleurs, nom)',
-      'Adresse perso (tonnom.krid.app)',
-      'Paiements Stripe (in-app)',
-      'Nutrition & recettes',
-      'Ta base d’exercices perso',
-      'Chat coach ↔ client',
-      'Rappels automatiques par email',
+      'Marque complète (nom d’app, URL perso, zéro Krid)',
+      'Automatisations : relances bilan, messages, séquences',
+      'Site internet lié à ton offre',
+      'Plus de clients & plus de stockage',
+      'Le plan pour vivre de ton coaching sur Krid',
     ],
   },
   {
     id: 'scale',
     name: 'Scale',
     clientRange: 'Jusqu’à 200 clients',
-    tagline: 'Une expérience mobile complète pour scaler sans friction.',
+    tagline: 'Fais rester tes clients — et passe sur les stores quand tu es prêt.',
     monthlyPrice: 179,
     setupFee: 0,
     clientsForPriceCalc: 200,
     features: [
       'Tout Business',
-      'App installable sur mobile (PWA)',
-      'Notifications push web',
-      'Sync Strava (montres compatibles Strava)',
-      'Statistiques clients avancées',
+      'Gamification pour tes clients',
+      'App publiée sur l’App Store / Google Play',
+      'Engagement & rétention renforcés',
       'Support prioritaire',
     ],
   },
   {
     id: 'studio',
     name: 'Studio',
-    clientRange: '500+ clients',
-    tagline: 'Ton actif : app 100% à ton nom, stores, isolation et option de rachat.',
-    monthlyPrice: 299,
-    setupFeeLabel: '+ 1 500€ de mise en place',
-    clientsForPriceCalc: 500,
+    clientRange: 'Sur devis',
+    tagline: 'Ton actif : isolation, stores à ton nom, option de racheter l’app et tes données.',
+    monthlyPrice: undefined,
+    setupFeeLabel: 'Sur devis · option de rachat',
     features: [
       'Tout Scale',
-      'Zéro mention Krid (100% ta marque)',
-      'Domaine perso (app.tonnom.fr)',
-      'App Store & Google Play à ton nom',
-      'Données isolées (base dédiée)',
-      'Clause de rachat (prévue au contrat)',
-      'Onboarding humain + support direct',
+      'App 100 % à ta marque',
+      'Données isolées',
+      'Option de rachat pour rester propriétaire',
+      'Onboarding humain + accompagnement',
     ],
   },
 ]

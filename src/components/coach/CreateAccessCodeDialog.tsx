@@ -1,11 +1,16 @@
 'use client'
 
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
-import { useFormStatus } from 'react-dom'
+import { useEffect, useId, useMemo, useState } from 'react'
 
 import { createAccessCodeAction } from '@/src/app/profile/codes/actions'
-import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
-import { Button, IconButton, IconClose, daFieldClass, daSelectClass } from '@/src/components/ui'
+import {
+  Button,
+  Dialog,
+  EmptyState,
+  PendingFormButton,
+  daFieldClass,
+  daSelectClass,
+} from '@/src/components/ui'
 import { formatPriceCents } from '@/src/lib/prestations/modules'
 
 export type AccessPrestationOption = {
@@ -15,64 +20,6 @@ export type AccessPrestationOption = {
   pricing_type: string
 }
 
-function SubmitBtn({ disabled }: { disabled?: boolean }) {
-  const { pending } = useFormStatus()
-  return (
-    <Button
-      type="submit"
-      disabled={pending || disabled}
-      className="!rounded-lg !px-4 !py-2 text-sm font-bold disabled:opacity-40"
-    >
-      {pending ? (
-        <span className="inline-flex items-center gap-2">
-          <FluidSpinner size={12} className="text-[var(--brand-fg)]" />
-          …
-        </span>
-      ) : (
-        'Générer'
-      )}
-    </Button>
-  )
-}
-
-function ModalShell({
-  title,
-  titleId,
-  onClose,
-  children,
-}: {
-  title: string
-  titleId: string
-  onClose: () => void
-  children: ReactNode
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/50"
-        aria-label="Fermer"
-        onClick={onClose}
-      />
-      <div className="relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-da-md sm:max-w-md sm:rounded-2xl">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-base font-extrabold text-[color:var(--fg)]">
-            {title}
-          </h2>
-          <IconButton type="button" label="Fermer" tone="soft" size="sm" onClick={onClose}>
-            <IconClose size={16} />
-          </IconButton>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
-}
 
 export function CreateAccessCodeDialog({ prestations }: { prestations: AccessPrestationOption[] }) {
   const titleId = useId()
@@ -123,13 +70,13 @@ export function CreateAccessCodeDialog({ prestations }: { prestations: AccessPre
       </Button>
 
       {open ? (
-        <ModalShell title="Code d’accès app" titleId={titleId} onClose={() => setOpen(false)}>
+        <Dialog open title="Code d’accès app" titleId={titleId} onClose={() => setOpen(false)}>
           <p className="mb-4 text-sm text-[color:var(--muted)]">
             Envoie un code à ton client pour qu’il accède à l’app. Indique le montant perçu pour
             le suivre en compta. 1 usage · 24 h.
           </p>
           {!prestations.length ? (
-            <p className="text-sm text-[color:var(--muted)]">Aucune presta active.</p>
+            <EmptyState bordered={false} className="!px-0 !py-2" title="Aucune presta active" />
           ) : (
             <form action={createAccessCodeAction} className="grid gap-3">
               <label className="grid gap-1 text-sm">
@@ -175,11 +122,17 @@ export function CreateAccessCodeDialog({ prestations }: { prestations: AccessPre
                 >
                   Annuler
                 </Button>
-                <SubmitBtn disabled={!amountValid} />
+                <PendingFormButton
+                  disabled={!amountValid}
+                  pendingLabel="…"
+                  className="!rounded-lg !px-4 !py-2 text-sm font-bold"
+                >
+                  Générer
+                </PendingFormButton>
               </div>
             </form>
           )}
-        </ModalShell>
+        </Dialog>
       ) : null}
     </>
   )

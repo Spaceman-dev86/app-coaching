@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 
+import { PendingFormButton } from '@/src/components/ui'
 import { updateTrackedLinkShareAction } from '../../app/profile/liens/actions'
 
 async function copyLinkWithText(message: string, url: string) {
@@ -94,12 +95,13 @@ export function TrackedLinkShareBlock({
             className="min-w-[12rem] flex-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-sm"
             autoFocus
           />
-          <button
-            type="submit"
-            className="rounded-md bg-[color:var(--brand)] px-3 py-1.5 text-[11px] font-bold text-[color:var(--icon-solid-fg)]"
+          <PendingFormButton
+            size="sm"
+            className="!rounded-md !px-3 !py-1.5 !text-[11px]"
+            pendingLabel="…"
           >
             OK
-          </button>
+          </PendingFormButton>
           <button
             type="button"
             onClick={() => setEditing(false)}

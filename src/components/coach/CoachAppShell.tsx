@@ -88,7 +88,7 @@ export function CoachAppShell({
   savUnread = 0,
   chatUnread = 0,
   notifUnread = 0,
-  notifHref = '/chat',
+  notifHref = '/home',
 }: {
   children: ReactNode
   appName?: string | null
@@ -357,7 +357,11 @@ export function CoachAppShell({
               <div className="flex items-center gap-2">
                 {trialLabel ? (
                   <p
-                    className="max-w-[11rem] truncate rounded-[var(--radius-sm)] bg-[var(--warning-bg)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--warning)] ring-1 ring-[var(--warning-border)] sm:max-w-none"
+                    className={
+                      trialLabel === 'Plan actif'
+                        ? 'max-w-[11rem] truncate rounded-[var(--radius-sm)] bg-[var(--success-bg)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--success)] ring-1 ring-[var(--success-border)] sm:max-w-none'
+                        : 'max-w-[11rem] truncate rounded-[var(--radius-sm)] bg-[var(--warning-bg)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--warning)] ring-1 ring-[var(--warning-border)] sm:max-w-none'
+                    }
                     title={trialLabel}
                   >
                     {trialLabel}
@@ -368,7 +372,10 @@ export function CoachAppShell({
                     href={notifHref}
                     label="Notifications"
                     tone={
-                      pathname.startsWith('/calendar') || pathname.startsWith('/chat')
+                      pathname.startsWith('/calendar') ||
+                      pathname.startsWith('/home') ||
+                      pathname.startsWith('/clients/bilans') ||
+                      pathname.startsWith('/profile/liens')
                         ? 'solid'
                         : 'soft'
                     }

@@ -1,107 +1,74 @@
 export type SimulationAnswers = {
   clientCount: number
-  paymentInApp: boolean | null
-  appStore: boolean | null
-  strava: boolean | null
+  automationSite: boolean | null
+  gamificationStores: boolean | null
+  buyback: boolean | null
 }
 
 export type SimulationOffer = {
   planId: 'starter' | 'business' | 'scale' | 'studio'
   planName: string
-  monthlyPrice: number
+  monthlyPrice: number | null
   setupFee: number
   included: string[]
   summary: string
 }
 
-const BASE_FEATURES = [
-  'Création et gestion de programmes',
-  'Bibliothèque d’exercices',
-  'Espace client web responsive',
-] as const
-
 export function computeSimulationOffer(answers: SimulationAnswers): SimulationOffer | null {
-  if (answers.paymentInApp === null || answers.appStore === null || answers.strava === null) {
+  if (
+    answers.automationSite === null ||
+    answers.gamificationStores === null ||
+    answers.buyback === null
+  ) {
     return null
   }
 
-  const included: string[] = [...BASE_FEATURES]
-  let monthlyPrice = 39
-  let setupFee = 0
-  let planName: 'Starter' | 'Business' | 'Scale' | 'Studio' = 'Starter'
   let planId: SimulationOffer['planId'] = 'starter'
+  let planName: 'Starter' | 'Business' | 'Scale' | 'Studio' = 'Starter'
+  let monthlyPrice: number | null = 39
+  let setupFee = 0
 
-  // Studio is for app store + high volume (or explicit store need).
-  const needsStudio = answers.appStore && answers.clientCount > 200
-  if (needsStudio) {
+  if (answers.buyback || (answers.gamificationStores && answers.clientCount > 200)) {
     planName = 'Studio'
     planId = 'studio'
-    monthlyPrice = 299
-    setupFee = 1500
-    included.push(
-      'App Store & Google Play à ton nom',
-      'Domaine perso (app.tonnom.fr)',
-      'Données isolées (base dédiée)',
-      'Clause de rachat (prévue au contrat)',
-      'Onboarding humain + support direct',
-    )
-  } else if (answers.clientCount > 75 || answers.strava) {
+    monthlyPrice = null
+    setupFee = 0
+  } else if (answers.gamificationStores || answers.clientCount > 75) {
     planName = 'Scale'
     planId = 'scale'
     monthlyPrice = 179
-    included.push('App installable sur mobile (PWA)', 'Notifications push web')
-    if (answers.strava) {
-      included.push('Sync Strava (montres compatibles Strava)')
-    }
-  } else if (answers.paymentInApp || answers.clientCount > 15) {
+  } else if (answers.automationSite || answers.clientCount > 15) {
     planName = 'Business'
     planId = 'business'
     monthlyPrice = 89
-    included.push(
-      'White-label (logo, couleurs, nom)',
-      'Adresse perso (tonnom.krid.app)',
-      'Nutrition & recettes',
-      'Ta base d’exercices perso',
-      'Chat coach ↔ client',
-      'Rappels automatiques par email',
-    )
-  } else {
-    planName = 'Starter'
-    planId = 'starter'
-    monthlyPrice = 39
-    included.push('Planning et gestion client', 'Calendrier basique')
   }
 
-  if (answers.paymentInApp) {
-    if (planName === 'Starter') {
-      // force Business if they need payments
-      planName = 'Business'
-      planId = 'business'
-      monthlyPrice = 89
-      included.push(
-        'White-label (logo, couleurs, nom)',
-        'Adresse perso (tonnom.krid.app)',
-        'Nutrition & recettes',
-        'Ta base d’exercices perso',
-        'Chat coach ↔ client',
-        'Rappels automatiques par email',
-      )
-    }
-    included.push('Paiements Stripe (in-app)')
-  } else {
-    included.push('Paiement externe (si besoin)')
-  }
-
-  if (answers.appStore) {
-    if (planName !== 'Studio') {
-      included.push('Publication stores : disponible en Studio')
-    }
-  } else {
-    if (planName === 'Scale' || planName === 'Studio') {
-      // already included or irrelevant
-    } else {
-      included.push('App installable (PWA) à partir de Scale')
-    }
+  const includedByPlan: Record<SimulationOffer['planId'], string[]> = {
+    starter: [
+      'App client installable (PWA)',
+      'White-label : logo & couleurs',
+      'Showroom + paiements Stripe',
+      'Sync Strava',
+      'Plafond clients & stockage',
+    ],
+    business: [
+      'Tout Starter',
+      'Marque complète (URL perso, zéro Krid)',
+      'Automatisations (relances, messages)',
+      'Site internet lié à ton offre',
+    ],
+    scale: [
+      'Tout Business',
+      'Gamification clients',
+      'App Store & Google Play',
+      'Support prioritaire',
+    ],
+    studio: [
+      'Tout Scale',
+      'Isolation des données',
+      'Option de rachat de l’app',
+      'Accompagnement sur devis',
+    ],
   }
 
   const summary = `Offre recommandée pour environ ${answers.clientCount} client${
@@ -113,7 +80,7 @@ export function computeSimulationOffer(answers: SimulationAnswers): SimulationOf
     planName: `Offre ${planName}`,
     monthlyPrice,
     setupFee,
-    included,
+    included: includedByPlan[planId],
     summary,
   }
 }

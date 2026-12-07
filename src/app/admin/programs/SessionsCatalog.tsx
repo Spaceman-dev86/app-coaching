@@ -1,5 +1,7 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 
+import { AdminQueryFlash } from '@/src/components/admin/AdminQueryFlash'
 import { CatalogBackLink } from '@/src/components/admin/CatalogScopeToggle'
 import { CatalogLiveSearch } from '@/src/components/admin/CatalogLiveSearch'
 import {
@@ -7,9 +9,7 @@ import {
   Muted,
   Button,
   ConfirmSubmitButton,
-  DaBanner,
-  IconPlus,
-} from '@/src/components/ui'
+  IconPlus, EmptyState} from '@/src/components/ui'
 import { coachDisplayName, type CoachProfileEmbed } from '@/src/lib/catalog/coachScope'
 import { catalogListHref, sanitizeSearch } from '@/src/lib/catalog/search'
 import {
@@ -295,16 +295,6 @@ export async function AdminSessionsCatalog({
     type: typeFilter,
   })
 
-  const flash = searchParams.error
-    ? decodeURIComponent(String(searchParams.error))
-    : searchParams.ok === 'published'
-      ? 'Séance publiée admin.'
-      : searchParams.ok === 'draft'
-        ? 'Séance en brouillon.'
-        : searchParams.ok === 'deleted'
-          ? 'Séance mise à la corbeille.'
-          : null
-
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 md:px-6">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
@@ -344,11 +334,9 @@ export async function AdminSessionsCatalog({
         </Button>
       </div>
 
-      {flash ? (
-        <DaBanner tone={searchParams.error ? 'danger' : 'success'} className="mb-4">
-          {flash}
-        </DaBanner>
-      ) : null}
+      <Suspense fallback={null}>
+        <AdminQueryFlash />
+      </Suspense>
 
       <div className="mb-4 flex flex-wrap gap-2">
         {tabs.map((t) => (
@@ -390,13 +378,16 @@ export async function AdminSessionsCatalog({
           {sessions.length} séance{sessions.length === 1 ? '' : 's'}
         </p>
         {!sessions.length ? (
-          <Muted>
-            {search || coachQ || sportFilter || typeFilter
-              ? 'Aucune séance pour ces filtres.'
-              : isCoachScope
-                ? 'Aucune séance coach.'
-                : 'Aucune séance dans ce filtre.'}
-          </Muted>
+          <EmptyState
+            bordered={false}
+            title={
+              search || coachQ || sportFilter || typeFilter
+                ? 'Aucune séance pour ces filtres.'
+                : isCoachScope
+                  ? 'Aucune séance coach.'
+                  : 'Aucune séance dans ce filtre.'
+            }
+          />
         ) : (
           <ul className="divide-y divide-[var(--border)]">
             {sessions.map((s) => {

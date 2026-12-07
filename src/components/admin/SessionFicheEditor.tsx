@@ -34,6 +34,7 @@ import {
   IconPlus,
   IconRest,
   IconTrash,
+  StatusPastille,
   daFieldClass,
   daSelectClass,
 } from '@/src/components/ui'
@@ -41,8 +42,9 @@ import type { BlockExerciseCandidate } from '@/src/components/admin/BlockFicheEd
 import {
   formatSecondsToMmSs,
   parseMmSsToSeconds,
-} from '@/src/components/program-editor-v2/utils/prescriptionHelpers'
+} from '@/src/lib/prescription/timeHelpers'
 import type { UnitRow } from '@/src/lib/blocks/constants'
+import { EXERCISE_MUSCLE_GROUPS } from '@/src/lib/exercises/ficheConstants'
 import {
   defaultInputModeForUnitKey,
   listOptionsForUnit,
@@ -123,6 +125,11 @@ type Props = {
   programSessionId?: string | null
   /** Hub séances coach : modal bloc → /api/coach/blocks + CTAs Ma biblio / Brouillon. */
   coachMode?: boolean
+  /**
+   * `/admin/sessions/*` : sport optionnel + checkbox + Muscle (exos) ;
+   * en mode Blocs, Type à gauche (Muscle masqué).
+   */
+  exercisePickerVariant?: 'default' | 'session-sport-muscle'
   /** Notifie le parent quand la composition locale diffère de l’initial. */
   onDirtyChange?: (dirty: boolean) => void
   /** Incrémenter après un save réussi pour rebaser le dirty. */
@@ -162,6 +169,7 @@ type Props = {
   initial?: {
     name?: string
     notes?: string
+    sport_id?: string | null
     allow_duplicate?: boolean
     objective_ressenti?: boolean
     objective_note?: boolean
@@ -245,6 +253,7 @@ export function SessionFicheEditor({
   inlineCatalog = false,
   programSessionId = null,
   coachMode = false,
+  exercisePickerVariant = 'session-sport-muscle',
   onDirtyChange,
   resetDirtyToken = 0,
   slotsSyncKey,
@@ -254,7 +263,9 @@ export function SessionFicheEditor({
   onRegisterApi,
   initial = {},
 }: Props) {
+  const adminMusclePicker = exercisePickerVariant === 'session-sport-muscle'
   const [slots, setSlotsState] = useState<SessionSlot[]>(() => initial.slots ?? [])
+  const [forkError, setForkError] = useState<string | null>(null)
   const initialSlotsSnap = useRef(JSON.stringify(initial.slots ?? []))
   const onDirtyChangeRef = useRef(onDirtyChange)
   onDirtyChangeRef.current = onDirtyChange
@@ -342,12 +353,18 @@ export function SessionFicheEditor({
   const [editingExerciseKey, setEditingExerciseKey] = useState<string | null>(null)
   const [hiddenTypeIds, setHiddenTypeIds] = useState<string[]>(initial.hidden_type_ids ?? [])
   const [hiddenSportIds, setHiddenSportIds] = useState<string[]>(initial.hidden_sport_ids ?? [])
+  const [sessionSportId, setSessionSportId] = useState(initial.sport_id ?? '')
+  /** Opt-in only — sport matches still sort first when unchecked. */
+  const [restrictToSessionSport, setRestrictToSessionSport] = useState(false)
   const [filterSportId, setFilterSportId] = useState('')
+  const [filterMuscle, setFilterMuscle] = useState('')
   const [filterTypeId, setFilterTypeId] = useState('')
   const [q, setQ] = useState('')
   const [picker, setPicker] = useState<'block' | 'exercise'>('exercise')
   const [searchOpen, setSearchOpen] = useState(false)
   const [previewTarget, setPreviewTarget] = useState<CatalogPreviewTarget>(null)
+  /** true = ouvert depuis le picker (CTA Ajouter) · false = exo déjà dans la séance. */
+  const [previewAllowsInsert, setPreviewAllowsInsert] = useState(false)
   /** Index d’insert catalogue pendant drag (hit-test Y) — null = pas de drag actif. */
   const [catalogInsertIndex, setCatalogInsertIndex] = useState<number | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -379,6 +396,7 @@ export function SessionFicheEditor({
 
   function openCatalogPreview(target: NonNullable<CatalogPreviewTarget>) {
     reopenSearchAfterPreviewRef.current = true
+    setPreviewAllowsInsert(true)
     setSearchOpen(true)
     // Ferme le clavier soft avant d’afficher l’aperçu.
     searchInputRef.current?.blur()
@@ -386,8 +404,23 @@ export function SessionFicheEditor({
     setPreviewTarget(target)
   }
 
+  /** Aperçu exo déjà dans la composition — sans rouvrir la recherche. */
+  function openCompositionExercisePreview(exerciseId: string, nameHint?: string | null) {
+    if (!exerciseId) return
+    reopenSearchAfterPreviewRef.current = false
+    setPreviewAllowsInsert(false)
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    prefetchCatalogPreview('exercise', exerciseId)
+    setPreviewTarget({
+      kind: 'exercise',
+      id: exerciseId,
+      nameHint: nameHint ?? null,
+    })
+  }
+
   function closeCatalogPreview() {
     setPreviewTarget(null)
+    setPreviewAllowsInsert(false)
     if (!reopenSearchAfterPreviewRef.current) return
     reopenSearchAfterPreviewRef.current = false
     setSearchOpen(true)
@@ -648,6 +681,9 @@ export function SessionFicheEditor({
 
   const catalogSports = useMemo(() => {
     const map = new Map<string, string>()
+    for (const s of blockCatalog.sports) {
+      if (s.id && s.label) map.set(s.id, s.label)
+    }
     for (const e of exercises) {
       if (e.sport_id && e.sport_label) map.set(e.sport_id, e.sport_label)
     }
@@ -657,31 +693,78 @@ export function SessionFicheEditor({
     return [...map.entries()]
       .map(([id, label]) => ({ id, label }))
       .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-  }, [exercises, publishedBlocks])
+  }, [blockCatalog.sports, exercises, publishedBlocks])
+
+  const sessionSportLabel = useMemo(
+    () => catalogSports.find((s) => s.id === sessionSportId)?.label ?? null,
+    [catalogSports, sessionSportId],
+  )
 
   const hits = useMemo(() => {
     const needle = q.trim().toLowerCase()
+    const preferSportId = adminMusclePicker ? sessionSportId.trim() : ''
+    const hardSportId = adminMusclePicker
+      ? restrictToSessionSport && preferSportId
+        ? preferSportId
+        : ''
+      : filterSportId
+
     if (picker === 'block') {
-      return catalogPublishedBlocks
-        .filter((b) => {
-          if (filterSportId && b.sport_id !== filterSportId) return false
-          if (needle && !b.name.toLowerCase().includes(needle)) return false
-          return true
-        })
-        .slice(0, 20)
-    }
-    return exercises
-      .filter((e) => {
-        if (filterSportId && e.sport_id !== filterSportId) return false
-        if (filterTypeId && e.exercise_type_id !== filterTypeId) return false
-        if (needle && !e.name.toLowerCase().includes(needle)) return false
+      const filtered = catalogPublishedBlocks.filter((b) => {
+        if (hardSportId && b.sport_id !== hardSportId) return false
+        if (needle && !b.name.toLowerCase().includes(needle)) return false
         return true
       })
-      .slice(0, 20)
-  }, [picker, catalogPublishedBlocks, exercises, filterSportId, filterTypeId, q])
+      if (preferSportId) {
+        filtered.sort((a, b) => {
+          const aMatch = a.sport_id === preferSportId ? 0 : 1
+          const bMatch = b.sport_id === preferSportId ? 0 : 1
+          if (aMatch !== bMatch) return aMatch - bMatch
+          return a.name.localeCompare(b.name, 'fr')
+        })
+      }
+      return filtered.slice(0, 20)
+    }
+
+    const filtered = exercises.filter((e) => {
+      if (hardSportId && e.sport_id !== hardSportId) return false
+      if (adminMusclePicker && filterMuscle && (e.muscle_group ?? '') !== filterMuscle) {
+        return false
+      }
+      if (filterTypeId && e.exercise_type_id !== filterTypeId) return false
+      if (needle && !e.name.toLowerCase().includes(needle)) return false
+      return true
+    })
+    if (preferSportId) {
+      filtered.sort((a, b) => {
+        const aMatch = a.sport_id === preferSportId ? 0 : 1
+        const bMatch = b.sport_id === preferSportId ? 0 : 1
+        if (aMatch !== bMatch) return aMatch - bMatch
+        return a.name.localeCompare(b.name, 'fr')
+      })
+    }
+    return filtered.slice(0, 20)
+  }, [
+    adminMusclePicker,
+    picker,
+    catalogPublishedBlocks,
+    exercises,
+    filterMuscle,
+    filterSportId,
+    filterTypeId,
+    q,
+    restrictToSessionSport,
+    sessionSportId,
+  ])
 
   const showList =
-    searchOpen && (q.trim().length > 0 || Boolean(filterSportId) || Boolean(filterTypeId))
+    searchOpen &&
+    (q.trim().length > 0 ||
+      (picker === 'exercise' && Boolean(filterTypeId)) ||
+      (adminMusclePicker
+        ? (picker === 'exercise' && Boolean(filterMuscle)) ||
+          (restrictToSessionSport && Boolean(sessionSportId))
+        : Boolean(filterSportId)))
   const searchResultsRef = useRef<HTMLUListElement>(null)
 
   useEffect(() => {
@@ -690,7 +773,16 @@ export function SessionFicheEditor({
       wrapRef.current?.scrollIntoView({ behavior: 'auto', block: 'nearest' })
       searchResultsRef.current?.scrollTo({ top: 0 })
     })
-  }, [showList, q, filterSportId, filterTypeId, picker])
+  }, [
+    showList,
+    q,
+    filterSportId,
+    filterMuscle,
+    filterTypeId,
+    picker,
+    restrictToSessionSport,
+    sessionSportId,
+  ])
 
   useEffect(() => {
     if (!showList || !hits.length) return
@@ -737,7 +829,7 @@ export function SessionFicheEditor({
         }
         if (!res.ok || !json.block) {
           if (mountedRef.current) {
-            window.alert(json.error || 'Impossible de créer la copie programme')
+            setForkError(json.error || 'Impossible de créer la copie programme')
           }
           return null
         }
@@ -766,7 +858,7 @@ export function SessionFicheEditor({
         onBlockDetailUpsertedRef.current?.(json.block)
         return json.block
       } catch {
-        if (mountedRef.current) window.alert('Erreur réseau')
+        if (mountedRef.current) setForkError('Erreur réseau')
         return null
       } finally {
         forkingSlots.current.delete(slotKey)
@@ -1085,6 +1177,11 @@ export function SessionFicheEditor({
 
   return (
     <div className="grid gap-4">
+      {forkError ? (
+        <button type="button" className="text-left" onClick={() => setForkError(null)}>
+          <StatusPastille tone="danger">{forkError}</StatusPastille>
+        </button>
+      ) : null}
       <CreateBlockDialog
         open={blockDialogOpen}
         blockId={editingBlockId}
@@ -1183,6 +1280,29 @@ export function SessionFicheEditor({
           placeholder="Nom de la séance"
         />
       </label>
+
+      {adminMusclePicker ? (
+        <label className="grid gap-1">
+          <span className="text-xs font-semibold text-[color:var(--muted)]">Sport</span>
+          <select
+            name="sport_id"
+            value={sessionSportId}
+            onChange={(e) => {
+              const next = e.target.value
+              setSessionSportId(next)
+              if (!next.trim()) setRestrictToSessionSport(false)
+            }}
+            className={daSelectClass}
+          >
+            <option value="">—</option>
+            {catalogSports.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
 
       <label className="grid gap-1">
         <span className="text-xs font-semibold text-[color:var(--muted)]">Notes</span>
@@ -1550,8 +1670,30 @@ export function SessionFicheEditor({
                             key={`${slot.key}-${ex.exercise_id || 'x'}-${exIdx}`}
                             className="min-w-0"
                           >
-                            <div className="truncate text-[12px] font-semibold text-[color:var(--fg)]">
-                              {ex.name}
+                            <div className="flex min-w-0 items-center gap-1">
+                              <div className="min-w-0 truncate text-[12px] font-semibold text-[color:var(--fg)]">
+                                {ex.name}
+                              </div>
+                              {ex.exercise_id ? (
+                                <button
+                                  type="button"
+                                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold text-[color:var(--muted)] hover:bg-[var(--accent)] hover:text-[color:var(--fg)]"
+                                  title="Aperçu"
+                                  aria-label={`Aperçu ${ex.name}`}
+                                  onClick={(ev) => {
+                                    ev.stopPropagation()
+                                    openCompositionExercisePreview(ex.exercise_id, ex.name)
+                                  }}
+                                  onPointerEnter={() =>
+                                    prefetchCatalogPreview('exercise', ex.exercise_id)
+                                  }
+                                  onFocus={() =>
+                                    prefetchCatalogPreview('exercise', ex.exercise_id)
+                                  }
+                                >
+                                  i
+                                </button>
+                              ) : null}
                             </div>
                             {rxLine ? (
                               <div className="mt-0.5 truncate text-[11px] text-[color:var(--muted)]">
@@ -1644,13 +1786,33 @@ export function SessionFicheEditor({
                     </span>
                   ) : null}
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5">
                       <span className="rounded bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold text-[color:var(--muted)] ring-1 ring-[var(--border)]">
                         Exo
                       </span>
                       <span className="min-w-0 truncate text-sm font-semibold text-[color:var(--fg)]">
                         {e?.name ?? 'Exercice'}
                       </span>
+                      {slot.exerciseId ? (
+                        <button
+                          type="button"
+                          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold text-[color:var(--muted)] hover:bg-[var(--accent)] hover:text-[color:var(--fg)]"
+                          title="Aperçu"
+                          aria-label={`Aperçu ${e?.name ?? 'exercice'}`}
+                          onClick={(ev) => {
+                            ev.stopPropagation()
+                            openCompositionExercisePreview(slot.exerciseId!, e?.name)
+                          }}
+                          onPointerEnter={() =>
+                            prefetchCatalogPreview('exercise', slot.exerciseId!)
+                          }
+                          onFocus={() =>
+                            prefetchCatalogPreview('exercise', slot.exerciseId!)
+                          }
+                        >
+                          i
+                        </button>
+                      ) : null}
                     </div>
                     {canToggleExo && !isEditingExo ? (
                       collapsedLines.length ? (
@@ -1813,9 +1975,11 @@ export function SessionFicheEditor({
                                           placeholder={
                                             u?.key === 'tempo'
                                               ? '3-1-1 · contrôlé'
-                                              : kind === 'time'
-                                                ? 'mm:ss'
-                                                : '0'
+                                              : u?.key === 'rpe'
+                                                ? '-'
+                                                : kind === 'time'
+                                                  ? 'mm:ss'
+                                                  : '0'
                                           }
                                         />
                                       )}
@@ -1927,9 +2091,11 @@ export function SessionFicheEditor({
                                         placeholder={
                                           u?.key === 'tempo' || u?.key === 'note'
                                             ? 'Note libre…'
-                                            : kind === 'time'
-                                              ? 'mm:ss'
-                                              : '0'
+                                            : u?.key === 'rpe'
+                                              ? '-'
+                                              : kind === 'time'
+                                                ? 'mm:ss'
+                                                : '0'
                                         }
                                       />
                                     )}
@@ -2024,12 +2190,15 @@ export function SessionFicheEditor({
               : 'relative mt-3 grid gap-2'
           }
         >
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Button
               type="button"
               size="sm"
               variant={picker === 'exercise' ? undefined : 'secondary'}
-              onClick={() => setPicker('exercise')}
+              onClick={() => {
+                setPicker('exercise')
+                setSearchOpen(true)
+              }}
             >
               Exercices
             </Button>
@@ -2037,10 +2206,40 @@ export function SessionFicheEditor({
               type="button"
               size="sm"
               variant={picker === 'block' ? undefined : 'secondary'}
-              onClick={() => setPicker('block')}
+              onClick={() => {
+                setPicker('block')
+                if (adminMusclePicker) setFilterMuscle('')
+                setFilterTypeId('')
+                setSearchOpen(true)
+              }}
             >
               Blocs
             </Button>
+            {adminMusclePicker ? (
+              <label
+                className={`inline-flex items-center gap-1.5 text-[12px] font-semibold ${
+                  sessionSportId
+                    ? 'cursor-pointer text-[color:var(--fg)]'
+                    : 'cursor-not-allowed text-[color:var(--muted)] opacity-70'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  className="h-3.5 w-3.5 shrink-0 accent-[var(--brand)]"
+                  checked={restrictToSessionSport && Boolean(sessionSportId)}
+                  disabled={!sessionSportId}
+                  onChange={(e) => {
+                    setRestrictToSessionSport(e.target.checked)
+                    setSearchOpen(true)
+                  }}
+                />
+                <span>
+                  {sessionSportLabel
+                    ? `Exercices liés à ${sessionSportLabel}`
+                    : 'Exercices liés au sport de la séance'}
+                </span>
+              </label>
+            ) : null}
             {compositionOnly ? (
               <button
                 type="button"
@@ -2053,43 +2252,117 @@ export function SessionFicheEditor({
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <label className="grid min-w-0 gap-1">
-              <span className="text-[11px] font-semibold text-[color:var(--muted)]">Sport</span>
-              <select
-                value={filterSportId}
-                onChange={(e) => {
-                  setFilterSportId(e.target.value)
-                  setSearchOpen(true)
-                }}
-                className={daSelectClass}
-              >
-                <option value="">Tous les sports</option>
-                {catalogSports.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="grid min-w-0 gap-1">
-              <span className="text-[11px] font-semibold text-[color:var(--muted)]">Type</span>
-              <select
-                value={filterTypeId}
-                onChange={(e) => {
-                  setFilterTypeId(e.target.value)
-                  setSearchOpen(true)
-                }}
-                disabled={picker !== 'exercise'}
-                className={daSelectClass}
-              >
-                <option value="">Tous les types</option>
-                {catalogTypes.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {adminMusclePicker ? (
+              picker === 'exercise' ? (
+                <>
+                  <label className="grid min-w-0 gap-1">
+                    <span className="text-[11px] font-semibold text-[color:var(--muted)]">
+                      Type
+                    </span>
+                    <select
+                      value={filterTypeId}
+                      onChange={(e) => {
+                        setFilterTypeId(e.target.value)
+                        setSearchOpen(true)
+                      }}
+                      className={daSelectClass}
+                    >
+                      <option value="">Tous les types</option>
+                      {catalogTypes.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="grid min-w-0 gap-1">
+                    <span className="text-[11px] font-semibold text-[color:var(--muted)]">
+                      Muscle
+                    </span>
+                    <select
+                      value={filterMuscle}
+                      onChange={(e) => {
+                        setFilterMuscle(e.target.value)
+                        setSearchOpen(true)
+                      }}
+                      className={daSelectClass}
+                    >
+                      <option value="">Tous les groupes</option>
+                      {EXERCISE_MUSCLE_GROUPS.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              ) : (
+                <>
+                  <label className="grid min-w-0 gap-1">
+                    <span className="text-[11px] font-semibold text-[color:var(--muted)]">
+                      Type
+                    </span>
+                    <select
+                      value={filterTypeId}
+                      onChange={(e) => {
+                        setFilterTypeId(e.target.value)
+                        setSearchOpen(true)
+                      }}
+                      disabled
+                      className={daSelectClass}
+                    >
+                      <option value="">Tous les types</option>
+                      {catalogTypes.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div aria-hidden className="min-w-0" />
+                </>
+              )
+            ) : (
+              <>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-semibold text-[color:var(--muted)]">Sport</span>
+                  <select
+                    value={filterSportId}
+                    onChange={(e) => {
+                      setFilterSportId(e.target.value)
+                      setSearchOpen(true)
+                    }}
+                    className={daSelectClass}
+                  >
+                    <option value="">Tous les sports</option>
+                    {catalogSports.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-semibold text-[color:var(--muted)]">Type</span>
+                  <select
+                    value={filterTypeId}
+                    onChange={(e) => {
+                      setFilterTypeId(e.target.value)
+                      setSearchOpen(true)
+                    }}
+                    disabled={picker !== 'exercise'}
+                    className={daSelectClass}
+                  >
+                    <option value="">Tous les types</option>
+                    {catalogTypes.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
           </div>
 
           <input
@@ -2233,22 +2506,25 @@ export function SessionFicheEditor({
             </div>
           ) : null}
 
-          <CatalogLibraryPreviewModal
-            target={previewTarget}
-            onClose={closeCatalogPreview}
-            onInsert={
-              previewTarget
-                ? () => {
-                    if (previewTarget.kind === 'block') addBlock(previewTarget.id)
-                    else if (previewTarget.kind === 'exercise') addExercise(previewTarget.id)
-                    reopenSearchAfterPreviewRef.current = false
-                    setPreviewTarget(null)
-                  }
-                : undefined
-            }
-          />
         </div>
         ) : null}
+
+        {/* Hors du picker (souvent hidden desktop) pour rester dispo sur les exos déjà insérés. */}
+        <CatalogLibraryPreviewModal
+          target={previewTarget}
+          onClose={closeCatalogPreview}
+          onInsert={
+            previewTarget && previewAllowsInsert
+              ? () => {
+                  if (previewTarget.kind === 'block') addBlock(previewTarget.id)
+                  else if (previewTarget.kind === 'exercise') addExercise(previewTarget.id)
+                  reopenSearchAfterPreviewRef.current = false
+                  setPreviewAllowsInsert(false)
+                  setPreviewTarget(null)
+                }
+              : undefined
+          }
+        />
       </section>
 
       {!compositionOnly && !coachMode ? (

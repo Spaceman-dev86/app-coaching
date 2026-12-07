@@ -1,8 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { Suspense, useTransition } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { Suspense } from 'react'
+import { usePathname, useSearchParams } from 'next/navigation'
+
+import { useSoftHubNav } from '@/src/components/shell/useSoftHubNav'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -28,8 +30,7 @@ function tabClass(active: boolean) {
 function ClientsSubnavInner() {
   const pathname = usePathname() || '/clients'
   const fromHub = useSearchParams().get('from') === 'hub'
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
+  const { pending, go } = useSoftHubNav()
 
   const listeActive = isClientFichePath(pathname) || (isBilanInstancePath(pathname) && !fromHub)
   const bilansActive =
@@ -66,7 +67,7 @@ function ClientsSubnavInner() {
           onClick={(e) => {
             e.preventDefault()
             if (tab.active) return
-            startTransition(() => router.push(tab.href))
+            go(tab.href)
           }}
         >
           {tab.label}
@@ -94,7 +95,7 @@ function ClientsSubnavFallback() {
   )
 }
 
-/** Même fluidité que ProgramsPrimaryNav — pas de beginNav / skeleton page. */
+/** Soft hub nav : barre top + opacity chrome · pas de loading.tsx. */
 export function ClientsSubnav() {
   return (
     <Suspense fallback={<ClientsSubnavFallback />}>

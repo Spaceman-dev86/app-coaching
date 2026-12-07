@@ -1,14 +1,15 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 
 import {
   PageTitle,
   Muted,
   Eyebrow,
   Button,
-  DaBanner,
+  PendingFormButton,
   daFieldClass,
 } from '@/src/components/ui'
-import { CoachAppShell } from '../../components/coach/CoachAppShell'
+import { CoachQueryFlash } from '../../components/coach/CoachQueryFlash'
 import { SettingsSubnav } from '../../components/coach/SettingsSubnav'
 import { ShellThemeToggle } from '../../components/design/ThemeToggle'
 import { isPlatformAdmin } from '../../lib/auth/roles'
@@ -45,15 +46,7 @@ export default async function SettingsAccountPage({ searchParams }: Props) {
   const adminGateway = isPlatformAdmin(profile?.role)
 
   return (
-    <CoachAppShell
-      appName={shell.branding?.app_name}
-      trialLabel={shell.trialLabel}
-      title="Paramètres"
-      savUnread={shell.savUnread} chatUnread={shell.chatUnread}
-      notifUnread={shell.notifUnread}
-      notifHref={shell.notifHref}
-    >
-      <div className="mx-auto grid max-w-xl gap-6">
+    <div className="mx-auto grid max-w-xl gap-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <Eyebrow>Plateforme</Eyebrow>
@@ -72,14 +65,18 @@ export default async function SettingsAccountPage({ searchParams }: Props) {
           </section>
         ) : null}
 
-        {q.error ? <DaBanner tone="danger">{q.error}</DaBanner> : null}
-        {q.ok === 'name' ? <DaBanner tone="success">Nom mis à jour.</DaBanner> : null}
-        {q.ok === 'password' ? <DaBanner tone="success">Mot de passe mis à jour.</DaBanner> : null}
-        {q.ok === 'email_pending' ? (
-          <DaBanner tone="warning">
-            Confirme le nouvel e-mail via le lien reçu dans ta boîte mail (ancien + nouveau selon config Auth).
-          </DaBanner>
-        ) : null}
+        <Suspense fallback={null}>
+          <CoachQueryFlash
+            okMessages={{
+              name: 'Nom mis à jour.',
+              password: 'Mot de passe mis à jour.',
+            }}
+            warningMessages={{
+              email_pending:
+                'Confirme le nouvel e-mail via le lien reçu dans ta boîte mail (ancien + nouveau selon config Auth).',
+            }}
+          />
+        </Suspense>
 
         <section className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-da-sm">
           <Eyebrow>Abonnement (aperçu)</Eyebrow>
@@ -131,9 +128,9 @@ export default async function SettingsAccountPage({ searchParams }: Props) {
               className={daFieldClass}
             />
           </label>
-          <Button type="submit" size="sm" className="justify-self-start">
+          <PendingFormButton size="sm" className="justify-self-start">
             Enregistrer
-          </Button>
+          </PendingFormButton>
         </form>
 
         <form
@@ -154,9 +151,9 @@ export default async function SettingsAccountPage({ searchParams }: Props) {
             Nouvel e-mail
             <input name="email" type="email" required className={daFieldClass} placeholder="nouveau@email.com" />
           </label>
-          <Button type="submit" size="sm" className="justify-self-start">
+          <PendingFormButton size="sm" pendingLabel="Envoi…" className="justify-self-start">
             Demander le changement
-          </Button>
+          </PendingFormButton>
         </form>
 
         <form
@@ -179,9 +176,9 @@ export default async function SettingsAccountPage({ searchParams }: Props) {
               autoComplete="new-password"
             />
           </label>
-          <Button type="submit" size="sm" className="justify-self-start">
+          <PendingFormButton size="sm" pendingLabel="Mise à jour…" className="justify-self-start">
             Mettre à jour
-          </Button>
+          </PendingFormButton>
         </form>
 
         <form action="/auth/signout?next=/login" method="post">
@@ -190,6 +187,5 @@ export default async function SettingsAccountPage({ searchParams }: Props) {
           </Button>
         </form>
       </div>
-    </CoachAppShell>
   )
 }

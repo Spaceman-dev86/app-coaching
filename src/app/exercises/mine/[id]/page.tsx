@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
 
 type Props = {
   params: Promise<{ id: string }> | { id: string }
-  searchParams?: Promise<{ error?: string; saved?: string }> | { error?: string; saved?: string }
+  searchParams?: Promise<{ error?: string }> | { error?: string }
 }
 
 type ExerciseRow = {

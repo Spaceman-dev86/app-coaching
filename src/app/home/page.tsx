@@ -7,6 +7,7 @@ import { DashboardKpiRow } from '../../components/coach/dashboard/DashboardKpiRo
 import { ProgramsSnap } from '../../components/coach/dashboard/ProgramsSnap'
 import { TodayPanel } from '../../components/coach/dashboard/TodayPanel'
 import { requireCoachAppUser } from '../../lib/auth/requireCoachAppUser'
+import { shouldShowDemoClients } from '../../lib/coach/ensureTrialDemoPack'
 import { loadCoachHomeStats } from '../../lib/coach/loadCoachHomeStats'
 import { loadCoachShellContext } from '../../lib/coach/loadCoachShellContext'
 import { isSchemaCacheError } from '../../lib/supabase/errors'
@@ -30,6 +31,7 @@ export default async function HomePage({
     .maybeSingle()
 
   const shell = await loadCoachShellContext(userId)
+  const includeDemo = shouldShowDemoClients(shell.subscription)
 
   const [{ data: publicProfile }, stats] = await Promise.all([
     supabase
@@ -37,7 +39,7 @@ export default async function HomePage({
       .select('public_name')
       .eq('coach_id', userId)
       .maybeSingle(),
-    loadCoachHomeStats(supabase, userId),
+    loadCoachHomeStats(supabase, userId, { includeDemo }),
   ])
 
   const greetName =

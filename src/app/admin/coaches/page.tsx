@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { PageTitle, Muted, Button } from '@/src/components/ui'
+import { PageTitle, Muted, Button, EmptyState } from '@/src/components/ui'
 import { formatBytes } from '../../../lib/drive/drive'
 import { listAdminCoaches, statusLabel, type AdminCoachFilter } from '../../../lib/admin/listAdminCoaches'
 import { requirePlatformAdmin } from '../../../lib/auth/requirePlatformAdmin'
@@ -92,9 +92,7 @@ export default async function AdminCoachesPage({ searchParams }: Props) {
       ) : null}
 
       {!rows.length && !error ? (
-        <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-10 text-center text-sm text-[color:var(--muted)]">
-          Aucun coach pour ce filtre.
-        </p>
+        <EmptyState title="Aucun coach pour ce filtre." />
       ) : (
         <ul className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-da-sm">
           {rows.map((r) => (

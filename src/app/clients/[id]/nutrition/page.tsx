@@ -9,6 +9,7 @@ import {
   listCoachNutritionPlans,
 } from '../../../../lib/nutrition/plans'
 import { createClient } from '../../../../lib/supabase/server'
+import { EmptyState } from '@/src/components/ui'
 import {
   assignNutritionToClientAction,
   setClientNutritionPlanStatusAction,
@@ -113,7 +114,7 @@ export default async function ClientNutritionPage({ params, searchParams }: Prop
         </p>
 
         {!visible.length ? (
-          <p className="mt-3 text-sm text-[color:var(--muted)]">Aucun plan dans ce filtre.</p>
+          <EmptyState bordered={false} className="mt-3" title="Aucun plan dans ce filtre." />
         ) : (
           <ul className="mt-3 divide-y divide-[var(--border)]">
             {visible.map((plan) => (

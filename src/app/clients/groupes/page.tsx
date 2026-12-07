@@ -4,10 +4,20 @@ import { redirect } from 'next/navigation'
 
 import { AddGroupDialog } from '../../../components/coach/AddGroupDialog'
 import { ClientsHubHeader } from '../../../components/coach/ClientsHubHeader'
-import { CoachQueryFlash } from '../../../components/coach/CoachQueryFlash'
+import {
+  OMIT_SUCCESS_FLASH,
+  CoachQueryFlash,
+} from '../../../components/coach/CoachQueryFlash'
 import { GroupsListFilters } from '../../../components/coach/GroupsListFilters'
+import { SoftNavLink } from '@/src/components/shell/SoftNavLink'
+import { EmptyState } from '../../../components/ui'
 import { canAccessCoachApp } from '../../../lib/auth/roles'
 import { clientDisplayName } from '../../../lib/chat/chat'
+import {
+  DEMO_GROUP_NAME,
+  shouldShowDemoClients,
+} from '../../../lib/coach/ensureTrialDemoPack'
+import { loadCoachShellContext } from '../../../lib/coach/loadCoachShellContext'
 import { migrateAutoGroupsAway } from '../../../lib/coach/syncAutoGroups'
 import { createClient } from '../../../lib/supabase/server'
 
@@ -46,15 +56,22 @@ export default async function ClientGroupsPage({
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
   if (!canAccessCoachApp(profile?.role)) redirect('/login')
 
+  const shell = await loadCoachShellContext(user.id)
+  const includeDemo = shouldShowDemoClients(shell.subscription)
+
   // Migration legacy auto→manual : ne bloque plus la navigation (fire-and-forget)
   void migrateAutoGroupsAway(supabase, user.id).catch(() => {})
 
-  const { data: groups } = await supabase
+  const { data: groupsRaw } = await supabase
     .from('client_groups')
     .select('id, name, type, chat_enabled, drive_enabled, prestation_id, created_at')
     .eq('coach_id', user.id)
     .in('type', ['manual', 'linked'])
     .order('created_at', { ascending: false })
+
+  const groups = includeDemo
+    ? groupsRaw
+    : (groupsRaw ?? []).filter((g) => g.name !== DEMO_GROUP_NAME)
 
   const groupIds = (groups ?? []).map((g) => g.id)
 
@@ -73,7 +90,7 @@ export default async function ClientGroupsPage({
 
   const prestaNameById = new Map((allPrestas ?? []).map((p) => [p.id, p.name] as const))
 
-  const { data: clientRows } = await supabase
+  let clientsQ = supabase
     .from('clients')
     .select('id, email, first_name, last_name')
     .eq('coach_id', user.id)
@@ -81,6 +98,8 @@ export default async function ClientGroupsPage({
     .neq('status', 'archived')
     .order('first_name', { ascending: true })
     .limit(500)
+  if (!includeDemo) clientsQ = clientsQ.eq('is_demo', false)
+  const { data: clientRows } = await clientsQ
 
   const clientIds = (clientRows ?? []).map((c) => c.id)
   const prestaByClient = new Map<string, string[]>()
@@ -216,12 +235,7 @@ export default async function ClientGroupsPage({
   return (
     <>
       <Suspense fallback={null}>
-        <CoachQueryFlash
-          overrides={{
-            deleted: { tone: 'success', message: 'Groupe supprimé' },
-            created: { tone: 'success', message: 'Groupe créé' },
-          }}
-        />
+        <CoachQueryFlash omitKeys={OMIT_SUCCESS_FLASH} />
       </Suspense>
 
       <div className="mx-auto grid max-w-5xl gap-5 sm:gap-6">
@@ -255,11 +269,19 @@ export default async function ClientGroupsPage({
             </h2>
           </div>
           {!filtered.length ? (
-            <p className="px-5 py-8 text-sm text-[color:var(--muted)]">
-              {(groups?.length ?? 0)
-                ? 'Aucun groupe ne correspond à la recherche.'
-                : 'Aucun groupe. Utilise + pour en créer un (audience volontaire).'}
-            </p>
+            <EmptyState
+              bordered={false}
+              title={
+                (groups?.length ?? 0)
+                  ? 'Aucun groupe ne correspond à la recherche.'
+                  : 'Aucun groupe'
+              }
+              description={
+                (groups?.length ?? 0)
+                  ? undefined
+                  : 'Utilise + pour en créer un (audience volontaire).'
+              }
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-sm">
@@ -286,13 +308,13 @@ export default async function ClientGroupsPage({
                         className="hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
                       >
                         <td className="px-5 py-3">
-                          <Link href={`/clients/groupes/${g.id}`} className="block min-w-0">
+                          <SoftNavLink href={`/clients/groupes/${g.id}`} className="block min-w-0">
                             <p className="truncate font-semibold text-[color:var(--brand)]">{g.name}</p>
                             <p className="truncate text-xs text-[color:var(--muted)]">
                               {extras.length ? extras.join(' · ') : '—'}
                               {g.type === 'manual' && n < 2 ? ' · ajoute des membres' : ''}
                             </p>
-                          </Link>
+                          </SoftNavLink>
                         </td>
                         <td className="px-3 py-3">
                           {tags.length ? (

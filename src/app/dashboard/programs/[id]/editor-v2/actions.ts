@@ -1,1 +1,0 @@
-export { deleteProgramFromEditor } from '../actions'

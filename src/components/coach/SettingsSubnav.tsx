@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
+import { useSoftHubNav } from '@/src/components/shell/useSoftHubNav'
+
 const TABS = [
   {
     href: '/settings',
@@ -26,6 +28,12 @@ const TABS = [
   },
 ] as const
 
+function tabClass(active: boolean) {
+  return active
+    ? 'shrink-0 rounded-lg bg-[var(--surface)] px-3 py-1.5 text-sm font-bold text-[var(--brand)] shadow-da-sm'
+    : 'shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold text-[color:var(--muted)] hover:text-[var(--brand)]'
+}
+
 export function SettingsSubnav({
   savUnread = 0,
   showAdminGateway = false,
@@ -35,21 +43,28 @@ export function SettingsSubnav({
   showAdminGateway?: boolean
 }) {
   const pathname = usePathname() || '/settings'
+  const { pending, go } = useSoftHubNav()
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="flex flex-wrap gap-1 rounded-[var(--radius-md)] bg-[var(--accent)] p-1">
+    <div className={`flex max-w-full flex-wrap items-center gap-2 ${pending ? 'opacity-70' : ''}`}>
+      <div
+        className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-xl bg-[var(--accent)] p-1"
+        data-builder-chrome
+      >
         {TABS.map((tab) => {
           const active = tab.match(pathname)
           return (
             <Link
               key={tab.href}
               href={tab.href}
-              className={
-                active
-                  ? 'rounded-[var(--radius-sm)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold text-[var(--brand)] shadow-da-sm'
-                  : 'rounded-[var(--radius-sm)] px-3 py-1.5 text-sm font-semibold text-[color:var(--muted)] hover:text-[var(--brand)]'
-              }
+              prefetch
+              className={tabClass(active)}
+              aria-current={active ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault()
+                if (active) return
+                go(tab.href)
+              }}
             >
               {tab.label}
               {tab.href === '/settings/support' && savUnread > 0 ? (
@@ -64,7 +79,7 @@ export function SettingsSubnav({
       {showAdminGateway ? (
         <Link
           href="/admin"
-          className="rounded-[var(--radius-sm)] bg-[var(--brand)] px-3 py-1.5 text-sm font-bold text-[var(--brand-fg)] shadow-da-sm transition hover:opacity-90"
+          className="shrink-0 rounded-[var(--radius-sm)] bg-[var(--brand)] px-3 py-1.5 text-sm font-bold text-[var(--brand-fg)] shadow-da-sm transition hover:opacity-90"
         >
           ← Admin
         </Link>

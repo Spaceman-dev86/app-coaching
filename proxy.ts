@@ -2,6 +2,12 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 
 import { canAccessCoachApp, isPlatformAdmin } from './src/lib/auth/roles'
+import {
+  hasCoachFullAccess,
+  isCoachPaywallExemptPath,
+  loadCoachSubscription,
+  shouldBypassCoachPaywall,
+} from './src/lib/tenancy/coachEntitlement'
 
 /**
  * Gate auth stable :
@@ -146,6 +152,28 @@ export async function proxy(request: NextRequest) {
     redirectUrl.pathname = '/login'
     redirectUrl.search = ''
     return NextResponse.redirect(redirectUrl)
+  }
+
+  // Paywall SaaS : essai expiré / canceled → billing (admin bypass)
+  if (
+    isCoachArea &&
+    profileOk &&
+    role != null &&
+    canAccessCoachApp(role) &&
+    !shouldBypassCoachPaywall(role) &&
+    !isCoachPaywallExemptPath(pathname)
+  ) {
+    try {
+      const sub = await loadCoachSubscription(supabase as never, user.id)
+      if (!hasCoachFullAccess(sub)) {
+        const redirectUrl = request.nextUrl.clone()
+        redirectUrl.pathname = '/settings/billing'
+        redirectUrl.search = 'reason=trial_expired'
+        return NextResponse.redirect(redirectUrl)
+      }
+    } catch {
+      // Timeout sub ≠ kick
+    }
   }
 
   if (pathname.startsWith('/dashboard') && !pathname.startsWith('/dashboard/programs/')) {

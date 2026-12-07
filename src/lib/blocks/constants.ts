@@ -63,7 +63,8 @@ export function unitValueMode(u: UnitRow | null | undefined): UnitValueMode {
   if (u?.key === 'variable' || u?.key === 'completed' || u?.key === 'note' || u?.key === 'tempo') {
     return 'text'
   }
-  if (u?.key === 'rpe') return 'list'
+  // RPE : saisie libre (8-10, 7,5) — pas de liste fermée
+  if (u?.key === 'rpe') return 'number'
   if (u?.key === 'time_s' || u?.key === 'time_min' || u?.key === 'rest_s') return 'time'
   return 'number'
 }

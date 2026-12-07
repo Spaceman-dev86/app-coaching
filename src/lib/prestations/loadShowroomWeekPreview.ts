@@ -4,10 +4,23 @@ import { decodeDaySessionOrder } from '../programs/builderDayOrder'
 
 export const SHOWROOM_DAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const
 
+/** Entrée d’aperçu : bloc (titre seul) ou exo hors bloc. */
+export type ShowroomWeekSessionItemPreview = {
+  id: string
+  kind: 'block' | 'exercise'
+  title: string
+}
+
+export type ShowroomWeekSessionPreview = {
+  id: string
+  title: string
+  items: ShowroomWeekSessionItemPreview[]
+}
+
 export type ShowroomWeekDayPreview = {
   dayIndex: number
   label: string
-  sessions: { id: string; title: string }[]
+  sessions: ShowroomWeekSessionPreview[]
 }
 
 export type ShowroomWeekPreview = {
@@ -53,18 +66,22 @@ export async function loadShowroomWeekOptions(
 
 function buildWeekPreview(
   week: { id: string; title: string | null; week_order: number | null },
-  sessions: Array<{ id: string; title: string | null; session_order: number }>,
+  sessions: ShowroomWeekSessionPreview[],
+  sessionOrders: Map<string, number>,
 ): ShowroomWeekPreview {
-  const byDay = new Map<number, { id: string; title: string }[]>()
+  const byDay = new Map<number, ShowroomWeekSessionPreview[]>()
   for (let d = 0; d < 7; d++) byDay.set(d, [])
 
-  for (const s of sessions) {
-    const { day } = decodeDaySessionOrder(s.session_order)
+  const ordered = sessions.slice().sort((a, b) => {
+    const ao = sessionOrders.get(a.id) ?? 0
+    const bo = sessionOrders.get(b.id) ?? 0
+    return ao - bo
+  })
+
+  for (const s of ordered) {
+    const { day } = decodeDaySessionOrder(sessionOrders.get(s.id) ?? 0)
     const list = byDay.get(day) ?? []
-    list.push({
-      id: s.id,
-      title: String(s.title ?? '').trim() || 'Séance',
-    })
+    list.push(s)
     byDay.set(day, list)
   }
 
@@ -93,7 +110,10 @@ export async function loadShowroomWeekPreview(
   return map[id] ?? null
 }
 
-/** Charge plusieurs aperçus semaine (1 round-trip sessions). */
+/**
+ * Charge plusieurs aperçus semaine.
+ * Composition = `session_items` : blocs (titre) + exos hors bloc (titre) — pas les exos dans un bloc.
+ */
 export async function loadShowroomWeekPreviews(
   supabase: SupabaseClient,
   weekIds: string[],
@@ -126,16 +146,106 @@ export async function loadShowroomWeekPreviews(
     week_id: string
   }>
 
-  const byWeek = new Map<string, typeof sessions>()
+  const sessionIds = sessions.map((s) => s.id)
+  const sessionOrders = new Map(sessions.map((s) => [s.id, s.session_order]))
+  const itemsBySession = new Map<string, ShowroomWeekSessionItemPreview[]>()
+
+  if (sessionIds.length) {
+    const { data: itemsRaw } = await supabase
+      .from('session_items')
+      .select('id, session_id, position, kind, program_exercise_id, session_block_id')
+      .in('session_id', sessionIds)
+      .order('position', { ascending: true })
+
+    const items = (itemsRaw ?? []) as Array<{
+      id: string
+      session_id: string
+      position: number
+      kind: string
+      program_exercise_id: string | null
+      session_block_id: string | null
+    }>
+
+    const peIds = [
+      ...new Set(
+        items
+          .filter((i) => i.kind === 'exercise' && i.program_exercise_id)
+          .map((i) => i.program_exercise_id!),
+      ),
+    ]
+    const sbIds = [
+      ...new Set(
+        items
+          .filter((i) => i.kind === 'block' && i.session_block_id)
+          .map((i) => i.session_block_id!),
+      ),
+    ]
+
+    const peNameById = new Map<string, string>()
+    if (peIds.length) {
+      const { data: peRaw } = await supabase
+        .from('program_exercises')
+        .select('id, name')
+        .in('id', peIds)
+      for (const row of (peRaw ?? []) as Array<{ id: string; name: string | null }>) {
+        const title = String(row.name ?? '').trim()
+        if (title) peNameById.set(row.id, title)
+      }
+    }
+
+    const sbTitleById = new Map<string, string>()
+    if (sbIds.length) {
+      const { data: sbRaw } = await supabase
+        .from('session_blocks')
+        .select('id, title')
+        .in('id', sbIds)
+      for (const row of (sbRaw ?? []) as Array<{ id: string; title: string | null }>) {
+        sbTitleById.set(row.id, String(row.title ?? '').trim() || 'Bloc')
+      }
+    }
+
+    for (const it of items.slice().sort((a, b) => a.position - b.position)) {
+      if (it.kind === 'rest') continue
+
+      if (it.kind === 'block' && it.session_block_id) {
+        const list = itemsBySession.get(it.session_id) ?? []
+        list.push({
+          id: it.id,
+          kind: 'block',
+          title: sbTitleById.get(it.session_block_id) ?? 'Bloc',
+        })
+        itemsBySession.set(it.session_id, list)
+        continue
+      }
+
+      if (it.kind === 'exercise' && it.program_exercise_id) {
+        const title = peNameById.get(it.program_exercise_id)
+        if (!title) continue
+        const list = itemsBySession.get(it.session_id) ?? []
+        list.push({
+          id: it.id,
+          kind: 'exercise',
+          title,
+        })
+        itemsBySession.set(it.session_id, list)
+      }
+    }
+  }
+
+  const byWeek = new Map<string, ShowroomWeekSessionPreview[]>()
   for (const s of sessions) {
     const list = byWeek.get(s.week_id) ?? []
-    list.push(s)
+    list.push({
+      id: s.id,
+      title: String(s.title ?? '').trim() || 'Séance',
+      items: itemsBySession.get(s.id) ?? [],
+    })
     byWeek.set(s.week_id, list)
   }
 
   const out: Record<string, ShowroomWeekPreview> = {}
   for (const w of weeks) {
-    out[w.id] = buildWeekPreview(w, byWeek.get(w.id) ?? [])
+    out[w.id] = buildWeekPreview(w, byWeek.get(w.id) ?? [], sessionOrders)
   }
   return out
 }

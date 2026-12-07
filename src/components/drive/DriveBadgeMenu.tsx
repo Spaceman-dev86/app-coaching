@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { unshareAction } from '@/src/app/drive/actions'
 import { DrivePendingSubmit } from '@/src/components/drive/DrivePendingSubmit'
 import { DriveQuietForm } from '@/src/components/drive/DriveQuietForm'
+import { EmptyState } from '@/src/components/ui'
 import type { DriveShareInfo } from '@/src/lib/drive/drive'
 
 export function DriveBadgeMenu({
@@ -73,7 +74,7 @@ export function DriveShareListMenu({
   return (
     <DriveBadgeMenu label={count} title={`${count} partage${count > 1 ? 's' : ''} — cliquer pour la liste`}>
       {!shares.length ? (
-        <p className="px-1 py-1 text-[11px] font-semibold text-[color:var(--muted)]">Aucun partage</p>
+        <EmptyState bordered={false} className="!px-1 !py-1" title="Aucun partage" />
       ) : (
         <ul className="grid gap-1.5">
           {shares.map((s) => (
@@ -111,7 +112,7 @@ export function DriveFileListMenu({
       title={`${count} fichier${count > 1 ? 's' : ''} — cliquer pour la liste`}
     >
       {!files.length ? (
-        <p className="px-1 py-1 text-[11px] font-semibold text-[color:var(--muted)]">Aucun fichier</p>
+        <EmptyState bordered={false} className="!px-1 !py-1" title="Aucun fichier" />
       ) : (
         <ul className="grid gap-1">
           {files.map((f) => (
@@ -138,7 +139,9 @@ export function DriveFolderFilesPopup({
   return (
     <ul className="grid gap-1">
       {!files.length ? (
-        <li className="text-[11px] font-semibold text-[color:var(--muted)]">Aucun fichier</li>
+        <li>
+          <EmptyState bordered={false} className="!px-0 !py-1" title="Aucun fichier" />
+        </li>
       ) : (
         files.map((f) => (
           <li key={f.id}>

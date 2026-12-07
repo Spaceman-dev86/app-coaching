@@ -70,8 +70,13 @@ export function mapFlatRx(
     byKey[key] = val
   }
   const setsN = byKey.sets != null ? Number.parseInt(byKey.sets, 10) : NaN
-  const rpeN = byKey.rpe != null ? Number.parseFloat(byKey.rpe) : NaN
-  const restN = byKey.rest_s != null ? Number.parseInt(byKey.rest_s, 10) : NaN
+  // RPE libre : "7,5" / "8-10" → flat numeric = 1er nombre (source de vérité = jsonb)
+  const rpeRaw = byKey.rpe != null ? String(byKey.rpe).trim().replace(',', '.') : ''
+  const rpeMatch = rpeRaw.match(/-?\d+(?:\.\d+)?/)
+  const rpeN = rpeMatch ? Number.parseFloat(rpeMatch[0]!) : NaN
+  const restRaw = byKey.rest_s ?? ''
+  const restN =
+    restRaw.includes(':') ? NaN : byKey.rest_s != null ? Number.parseInt(byKey.rest_s, 10) : NaN
   return {
     sets: Number.isFinite(setsN) ? setsN : null,
     reps: byKey.reps ?? null,

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { EmptyState } from '@/src/components/ui'
 import type { DashboardRdvItem } from '@/src/lib/coach/loadCoachHomeStats'
 
 export function TodayPanel({
@@ -34,7 +35,7 @@ export function TodayPanel({
 
       <div className="flex flex-1 flex-col gap-1 px-3 py-3">
         {rdvs.length === 0 ? (
-          <p className="px-2 py-3 text-sm text-[color:var(--muted)]">Aucun RDV aujourd’hui</p>
+          <EmptyState bordered={false} className="!px-2 !py-3" title="Aucun RDV aujourd’hui" />
         ) : (
           <ul className="grid gap-1">
             {rdvs.map((r) => (
@@ -44,7 +45,7 @@ export function TodayPanel({
                   className="flex items-baseline gap-3 rounded-xl px-2 py-2 transition hover:bg-[color-mix(in_srgb,var(--brand)_10%,var(--accent))]"
                 >
                   <span className="relative w-12 shrink-0 pl-2 text-xs font-bold tabular-nums text-[color:var(--brand)]">
-                    <span className="absolute left-0 top-1.5 h-1.5 w-1.5 rounded-full bg-[var(--brand)] shadow-[0_0_8px_var(--brand)]" />
+                    <span className="absolute left-0 top-1.5 h-1.5 w-1.5 rounded-full bg-[var(--brand)] shadow-da-brand" />
                     {r.timeLabel}
                   </span>
                   <span className="min-w-0 flex-1">

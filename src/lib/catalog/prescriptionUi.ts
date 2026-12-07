@@ -4,7 +4,7 @@
  * - hybrid : texte OU chiffre libre + steppers +/- (ancien program builder)
  * - time   : mm:ss, steppers ±15s
  * - text   : texte forcé (tempo, note…)
- * - list   : select (options unit.list_options, ou 1–10 pour rpe legacy)
+ * - list   : select (options unit.list_options) — pas pour RPE (saisie libre 8-10 / 7,5)
  */
 export type PrescriptionUiKind = 'hybrid' | 'time' | 'text' | 'list'
 
@@ -12,7 +12,9 @@ export function prescriptionUiKind(
   unitKey: string | undefined | null,
   valueMode?: string | null,
 ): PrescriptionUiKind {
-  if (valueMode === 'list' || unitKey === 'rpe') return 'list'
+  // RPE : toujours saisie libre (plages 8-10, décimales 7,5) — jamais le select 1–10.
+  if (unitKey === 'rpe') return 'hybrid'
+  if (valueMode === 'list') return 'list'
   if (valueMode === 'time') return 'time'
   if (valueMode === 'text') return 'text'
   if (valueMode === 'number') return 'hybrid'
@@ -27,8 +29,6 @@ export function prescriptionUiKind(
     case 'time_s':
     case 'time_min':
       return 'time'
-    case 'rpe':
-      return 'list'
     case 'sets':
     case 'reps':
     case 'load_kg':
@@ -63,8 +63,5 @@ export function listOptionsForUnit(unit: {
   list_options?: string[] | null
 } | null | undefined): string[] {
   if (unit?.list_options?.length) return unit.list_options
-  if (unit?.key === 'rpe') {
-    return ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
-  }
   return []
 }

@@ -1,7 +1,15 @@
-import Link from 'next/link'
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 
-import { Button, PageTitle, Muted } from '@/src/components/ui'
+import { CoachQueryFlash } from '@/src/components/coach/CoachQueryFlash'
+import { SoftNavLink } from '@/src/components/shell/SoftNavLink'
+import {
+  ConfirmSubmitButton,
+  PageTitle,
+  Muted,
+  EmptyState,
+  PendingFormButton,
+} from '@/src/components/ui'
 import { CoachAppShell } from '../../components/coach/CoachAppShell'
 import { canAccessCoachApp } from '../../lib/auth/roles'
 import { clientDisplayName } from '../../lib/chat/chat'
@@ -74,26 +82,30 @@ export default async function NutritionLandPage({ searchParams }: Props) {
             <Muted className="mt-1">Plans · recettes · envoi client</Muted>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link
+            <SoftNavLink
               href="/nutrition/recipes"
               className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-bold text-[color:var(--brand)]"
             >
               Recettes
-            </Link>
+            </SoftNavLink>
             <form action={createNutritionPlanAction}>
-              <Button type="submit" className="!rounded-lg !px-4 !py-2 text-sm font-bold">+ Créer un plan</Button>
+              <PendingFormButton className="!rounded-lg !px-4 !py-2 text-sm font-bold" pendingLabel="Création…">
+                + Créer un plan
+              </PendingFormButton>
             </form>
           </div>
         </div>
 
+        <Suspense fallback={null}>
+          <CoachQueryFlash
+            overrides={{
+              deleted: { tone: 'success', message: 'Plan archivé.' },
+            }}
+          />
+        </Suspense>
         {q.error || loadError ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+          <div className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger)]">
             {q.error || loadError}
-          </div>
-        ) : null}
-        {q.deleted ? (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            Plan archivé.
           </div>
         ) : null}
 
@@ -102,7 +114,7 @@ export default async function NutritionLandPage({ searchParams }: Props) {
             Mes plans ({plans.length})
           </h2>
           {!plans.length ? (
-            <p className="text-sm text-[color:var(--muted)]">Aucun plan — crée-en un pour commencer.</p>
+            <EmptyState title="Aucun plan" description="Crée-en un pour commencer." />
           ) : (
             <ul className="grid gap-2">
               {plans.map((p) => (
@@ -111,29 +123,35 @@ export default async function NutritionLandPage({ searchParams }: Props) {
                   className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-da-sm"
                 >
                   <div>
-                    <Link
+                    <SoftNavLink
                       href={`/nutrition/${p.id}`}
                       className="font-extrabold text-[color:var(--brand)] hover:underline"
                     >
                       {p.title}
-                    </Link>
+                    </SoftNavLink>
                     <p className="text-xs text-[color:var(--muted)]">
                       {p.status === 'template' ? 'Template' : 'Brouillon'} ·{' '}
                       {new Date(p.updated_at).toLocaleDateString('fr-FR')}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Button
+                    <SoftNavLink
                       href={`/nutrition/${p.id}`}
-                      className="!rounded-lg !px-3 !py-1.5 text-xs font-bold"
+                      className="rounded-lg bg-[var(--brand)] px-3 py-1.5 text-xs font-bold text-[var(--brand-fg)]"
                     >
                       Éditer
-                    </Button>
+                    </SoftNavLink>
                     <form action={softDeleteNutritionPlanAction}>
                       <input type="hidden" name="plan_id" value={p.id} />
-                      <button type="submit" className="text-xs font-semibold text-red-700 hover:underline">
+                      <ConfirmSubmitButton
+                        confirmMessage={`Archiver « ${p.title} » ?`}
+                        variant="link"
+                        size="sm"
+                        className="!text-xs !font-semibold text-[var(--danger)]"
+                        pendingLabel="…"
+                      >
                         Archiver
-                      </button>
+                      </ConfirmSubmitButton>
                     </form>
                   </div>
                 </li>
@@ -147,7 +165,7 @@ export default async function NutritionLandPage({ searchParams }: Props) {
             Plans clients ({clientPlans.length})
           </h2>
           {!clientPlans.length ? (
-            <p className="text-sm text-[color:var(--muted)]">Aucun envoi pour l’instant.</p>
+            <EmptyState title="Aucun envoi pour l’instant." />
           ) : (
             <ul className="grid gap-2">
               {clientPlans.map((cp) => (
@@ -165,12 +183,12 @@ export default async function NutritionLandPage({ searchParams }: Props) {
                     </p>
                   </div>
                   {cp.source_plan_id ? (
-                    <Link
+                    <SoftNavLink
                       href={`/nutrition/${cp.source_plan_id}`}
                       className="text-xs font-bold text-[color:var(--brand)] underline"
                     >
                       Voir template
-                    </Link>
+                    </SoftNavLink>
                   ) : null}
                 </li>
               ))}

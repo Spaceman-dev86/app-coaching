@@ -9,8 +9,8 @@ import {
   autosaveCoachPublicProfileAction,
   clearCoachPublicMediaAction,
   saveCoachPublicMediaAction,
-  setCoachShowroomCoverFromLibraryAction,
 } from '@/src/app/profile/actions'
+import { toEditableObjectUrl } from '@/src/lib/client/cropImage'
 import type { ShowroomTestimonial } from '@/src/lib/coach/showroomTestimonials'
 import type { MediaLibraryCover } from '@/src/lib/mediaLibrary'
 import { CoachCustomRequestBanner } from './CoachCustomRequestBanner'
@@ -111,6 +111,38 @@ export function CoachShowroomPresentationEditor({
     return url
   }
 
+  async function openCropSource(kind: 'photo' | 'cover', rawUrl: string) {
+    setError(null)
+    setStatus('Préparation du cadrage…')
+    try {
+      const local = await toEditableObjectUrl(rawUrl)
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
+      if (local.startsWith('blob:')) objectUrlRef.current = local
+      if (kind === 'photo') setEditPhotoSource(local)
+      else setEditCoverSource(local)
+      setStatus(null)
+    } catch (err) {
+      if (kind === 'photo') setEditPhotoSource(rawUrl)
+      else setEditCoverSource(rawUrl)
+      setStatus(null)
+      setError(
+        err instanceof Error
+          ? `${err.message} — cadrage ouvert en mode limité.`
+          : 'Cadrage ouvert en mode limité.',
+      )
+    }
+  }
+
+  function startMedia(kind: 'photo' | 'cover') {
+    const current = kind === 'photo' ? photo : cover
+    if (current) {
+      void openCropSource(kind, current)
+      return
+    }
+    if (kind === 'photo') photoInputRef.current?.click()
+    else setCoverPickerOpen(true)
+  }
+
   function uploadCropped(kind: 'photo' | 'cover', file: File) {
     const preview = URL.createObjectURL(file)
     if (kind === 'photo') {
@@ -162,23 +194,7 @@ export function CoachShowroomPresentationEditor({
 
   function pickLibraryCover(item: MediaLibraryCover) {
     setCoverPickerOpen(false)
-    setCover(item.publicUrl)
-    setStatus('Enregistrement…')
-    setError(null)
-    const fd = new FormData()
-    fd.set('library_id', item.id)
-    startTransition(async () => {
-      const res = await setCoachShowroomCoverFromLibraryAction(fd)
-      if (!res.ok) {
-        setCover(initial.cover_url)
-        setError(res.error)
-        setStatus(null)
-        return
-      }
-      setCover(res.imageUrl)
-      setStatus('Cover enregistrée')
-      router.refresh()
-    })
+    void openCropSource('cover', item.publicUrl)
   }
 
   return (
@@ -233,7 +249,7 @@ export function CoachShowroomPresentationEditor({
                 <img
                   src={cover}
                   alt=""
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_12%]"
                 />
               ) : (
                 <div
@@ -250,7 +266,7 @@ export function CoachShowroomPresentationEditor({
                     <img
                       src={photo}
                       alt=""
-                      className="h-16 w-16 rounded-full border-[3px] border-white object-cover shadow-md"
+                      className="h-16 w-16 rounded-full border-[3px] border-white object-cover object-[center_8%] shadow-md"
                     />
                   ) : (
                     <div
@@ -263,7 +279,7 @@ export function CoachShowroomPresentationEditor({
                   <button
                     type="button"
                     disabled={pending}
-                    onClick={() => photoInputRef.current?.click()}
+                    onClick={() => startMedia('photo')}
                     className="absolute -bottom-1 -right-1 z-20 rounded-full bg-[var(--surface)] px-1.5 py-0.5 text-[9px] font-bold text-[color:var(--brand)] shadow disabled:opacity-50"
                   >
                     Photo
@@ -304,10 +320,10 @@ export function CoachShowroomPresentationEditor({
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() => setCoverPickerOpen(true)}
+                  onClick={() => startMedia('cover')}
                   className="absolute bottom-3 right-3 z-20 rounded-full bg-[var(--surface)] px-2 py-0.5 text-[9px] font-bold text-[color:var(--brand)] shadow disabled:opacity-50"
                 >
-                  changer cover
+                  Cover
                 </button>
               </div>
             </div>
@@ -505,8 +521,8 @@ export function CoachShowroomPresentationEditor({
       ) : null}
 
       {editCoverSource ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="relative h-[min(70vh,420px)] w-full max-w-3xl overflow-hidden rounded-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="relative h-[min(70vh,420px)] w-full max-w-3xl overflow-hidden rounded-2xl bg-[#1a1220] shadow-da-md ring-1 ring-white/10">
             <CoverPanEditor
               source={editCoverSource}
               onCancel={() => {
@@ -523,6 +539,7 @@ export function CoachShowroomPresentationEditor({
         open={coverPickerOpen}
         covers={libraryCovers}
         pending={pending}
+        title="Cover"
         onClose={() => setCoverPickerOpen(false)}
         onPickLibrary={pickLibraryCover}
         onPickUpload={() => {

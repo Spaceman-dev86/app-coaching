@@ -17,7 +17,15 @@ import { saveProgramSessionCompositionQuietAction } from '@/src/app/admin/progra
 import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
 import { ProgramSessionMetaPopup } from '@/src/components/admin/ProgramSessionMetaPopup'
 import { SessionFicheEditor } from '@/src/components/admin/SessionFicheEditor'
-import { Button, IconCaret, IconClose, IconEdit, IconPlus, IconTrash } from '@/src/components/ui'
+import {
+  Button,
+  ConfirmDialog,
+  IconCaret,
+  IconClose,
+  IconEdit,
+  IconPlus,
+  IconTrash,
+} from '@/src/components/ui'
 import type { SessionSlot } from '@/src/lib/sessions/constants'
 import { groupSessionsByDay } from '@/src/lib/programs/builderDayOrder'
 import {
@@ -41,7 +49,7 @@ type CompositionFormEntry = {
 }
 type FlushResult =
   | { ok: true; saved: boolean; versions?: Record<string, number> }
-  | { ok: false }
+  | { ok: false; error?: string }
 
 export type BuilderCompositionApi = {
   flush: () => Promise<FlushResult>
@@ -363,6 +371,7 @@ function ClassicSessionCard({
 }) {
   const [over, setOver] = useState(false)
   const [metaOpen, setMetaOpen] = useState(false)
+  const [confirmRemove, setConfirmRemove] = useState(false)
   const [compositionDirty, setCompositionDirty] = useState(false)
   const compositionDirtyRef = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
@@ -736,12 +745,22 @@ function ClassicSessionCard({
             aria-label="Retirer la séance"
             onClick={(e) => {
               e.stopPropagation()
-              if (!window.confirm('Retirer cette séance ?')) return
-              onDeleteSession?.(session.id, day)
+              setConfirmRemove(true)
             }}
           >
             <IconTrash size={14} />
           </button>
+          <ConfirmDialog
+            open={confirmRemove}
+            title="Retirer la séance"
+            message="Retirer cette séance du programme ?"
+            confirmLabel="Retirer"
+            onCancel={() => setConfirmRemove(false)}
+            onConfirm={() => {
+              setConfirmRemove(false)
+              onDeleteSession?.(session.id, day)
+            }}
+          />
         </div>
         ) : null}
       </div>
@@ -1820,8 +1839,10 @@ export function ProgramBuilderDayBoard({
         if (!dirty.length) break
         for (const [sessionId, { form, dirtyRef, markClean, getSlots, applyServerSlots }] of dirty) {
           if (!form.isConnected) {
-            window.alert('Enregistrement interrompu — rouvre le jour et réessaie.')
-            return { ok: false }
+            return {
+              ok: false,
+              error: 'Enregistrement interrompu — rouvre le jour et réessaie.',
+            }
           }
           const fd = new FormData(form)
           // Source de vérité = slots React (DOM hidden fields peuvent être en retard).
@@ -1839,21 +1860,15 @@ export function ProgramBuilderDayBoard({
             res = await saveProgramSessionCompositionQuietAction(fd)
           }
           if (!res.ok) {
-            window.alert(
-              (() => {
-                const t = String(res.error || '').trim()
-                if (
-                  !t ||
-                  t.toLowerCase().includes('<html') ||
-                  t.toLowerCase().includes('bad gateway') ||
-                  t.toLowerCase().includes('502')
-                ) {
-                  return 'Enregistrement impossible — réessaie dans un instant.'
-                }
-                return t
-              })(),
-            )
-            return { ok: false }
+            const t = String(res.error || '').trim()
+            const error =
+              !t ||
+              t.toLowerCase().includes('<html') ||
+              t.toLowerCase().includes('bad gateway') ||
+              t.toLowerCase().includes('502')
+                ? 'Enregistrement impossible — réessaie dans un instant.'
+                : t
+            return { ok: false, error }
           }
           dirtyRef.current = false
           if (res.version != null) {

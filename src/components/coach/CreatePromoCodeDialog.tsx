@@ -1,11 +1,9 @@
 'use client'
 
-import { useEffect, useId, useState, type ReactNode } from 'react'
-import { useFormStatus } from 'react-dom'
+import { useEffect, useId, useState } from 'react'
 
 import { createPromoCodeAction } from '@/src/app/profile/codes/actions'
-import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
-import { Button, IconButton, IconClose, daFieldClass, daSelectClass } from '@/src/components/ui'
+import { Button, Dialog, PendingFormButton, daFieldClass, daSelectClass } from '@/src/components/ui'
 import { formatPriceCents } from '@/src/lib/prestations/modules'
 
 type Presta = { id: string; name: string; price_cents: number }
@@ -14,60 +12,6 @@ type GroupOpt = { id: string; name: string }
 
 const PERCENTS = [5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100]
 
-function SubmitBtn() {
-  const { pending } = useFormStatus()
-  return (
-    <Button type="submit" disabled={pending} className="!rounded-lg !px-4 !py-2 text-sm font-bold">
-      {pending ? (
-        <span className="inline-flex items-center gap-2">
-          <FluidSpinner size={12} className="text-[var(--brand-fg)]" />
-          …
-        </span>
-      ) : (
-        'Créer'
-      )}
-    </Button>
-  )
-}
-
-function ModalShell({
-  title,
-  titleId,
-  onClose,
-  children,
-}: {
-  title: string
-  titleId: string
-  onClose: () => void
-  children: ReactNode
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/50"
-        aria-label="Fermer"
-        onClick={onClose}
-      />
-      <div className="relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-da-md sm:max-w-md sm:rounded-2xl">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-base font-extrabold text-[color:var(--fg)]">
-            {title}
-          </h2>
-          <IconButton type="button" label="Fermer" tone="soft" size="sm" onClick={onClose}>
-            <IconClose size={16} />
-          </IconButton>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
-}
 
 export function CreatePromoCodeDialog({
   prestations,
@@ -124,7 +68,7 @@ export function CreatePromoCodeDialog({
       </Button>
 
       {open ? (
-        <ModalShell title="Code promo" titleId={titleId} onClose={() => setOpen(false)}>
+        <Dialog open title="Code promo" titleId={titleId} onClose={() => setOpen(false)}>
           <form action={createPromoCodeAction} className="grid gap-3">
             <label className="grid gap-1 text-sm">
               <span className="font-semibold text-[color:var(--fg)]">Code</span>
@@ -274,10 +218,12 @@ export function CreatePromoCodeDialog({
               >
                 Annuler
               </Button>
-              <SubmitBtn />
+              <PendingFormButton pendingLabel="Création…" className="!rounded-lg !px-4 !py-2 text-sm font-bold">
+                Créer
+              </PendingFormButton>
             </div>
           </form>
-        </ModalShell>
+        </Dialog>
       ) : null}
     </>
   )

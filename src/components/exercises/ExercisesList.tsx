@@ -1,10 +1,16 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useState, useTransition, type MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 
-import { Button, ConfirmSubmitButton, IconClose } from '@/src/components/ui'
-import { isPngOrGifMedia, isVideoMedia } from '@/src/lib/exerciseMedia'
+import { useSoftHubNav } from '@/src/components/shell/useSoftHubNav'
+import {
+  Button,
+  ConfirmSubmitButton,
+  EmptyState,
+  IconClose,
+  PendingFormButton,
+} from '@/src/components/ui'
+import { ExerciseDemoThumb } from '@/src/components/exercises/ExerciseDemoThumb'
 import type { CoachExerciseRow } from '../../lib/exercises/library'
 import { originLabel } from '../../lib/exercises/library'
 import type { ExerciseUsageBundle } from '../../lib/exercises/templateUsage'
@@ -38,42 +44,7 @@ function stopRowClick(e: MouseEvent) {
 }
 
 function ExerciseThumb({ ex }: { ex: CoachExerciseRow }) {
-  const url = ex.demo_media_url
-  if (!url) {
-    return (
-      <span
-        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[10px] font-bold text-[color:var(--muted)]"
-        aria-hidden
-      >
-        —
-      </span>
-    )
-  }
-  if (isVideoMedia(ex.demo_media_path ?? url)) {
-    return (
-      <video
-        src={url}
-        className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-[var(--border)]"
-        muted
-        playsInline
-        preload="metadata"
-        aria-hidden
-      />
-    )
-  }
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={url}
-      alt=""
-      className={
-        isPngOrGifMedia(ex.demo_media_path ?? url)
-          ? 'h-10 w-10 shrink-0 rounded-lg object-contain bg-[var(--page-bg)] ring-1 ring-[var(--border)]'
-          : 'h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-[var(--border)]'
-      }
-      loading="lazy"
-    />
-  )
+  return <ExerciseDemoThumb path={ex.demo_media_path} url={ex.demo_media_url} />
 }
 
 function emptyUsage(): ExerciseUsageBundle {
@@ -87,8 +58,7 @@ export function ExercisesList({
   forkedSourceIds = [],
   returnTo,
 }: Props) {
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
+  const { pending, go } = useSoftHubNav()
   const forked = new Set(forkedSourceIds)
   const [usageOpen, setUsageOpen] = useState<{ name: string; usage: ExerciseUsageBundle } | null>(
     null,
@@ -96,7 +66,7 @@ export function ExercisesList({
   const showUsage = mode === 'mine' || mode === 'brouillon'
 
   if (!items.length) {
-    return <p className="px-1 py-6 text-sm text-[color:var(--muted)]">{emptyHint}</p>
+    return <EmptyState title="Aucun exercice" description={emptyHint} />
   }
 
   return (
@@ -131,7 +101,7 @@ export function ExercisesList({
                     <tr
                       key={ex.id}
                       className="cursor-pointer hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
-                      onClick={() => router.push(detailHref)}
+                      onClick={() => go(detailHref)}
                     >
                       <td className="px-4 py-3 sm:px-5">
                         <div className="flex min-w-0 items-center gap-3">
@@ -157,16 +127,15 @@ export function ExercisesList({
                       <td className="px-4 py-3 text-right sm:px-5" onClick={stopRowClick}>
                         <form action={forkKridExerciseToDraftAction} className="inline">
                           <input type="hidden" name="id" value={ex.id} />
-                          <Button
-                            type="submit"
+                          <PendingFormButton
                             size="sm"
                             title="Ajouter à mes brouillons"
                             className="!rounded-lg !px-2.5 !py-1 text-xs"
+                            pendingLabel="Ajout…"
                             disabled={pending}
-                            onClick={() => startTransition(() => {})}
                           >
                             Ajouter
-                          </Button>
+                          </PendingFormButton>
                         </form>
                       </td>
                     </tr>
@@ -183,7 +152,7 @@ export function ExercisesList({
                   <tr
                     key={ex.id}
                     className="cursor-pointer hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
-                    onClick={() => router.push(editHref)}
+                    onClick={() => go(editHref)}
                   >
                     <td className="px-4 py-3 sm:px-5">
                       <div className="flex min-w-0 items-center gap-3">
@@ -226,14 +195,14 @@ export function ExercisesList({
                           <>
                             <form action={moveCoachExerciseToDraftAction}>
                               <input type="hidden" name="id" value={ex.id} />
-                              <Button
-                                type="submit"
+                              <PendingFormButton
                                 variant="secondary"
                                 size="sm"
                                 className="!rounded-lg !px-2.5 !py-1 text-xs"
+                                pendingLabel="…"
                               >
                                 → Brouillon
-                              </Button>
+                              </PendingFormButton>
                             </form>
                             {canDelete ? (
                               <form action={softDeleteCoachExerciseAction}>
@@ -267,13 +236,13 @@ export function ExercisesList({
                           <>
                             <form action={publishCoachExerciseAction}>
                               <input type="hidden" name="id" value={ex.id} />
-                              <Button
-                                type="submit"
+                              <PendingFormButton
                                 size="sm"
                                 className="!rounded-lg !px-2.5 !py-1 text-xs"
+                                pendingLabel="…"
                               >
                                 Publier
-                              </Button>
+                              </PendingFormButton>
                             </form>
                             {canDelete ? (
                               <form action={softDeleteCoachExerciseAction}>

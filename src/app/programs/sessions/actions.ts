@@ -127,9 +127,11 @@ function parseSlots(formData: FormData): SessionSlotInput[] {
 }
 
 function readSessionFields(formData: FormData) {
+  const sportRaw = String(formData.get('sport_id') ?? '').trim()
   return {
     name: String(formData.get('name') ?? '').trim(),
     notes: String(formData.get('notes') ?? '').trim(),
+    sportId: sportRaw || null,
     allowDuplicate: formData.get('allow_duplicate') === 'on',
     objectiveRessenti: formData.get('objective_ressenti') === 'on',
     objectiveNote: formData.get('objective_note') === 'on',
@@ -388,6 +390,7 @@ async function createCoachSessionCore(intent: SaveIntent, formData: FormData) {
       coach_id: userId,
       name: f.name,
       notes: f.notes || null,
+      sport_id: f.sportId,
       objective_ressenti: f.objectiveRessenti,
       objective_note: f.objectiveNote,
       objective_difficulty: f.objectiveDifficulty,
@@ -471,6 +474,7 @@ async function saveCoachSession(intent: SaveIntent, formData: FormData) {
     .update({
       name: f.name,
       notes: f.notes || null,
+      sport_id: f.sportId,
       objective_ressenti: f.objectiveRessenti,
       objective_note: f.objectiveNote,
       objective_difficulty: f.objectiveDifficulty,
@@ -595,7 +599,7 @@ export async function forkKridSessionToDraftAction(formData: FormData) {
   const { data: src, error: srcErr } = await supabase
     .from('session_library' as never)
     .select(
-      'id, name, notes, objective_ressenti, objective_note, objective_difficulty, allow_duplicate, status',
+      'id, name, notes, sport_id, objective_ressenti, objective_note, objective_difficulty, allow_duplicate, status',
     )
     .eq('id' as never, id as never)
     .is('coach_id' as never, null)
@@ -614,6 +618,7 @@ export async function forkKridSessionToDraftAction(formData: FormData) {
     id: string
     name: string
     notes: string | null
+    sport_id: string | null
     objective_ressenti: boolean
     objective_note: boolean
     objective_difficulty: boolean
@@ -642,6 +647,7 @@ export async function forkKridSessionToDraftAction(formData: FormData) {
       coach_id: userId,
       name: s.name,
       notes: s.notes,
+      sport_id: s.sport_id,
       objective_ressenti: s.objective_ressenti,
       objective_note: s.objective_note,
       objective_difficulty: s.objective_difficulty,

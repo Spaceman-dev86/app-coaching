@@ -9,6 +9,7 @@ import {
   type CatalogPreviewTarget,
 } from '@/src/components/admin/SessionLibraryPreviewModal'
 import { IconPlus, IconSearch } from '@/src/components/ui'
+import { EXERCISE_MUSCLE_GROUPS } from '@/src/lib/exercises/ficheConstants'
 
 export type CatalogFilterOption = { id: string; label: string }
 
@@ -33,6 +34,7 @@ export type PaletteExerciseItem = {
   name: string
   sport_id: string | null
   exercise_type_id: string | null
+  muscle_group?: string | null
 }
 
 type AccordionKey = 'sessions' | 'blocks' | 'exercises'
@@ -99,6 +101,8 @@ export function ProgramBuilderPalette({
   const [q, setQ] = useState('')
   const [sportId, setSportId] = useState('')
   const [typeId, setTypeId] = useState('')
+  /** Muscle scoped to Exercices accordion only. */
+  const [exerciseMuscle, setExerciseMuscle] = useState('')
   const [previewTarget, setPreviewTarget] = useState<CatalogPreviewTarget>(null)
 
   const needle = q.trim().toLowerCase()
@@ -126,12 +130,12 @@ export function ProgramBuilderPalette({
 
   const filteredExercises = useMemo(() => {
     return exercises.filter((it) => {
-      if (sportId && it.sport_id !== sportId) return false
+      if (exerciseMuscle && (it.muscle_group ?? '') !== exerciseMuscle) return false
       if (typeId && it.exercise_type_id !== typeId) return false
       if (!needle) return true
       return it.name.toLowerCase().includes(needle)
     })
-  }, [exercises, sportId, typeId, needle])
+  }, [exercises, exerciseMuscle, typeId, needle])
 
   useEffect(() => {
     if (open.sessions) {
@@ -363,12 +367,42 @@ export function ProgramBuilderPalette({
           </div>
 
           <div>
-            <AccordionHeader
-              open={open.exercises}
-              label="Exercices"
-              count={filteredExercises.length}
-              onToggle={() => toggle('exercises')}
-            />
+            <div className="flex items-center gap-1.5 border-b border-[var(--border)] px-2 py-1.5 hover:bg-[var(--accent)]">
+              <button
+                type="button"
+                onClick={() => toggle('exercises')}
+                className="shrink-0 text-left text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]"
+              >
+                {open.exercises ? '▾' : '▸'} Exercices
+              </button>
+              <select
+                value={exerciseMuscle}
+                onChange={(e) => {
+                  setExerciseMuscle(e.target.value)
+                  if (!open.exercises) toggle('exercises')
+                }}
+                onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                className={`${selectClass} max-w-[88px] shrink-0`}
+                aria-label="Muscle exercices"
+                title="Filtrer les exercices par groupe musculaire"
+              >
+                <option value="">Muscle</option>
+                {EXERCISE_MUSCLE_GROUPS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => toggle('exercises')}
+                className="ml-auto shrink-0 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[9px] font-bold text-[color:var(--muted)]"
+                aria-label="Ouvrir ou fermer les exercices"
+              >
+                {filteredExercises.length}
+              </button>
+            </div>
             {open.exercises ? (
               <div className="space-y-1 px-1.5 pb-1.5">
                 {filteredExercises.map((it) => (

@@ -1,7 +1,9 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { Button, PageTitle, Muted, SectionTitle, DaBanner } from '@/src/components/ui'
+import { AdminQueryFlash } from '@/src/components/admin/AdminQueryFlash'
+import { Button, PageTitle, Muted, SectionTitle } from '@/src/components/ui'
 import { CATEGORY_LABEL, STATUS_LABEL } from '../../../../lib/admin/supportLabels'
 import {
   environmentForStatus,
@@ -142,24 +144,9 @@ export default async function AdminCoachDetailPage({ params, searchParams }: Pro
         </div>
       </div>
 
-      {q.ok ? (
-        <DaBanner tone="success" className="mt-4">
-          {q.ok === 'notes'
-            ? 'Notes enregistrées.'
-            : q.ok === 'suspend'
-              ? 'Compte suspendu + ticket SAV ouvert.'
-              : q.ok === 'unsuspend'
-                ? 'Suspension levée.'
-                : q.ok === 'reset'
-                  ? 'E-mail reset MDP envoyé + ticket SAV.'
-                  : 'OK'}
-        </DaBanner>
-      ) : null}
-      {q.error ? (
-        <DaBanner tone="danger" className="mt-4">
-          {q.error}
-        </DaBanner>
-      ) : null}
+      <Suspense fallback={null}>
+        <AdminQueryFlash />
+      </Suspense>
 
       <section className="mt-6 grid gap-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-da-sm sm:grid-cols-2">
         <div>
