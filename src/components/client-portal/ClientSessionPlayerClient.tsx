@@ -1128,7 +1128,11 @@ export function ClientSessionPlayerClient({
           primaryColor={primaryColor}
           units={units}
           restRunning={restSeconds != null}
-          onCancel={() => setLogSetIndex(null)}
+          onCancel={() => {
+            // Annuler / croix = pas de série validée → stop repos démarré à l’ouverture.
+            setLogSetIndex(null)
+            setRestSeconds(null)
+          }}
           onConfirm={(set) => confirmSet(activeExercise, logSetIndex, set)}
         />
       ) : null}
