@@ -130,6 +130,7 @@ async function createCoachExerciseCore(intent: 'publish' | 'draft', formData: Fo
       difficulty: f.difficulty,
       video_url: f.videoUrl || null,
       demo_media_path: f.demoMediaPath || null,
+      tracks_external_load: f.tracksExternalLoad,
       named_notes: f.namedNotes,
       allow_duplicate: false,
       allow_download: false,
@@ -199,6 +200,7 @@ export async function saveCoachExerciseAction(formData: FormData) {
     difficulty: f.difficulty,
     video_url: f.videoUrl || null,
     demo_media_path: f.demoMediaPath || null,
+    tracks_external_load: f.tracksExternalLoad,
     named_notes: f.namedNotes,
     updated_at: new Date().toISOString(),
   }
@@ -305,7 +307,7 @@ export async function forkKridExerciseToDraftAction(formData: FormData) {
   const { data: src, error: srcErr } = await supabase
     .from('exercise_library')
     .select(
-      'name, description, muscle_group, difficulty, video_url, demo_media_path, exercise_type, exercise_type_id, sport_id, named_notes, status, allow_duplicate',
+      'name, description, muscle_group, difficulty, video_url, demo_media_path, tracks_external_load, exercise_type, exercise_type_id, sport_id, named_notes, status, allow_duplicate',
     )
     .eq('id', id)
     .is('coach_id', null)
@@ -325,6 +327,7 @@ export async function forkKridExerciseToDraftAction(formData: FormData) {
     difficulty: string | null
     video_url: string | null
     demo_media_path: string | null
+    tracks_external_load?: boolean | null
     exercise_type: string | null
     exercise_type_id?: string | null
     sport_id?: string | null
@@ -352,6 +355,7 @@ export async function forkKridExerciseToDraftAction(formData: FormData) {
       difficulty: srcRow.difficulty,
       video_url: srcRow.video_url,
       demo_media_path: srcRow.demo_media_path,
+      tracks_external_load: Boolean(srcRow.tracks_external_load),
       exercise_type: srcRow.exercise_type,
       exercise_type_id: remapId(maps.types, srcRow.exercise_type_id ?? null),
       sport_id: remapId(maps.sports, srcRow.sport_id ?? null),

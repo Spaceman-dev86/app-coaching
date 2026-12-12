@@ -65,7 +65,11 @@ export type PreviewProgramExerciseRow = {
   tempo: string | null
   load: string | null
   notes: string | null
-  exercise_library: { name: string; demo_media_path?: string | null } | null
+  exercise_library: {
+    name: string
+    demo_media_path?: string | null
+    tracks_external_load?: boolean | null
+  } | null
   demo_media_url?: string | null
 }
 
@@ -81,7 +85,11 @@ export type PreviewBlockExerciseRow = {
   rest_seconds: number | null
   notes: string | null
   prescriptions?: PreviewRxRow[] | null
-  exercise_library: { name: string; demo_media_path?: string | null } | null
+  exercise_library: {
+    name: string
+    demo_media_path?: string | null
+    tracks_external_load?: boolean | null
+  } | null
   demo_media_url?: string | null
 }
 
@@ -246,7 +254,7 @@ async function fetchBlockExercisesForPreview(
       const beRes = await supabase
         .from('block_exercises')
         .select(
-          'id,session_block_id,position,exercise_id,exercise_name,sets,reps,load,rest_time,notes,prescriptions,exercise_library(name,demo_media_path)',
+          'id,session_block_id,position,exercise_id,exercise_name,sets,reps,load,rest_time,notes,prescriptions,exercise_library(name,demo_media_path,tracks_external_load)',
         )
         .in('session_block_id', chunk)
         .order('position', { ascending: true })
@@ -344,7 +352,7 @@ export async function fetchProgramPreviewStructure(
     supabase
       .from('program_exercises')
       .select(
-        'id,session_id,exercise_id,name,exercise_order,sets,reps,rest_time,rpe,tempo,load,notes,exercise_library(name,demo_media_path)'
+        'id,session_id,exercise_id,name,exercise_order,sets,reps,rest_time,rpe,tempo,load,notes,exercise_library(name,demo_media_path,tracks_external_load)'
       )
       .in('session_id', sessionIds)
       .order('exercise_order', { ascending: true }),

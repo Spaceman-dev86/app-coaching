@@ -10,6 +10,7 @@ import {
   isActivePlanStatus,
   type ClientFitnessPlanRow,
 } from '../../../../../../lib/client-portal/fitnessPlans'
+import { enrichSnapshotTracksExternalLoad } from '../../../../../../lib/client-portal/enrichTracksExternalLoad'
 import {
   emptyRealized,
   RUN_STYLE_LABELS,
@@ -103,7 +104,10 @@ export default async function ClientProgramSessionPage({ params, searchParams }:
     null
   const completedRun = runs.find((r) => r.style !== 'en_cours') ?? null
 
-  const snapshot = (activeRun?.snapshot ?? null) as SessionRunSnapshot | null
+  const snapshotRaw = (activeRun?.snapshot ?? null) as SessionRunSnapshot | null
+  const snapshot = snapshotRaw
+    ? await enrichSnapshotTracksExternalLoad(supabase, snapshotRaw)
+    : null
   const realized = (activeRun?.realized as SessionRunRealized | null) ??
     (snapshot ? emptyRealized(snapshot) : null)
 

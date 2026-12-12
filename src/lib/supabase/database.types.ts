@@ -2345,6 +2345,7 @@ export type Database = {
           source_kind: string
           sport_id: string | null
           status: string | null
+          tracks_external_load: boolean
           updated_at: string
           video_url: string | null
         }
@@ -2369,6 +2370,7 @@ export type Database = {
           source_kind?: string
           sport_id?: string | null
           status?: string | null
+          tracks_external_load?: boolean
           updated_at?: string
           video_url?: string | null
         }
@@ -2393,6 +2395,7 @@ export type Database = {
           source_kind?: string
           sport_id?: string | null
           status?: string | null
+          tracks_external_load?: boolean
           updated_at?: string
           video_url?: string | null
         }
@@ -4402,6 +4405,10 @@ export type Database = {
       }
       soft_delete_chat_message: {
         Args: { p_message_id: string }
+        Returns: undefined
+      }
+      soft_delete_client_diy_session: {
+        Args: { p_draft_id: string }
         Returns: undefined
       }
       toggle_pin_chat_message: {

@@ -203,6 +203,7 @@ async function createTrainlyExerciseCore(intent: 'publish' | 'draft', formData: 
   const difficulty = normalizeDifficulty(String(formData.get('difficulty') ?? ''))
   const videoUrl = String(formData.get('video_url') ?? '').trim()
   const demoMediaPath = String(formData.get('demo_media_path') ?? '').trim()
+  const tracksExternalLoad = formData.get('tracks_external_load') === 'on'
   const allowDuplicate = formData.get('allow_duplicate') === 'on'
   const namedNotes = parseNamedNotes(formData)
   const bridges = parseBridges(formData)
@@ -234,6 +235,7 @@ async function createTrainlyExerciseCore(intent: 'publish' | 'draft', formData: 
       difficulty,
       video_url: videoUrl || null,
       demo_media_path: demoMediaPath || null,
+      tracks_external_load: tracksExternalLoad,
       named_notes: namedNotes,
       allow_duplicate: allowDuplicate,
       allow_download: false,
@@ -285,6 +287,7 @@ async function updateTrainlyExerciseCore(intent: SaveIntent, formData: FormData)
   const difficulty = normalizeDifficulty(String(formData.get('difficulty') ?? ''))
   const videoUrl = String(formData.get('video_url') ?? '').trim()
   const demoMediaPath = String(formData.get('demo_media_path') ?? '').trim()
+  const tracksExternalLoad = formData.get('tracks_external_load') === 'on'
   const allowDuplicate = formData.get('allow_duplicate') === 'on'
   const namedNotes = parseNamedNotes(formData)
   const bridges = parseBridges(formData)
@@ -311,6 +314,7 @@ async function updateTrainlyExerciseCore(intent: SaveIntent, formData: FormData)
     difficulty,
     video_url: videoUrl || null,
     demo_media_path: demoMediaPath || null,
+    tracks_external_load: tracksExternalLoad,
     named_notes: namedNotes,
     allow_duplicate: allowDuplicate,
     allow_download: false,

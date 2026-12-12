@@ -36,7 +36,8 @@ export function ClientSetLogPopup({
   const showReps =
     (item.reps != null && String(item.reps).trim() !== '' && String(item.reps) !== '0') ||
     Boolean(initial.reps)
-  const showLoad = Boolean(item.load) || Boolean(initial.load)
+  const showLoad =
+    Boolean(item.load) || Boolean(initial.load) || Boolean(item.tracks_external_load)
   const showRpe = item.rpe != null || Boolean(initial.rpe)
 
   function submit(e: FormEvent) {

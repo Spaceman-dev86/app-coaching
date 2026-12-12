@@ -45,6 +45,7 @@ export function readExerciseFicheFields(formData: FormData) {
     difficulty: normalizeDifficulty(String(formData.get('difficulty') ?? '')),
     videoUrl: String(formData.get('video_url') ?? '').trim(),
     demoMediaPath: String(formData.get('demo_media_path') ?? '').trim(),
+    tracksExternalLoad: formData.get('tracks_external_load') === 'on',
     namedNotes: parseNamedNotes(formData),
     bridges: parseBridges(formData),
   }

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { ClientPortalShell } from '../../../../../../components/client-portal/ClientPortalShell'
 import { ClientSessionPlayerClient } from '../../../../../../components/client-portal/ClientSessionPlayerClient'
 import { portalShellProps, requireClientPortal } from '../../../../../../lib/client-portal/context'
+import { enrichSnapshotTracksExternalLoad } from '../../../../../../lib/client-portal/enrichTracksExternalLoad'
 import {
   emptyRealized,
   type SessionRunRealized,
@@ -55,12 +56,13 @@ export default async function ClientLibreRunPage({ params, searchParams }: Props
     )
   }
 
-  const snapshot = (run.snapshot as SessionRunSnapshot | null) ?? {
+  const snapshotRaw = (run.snapshot as SessionRunSnapshot | null) ?? {
     version: 1 as const,
     session_id: run.id,
     title: run.title ?? 'Séance libre',
     items: [],
   }
+  const snapshot = await enrichSnapshotTracksExternalLoad(supabase, snapshotRaw)
   const realized =
     (run.realized as SessionRunRealized | null) ?? emptyRealized(snapshot)
   const returnTo = `/c/${ctx.slug}/seance/run/${run.id}`

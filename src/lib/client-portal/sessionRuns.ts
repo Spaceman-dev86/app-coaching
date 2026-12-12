@@ -53,6 +53,8 @@ export type SnapshotExercise = {
   /** Lignes Rx multi-paliers (S1 · …) — source prescriptions jsonb. */
   rx_lines?: string[]
   demo_media_url?: string | null
+  /** Fiche exo : client saisit la charge même sans Rx load. */
+  tracks_external_load?: boolean | null
 }
 
 export type SnapshotBlockExercise = {
@@ -66,6 +68,7 @@ export type SnapshotBlockExercise = {
   notes: string | null
   rx_lines?: string[]
   demo_media_url?: string | null
+  tracks_external_load?: boolean | null
 }
 
 export type SnapshotBlock = {
@@ -288,6 +291,7 @@ function toSnapshotExercise(
     notes: hydrated.notes,
     ...(rx_lines.length ? { rx_lines } : {}),
     demo_media_url: hydrated.demo_media_url ?? null,
+    tracks_external_load: Boolean(hydrated.exercise_library?.tracks_external_load),
   }
 }
 
@@ -339,6 +343,7 @@ function toSnapshotBlock(
         notes: be.notes,
         ...(rx_lines.length ? { rx_lines } : {}),
         demo_media_url: be.demo_media_url ?? null,
+        tracks_external_load: Boolean(be.exercise_library?.tracks_external_load),
       }
     }),
   }

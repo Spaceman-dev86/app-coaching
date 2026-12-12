@@ -28,6 +28,7 @@ type ExerciseRow = {
   difficulty: string | null
   video_url: string | null
   demo_media_path: string | null
+  tracks_external_load?: boolean | null
   exercise_type_id: string | null
   sport_id: string | null
   coach_id: string | null
@@ -50,7 +51,7 @@ export default async function EditBrouillonExercisePage({ params }: Props) {
   const { data: exercise } = await supabase
     .from('exercise_library')
     .select(
-      'id,name,description,muscle_group,difficulty,video_url,demo_media_path,exercise_type_id,sport_id,coach_id,named_notes,status,source_kind',
+      'id,name,description,muscle_group,difficulty,video_url,demo_media_path,tracks_external_load,exercise_type_id,sport_id,coach_id,named_notes,status,source_kind',
     )
     .eq('id', id)
     .is('deleted_at', null)
@@ -116,6 +117,7 @@ export default async function EditBrouillonExercisePage({ params }: Props) {
           video_url: row.video_url,
           demo_media_path: row.demo_media_path,
           demo_media_url: await signExerciseMediaUrl(supabase, row.demo_media_path),
+          tracks_external_load: Boolean(row.tracks_external_load),
           exercise_type_id: row.exercise_type_id,
           sport_id: row.sport_id,
           source_kind: (row.source_kind as ExerciseSourceKind) || 'own',

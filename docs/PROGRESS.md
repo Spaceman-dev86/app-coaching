@@ -72,6 +72,7 @@
 - (libre)
 
 ## Done (hotfix)
+- Charge additionnelle : `exercise_library.tracks_external_load` (slice 114, live) · backfill musculation/force (~111 exos) · checkbox fiche coach/admin · snapshot + ClientSetLogPopup (charge même sans Rx)
 - DA mon-app → prestations : revalidate prestations · demo pack ne réécrit plus les couleurs · BrandingLiveSync profile · fallbacks DEFAULT
 - Tags showroom : canon solid brand + brand-fg · démo `/admin/design#showroom-tags`
 - Select aperçu semaine presta : capture + save dédié (plus de reset autosave)

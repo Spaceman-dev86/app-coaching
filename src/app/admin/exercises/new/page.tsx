@@ -175,6 +175,16 @@ export default async function NewAdminExercisePage({ searchParams }: Props) {
 
         <ExerciseNotesAndBridgesEditor candidates={candidates} types={types} sports={sports} />
 
+        <label className="flex items-start gap-2.5 text-sm text-[color:var(--fg)]">
+          <input type="checkbox" name="tracks_external_load" className="mt-0.5 accent-[var(--brand)]" />
+          <span className="grid gap-0.5">
+            <span className="font-semibold">Charge additionnelle</span>
+            <span className="text-[11px] text-[color:var(--muted)]">
+              Le client peut saisir la charge en séance même sans Rx coach.
+            </span>
+          </span>
+        </label>
+
         <label className="inline-flex items-center gap-2 text-sm text-[color:var(--fg)]">
           <input type="checkbox" name="allow_duplicate" defaultChecked className="accent-[var(--brand)]" />
           Duplicable (coach peut récupérer une copie)

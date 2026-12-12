@@ -35,6 +35,7 @@ export type CoachExerciseFicheInitial = {
   video_url?: string | null
   demo_media_path?: string | null
   demo_media_url?: string | null
+  tracks_external_load?: boolean | null
   exercise_type_id?: string | null
   sport_id?: string | null
   source_kind?: ExerciseSourceKind
@@ -194,6 +195,22 @@ export function CoachExerciseFicheForm({
         initialPath={initial?.demo_media_path}
         initialSignedUrl={initial?.demo_media_url}
       />
+
+      <label className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--page-bg)] px-3 py-2.5">
+        <input
+          type="checkbox"
+          name="tracks_external_load"
+          defaultChecked={Boolean(initial?.tracks_external_load)}
+          className="mt-0.5 accent-[var(--brand)]"
+        />
+        <span className="grid gap-0.5">
+          <span className="text-sm font-semibold text-[color:var(--fg)]">Charge additionnelle</span>
+          <span className="text-[11px] text-[color:var(--muted)]">
+            Le client pourra saisir la charge utilisée en séance, même si tu ne la prescrits pas
+            dans le programme.
+          </span>
+        </span>
+      </label>
 
       <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--page-bg)] px-3 py-2">
         <p className="text-[11px] font-semibold text-[color:var(--muted)]">

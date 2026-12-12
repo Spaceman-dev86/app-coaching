@@ -49,6 +49,7 @@ type ExerciseRow = {
   difficulty: string | null
   video_url: string | null
   demo_media_path: string | null
+  tracks_external_load?: boolean | null
   exercise_type_id: string | null
   sport_id: string | null
   allow_duplicate: boolean | null
@@ -65,7 +66,7 @@ export default async function AdminExerciseEditPage({ params, searchParams }: Pr
   const { data: exercise, error } = await supabase
     .from('exercise_library')
     .select(
-      'id,name,description,muscle_group,difficulty,video_url,demo_media_path,exercise_type_id,sport_id,allow_duplicate,coach_id,named_notes,status',
+      'id,name,description,muscle_group,difficulty,video_url,demo_media_path,tracks_external_load,exercise_type_id,sport_id,allow_duplicate,coach_id,named_notes,status',
     )
     .eq('id', id)
     .is('deleted_at', null)
@@ -286,6 +287,21 @@ export default async function AdminExerciseEditPage({ params, searchParams }: Pr
           initialBridges={initialBridges}
           excludeId={id}
         />
+
+        <label className="flex items-start gap-2.5 text-sm text-[color:var(--fg)]">
+          <input
+            type="checkbox"
+            name="tracks_external_load"
+            defaultChecked={Boolean(row.tracks_external_load)}
+            className="mt-0.5 accent-[var(--brand)]"
+          />
+          <span className="grid gap-0.5">
+            <span className="font-semibold">Charge additionnelle</span>
+            <span className="text-[11px] text-[color:var(--muted)]">
+              Le client peut saisir la charge en séance même sans Rx coach.
+            </span>
+          </span>
+        </label>
 
         <label className="inline-flex items-center gap-2 text-sm text-[color:var(--fg)]">
           <input
