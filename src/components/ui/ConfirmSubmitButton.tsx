@@ -63,7 +63,9 @@ export function ConfirmSubmitButton({
         onConfirm={() => {
           setOpen(false)
           skipRef.current = true
-          queueRef.current?.click()
+          // Laisser fermer le Dialog avant le re-clic submit (évite le no-op).
+          const btn = btnRef.current
+          queueMicrotask(() => btn?.click())
         }}
       />
     </>

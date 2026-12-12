@@ -1,3 +1,4 @@
+import { contrastBrandFg } from '../../lib/coach/clientBrandTheme'
 import {
   pauseNutritionPlanAction,
   resumeNutritionPlanAction,
@@ -20,13 +21,13 @@ type Props = {
 function statusBadgeClass(status: string) {
   switch (status) {
     case 'started':
-      return 'bg-emerald-50 text-emerald-800 ring-emerald-100'
+      return 'bg-emerald-500/15 text-emerald-200 ring-emerald-500/25'
     case 'paused':
-      return 'bg-amber-50 text-amber-900 ring-amber-100'
+      return 'bg-amber-500/15 text-amber-100 ring-amber-500/25'
     case 'done':
-      return 'bg-black/5 text-black/55 ring-black/10'
+      return 'bg-[var(--accent)] text-[color:var(--muted)] ring-[var(--border)]'
     default:
-      return 'bg-lime-50 text-lime-900 ring-lime-100'
+      return 'bg-[var(--accent)] text-[color:var(--fg)] ring-[var(--border)]'
   }
 }
 
@@ -38,42 +39,44 @@ export function ClientNutritionPlansSection({
   nutError,
   nutStarted,
 }: Props) {
+  const brandFg = contrastBrandFg(primaryColor)
+
   return (
-    <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
-      <div>
-        <h2 className="text-xs font-extrabold uppercase tracking-wide text-black/45">
+    <section className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
+      <div className="min-w-0">
+        <h2 className="text-[11px] font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
           Plans nutrition
         </h2>
-        <p className="mt-1 text-xs text-black/45">
+        <p className="mt-1 text-xs text-[color:var(--muted)]">
           Indépendant du fitness — pause pour en changer.
         </p>
       </div>
 
       {nutStarted ? (
-        <div className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-100">
+        <div className="mt-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-100">
           Plan nutrition démarré — filtre Repas sur le calendrier.
         </div>
       ) : null}
 
       {nutError === 'already_active' ? (
-        <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-100">
+        <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-950/40 px-3 py-2 text-sm text-amber-100">
           Un plan nutrition est déjà <strong>en cours</strong>. Mets-le en pause avant d’en démarrer un
           autre.
         </div>
       ) : nutError && nutError !== 'already_active' ? (
-        <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 ring-1 ring-red-100">
+        <div className="mt-3 rounded-xl border border-red-500/30 bg-red-950/40 px-3 py-2 text-sm text-red-100">
           {nutError === 'invalid' ? 'Plan introuvable ou déjà démarré.' : nutError}
         </div>
       ) : null}
 
       {!plans.length ? (
-        <p className="mt-3 text-sm text-black/45">Aucun plan nutrition pour l’instant.</p>
+        <p className="mt-3 text-sm text-[color:var(--muted)]">Aucun plan nutrition pour l’instant.</p>
       ) : (
-        <ul className="mt-3 divide-y divide-black/5">
+        <ul className="mt-3 divide-y divide-[var(--border)]">
           {plans.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
               <div>
-                <p className="text-sm font-semibold text-[#1a1220]">
+                <p className="text-sm font-semibold text-[color:var(--fg)]">
                   {p.title?.trim() || 'Plan nutrition'}
                 </p>
                 <span
@@ -90,8 +93,8 @@ export function ClientNutritionPlansSection({
                     <input type="hidden" name="return_to" value={returnTo} />
                     <button
                       type="submit"
-                      className="rounded-lg px-3 py-1.5 text-xs font-bold text-white"
-                      style={{ backgroundColor: primaryColor }}
+                      className="rounded-lg px-3 py-1.5 text-xs font-bold on-brand"
+                      style={{ backgroundColor: primaryColor, color: brandFg }}
                     >
                       Démarrer
                     </button>
@@ -104,7 +107,7 @@ export function ClientNutritionPlansSection({
                     <input type="hidden" name="return_to" value={returnTo} />
                     <button
                       type="submit"
-                      className="rounded-lg border border-black/15 px-3 py-1.5 text-xs font-bold text-black/65"
+                      className="rounded-lg border border-[var(--border)] bg-[var(--accent)] px-3 py-1.5 text-xs font-bold text-[color:var(--fg)]"
                     >
                       Pause
                     </button>
@@ -117,8 +120,8 @@ export function ClientNutritionPlansSection({
                     <input type="hidden" name="return_to" value={returnTo} />
                     <button
                       type="submit"
-                      className="rounded-lg px-3 py-1.5 text-xs font-bold text-white"
-                      style={{ backgroundColor: primaryColor }}
+                      className="rounded-lg px-3 py-1.5 text-xs font-bold on-brand"
+                      style={{ backgroundColor: primaryColor, color: brandFg }}
                     >
                       Reprendre
                     </button>

@@ -47,6 +47,7 @@ export async function GET(_req: Request, ctx: Ctx) {
     start_url: `/c/${slug}/home`,
     scope: `/c/${slug}/`,
     display: 'standalone',
+    display_override: ['standalone', 'minimal-ui'],
     orientation: 'portrait-primary',
     background_color: '#f6f4f8',
     theme_color: color,

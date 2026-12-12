@@ -11,11 +11,13 @@ type ClientRow = {
   status: string
   coach_id: string
   onboarding_completed_at: string | null
+  avatar_url: string | null
 }
 
 const CLIENT_SELECT_FULL =
-  'id, email, first_name, last_name, phone, status, coach_id, onboarding_completed_at'
-const CLIENT_SELECT_BASE = 'id, email, first_name, last_name, phone, status, coach_id'
+  'id, email, first_name, last_name, phone, status, coach_id, onboarding_completed_at, avatar_url'
+const CLIENT_SELECT_BASE = 'id, email, first_name, last_name, phone, status, coach_id, avatar_url'
+const CLIENT_SELECT_MIN = 'id, email, first_name, last_name, phone, status, coach_id'
 
 function normEmail(email: string | null | undefined): string {
   return email?.trim().toLowerCase() ?? ''
@@ -35,6 +37,7 @@ function pickRow(
     status: String(r.status),
     coach_id: String(r.coach_id),
     onboarding_completed_at: (r.onboarding_completed_at as string | null) ?? null,
+    avatar_url: (r.avatar_url as string | null) ?? null,
   }))
   if (authEmail) {
     const byEmail = mapped.find((r) => normEmail(r.email) === authEmail)
@@ -47,15 +50,18 @@ function pickRow(
 export async function pickClientForAuthUser(
   supabase: Supabase,
   userId: string,
-  coachId?: string
+  coachId?: string,
+  knownEmail?: string | null,
 ): Promise<ClientRow | null> {
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('email')
-    .eq('id', userId)
-    .maybeSingle()
-
-  const authEmail = normEmail(profile?.email)
+  let authEmail = knownEmail !== undefined ? normEmail(knownEmail) : ''
+  if (knownEmail === undefined) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('email')
+      .eq('id', userId)
+      .maybeSingle()
+    authEmail = normEmail(profile?.email)
+  }
 
   async function run(select: string) {
     let query = supabase.from('clients').select(select).eq('user_id', userId).is('deleted_at', null)
@@ -65,14 +71,22 @@ export async function pickClientForAuthUser(
 
   const first = await run(CLIENT_SELECT_FULL)
   if (!first.error && first.data?.length) {
-    return pickRow(first.data as Array<Record<string, unknown>>, authEmail)
+    return pickRow(first.data as unknown as Array<Record<string, unknown>>, authEmail)
   }
 
   // Colonne onboarding_completed_at absente (tranche 26 pas encore run) → fallback
   if (first.error && /onboarding_completed_at/i.test(first.error.message)) {
     const second = await run(CLIENT_SELECT_BASE)
     if (!second.error && second.data?.length) {
-      return pickRow(second.data as Array<Record<string, unknown>>, authEmail)
+      return pickRow(second.data as unknown as Array<Record<string, unknown>>, authEmail)
+    }
+  }
+
+  // avatar_url absent → fallback minimal
+  if (first.error && /avatar_url/i.test(first.error.message)) {
+    const third = await run(CLIENT_SELECT_MIN)
+    if (!third.error && third.data?.length) {
+      return pickRow(third.data as unknown as Array<Record<string, unknown>>, authEmail)
     }
   }
 

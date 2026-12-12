@@ -5,10 +5,11 @@ import { redirect } from 'next/navigation'
 
 import { chatDb } from '../../../lib/chat/chat'
 import {
-  buildDiySnapshot,
+  buildDiySnapshotFromComposer,
   diyEmptyRealized,
-  type DiyExerciseInput,
+  type DiyComposerItem,
 } from '../../../lib/client-portal/diySessions'
+import { localTodayIso } from '../../../lib/client-portal/planSessions'
 import type { SessionRunSnapshot } from '../../../lib/client-portal/sessionRuns'
 import { createClient } from '../../../lib/supabase/server'
 
@@ -52,16 +53,63 @@ async function requirePortalClient(slug: string) {
   }
 }
 
-function parseExercisesFromForm(formData: FormData): DiyExerciseInput[] {
-  const raw = String(formData.get('exercises_json') ?? '').trim()
+function isValidComposerItem(raw: unknown): raw is DiyComposerItem {
+  if (!raw || typeof raw !== 'object') return false
+  const o = raw as Record<string, unknown>
+  if (o.kind === 'exercise') {
+    return Boolean(String(o.name ?? '').trim())
+  }
+  if (o.kind === 'block') {
+    const exos = Array.isArray(o.exercises) ? o.exercises : []
+    return exos.some((e) => e && String((e as { name?: string }).name ?? '').trim())
+  }
+  return false
+}
+
+function parseCompositionFromForm(formData: FormData): DiyComposerItem[] {
+  const raw =
+    String(formData.get('composition_json') ?? '').trim() ||
+    String(formData.get('exercises_json') ?? '').trim()
   if (!raw) return []
   try {
-    const parsed = JSON.parse(raw) as DiyExerciseInput[]
+    const parsed = JSON.parse(raw) as unknown
     if (!Array.isArray(parsed)) return []
-    return parsed.filter((e) => e && String(e.name ?? '').trim())
+    // Compat V1 : tableau d’exos plats sans kind
+    return parsed
+      .map((row) => {
+        if (!row || typeof row !== 'object') return null
+        const o = row as Record<string, unknown>
+        if (o.kind === 'block' || o.kind === 'exercise') {
+          return isValidComposerItem(row) ? (row as DiyComposerItem) : null
+        }
+        const name = String(o.name ?? '').trim()
+        if (!name) return null
+        return {
+          key: String(o.key ?? ''),
+          kind: 'exercise' as const,
+          exerciseId: (o.exerciseId as string | null) ?? null,
+          name,
+          sets: (o.sets as string | null) ?? null,
+          reps: (o.reps as string | null) ?? null,
+          restTime: (o.restTime as string | null) ?? null,
+          load: (o.load as string | null) ?? null,
+          rpe: (o.rpe as string | null) ?? null,
+          notes: (o.notes as string | null) ?? null,
+          demoMediaUrl: (o.demoMediaUrl as string | null) ?? null,
+          demoMediaPath: (o.demoMediaPath as string | null) ?? null,
+        } satisfies DiyComposerItem
+      })
+      .filter((x): x is DiyComposerItem => Boolean(x))
   } catch {
     return []
   }
+}
+
+function compositionHasContent(items: DiyComposerItem[]): boolean {
+  return items.some((it) => {
+    if (it.kind === 'exercise') return Boolean(it.name.trim())
+    return it.exercises.some((e) => Boolean(e.name.trim()))
+  })
 }
 
 export async function saveDiyDraftAction(formData: FormData) {
@@ -71,12 +119,14 @@ export async function saveDiyDraftAction(formData: FormData) {
   if (!slug) redirect('/login/client')
 
   const ctx = await requirePortalClient(slug)
-  const exercises = parseExercisesFromForm(formData)
-  if (!exercises.length) {
-    redirect(`${portalBase(slug)}/seance/new?error=${encodeURIComponent('Ajoute au moins un exercice')}`)
+  const items = parseCompositionFromForm(formData)
+  if (!compositionHasContent(items)) {
+    redirect(
+      `${portalBase(slug)}/seance/new?error=${encodeURIComponent('Ajoute au moins un exercice ou un bloc')}`,
+    )
   }
 
-  const snapshot = buildDiySnapshot(title, exercises, draftId || undefined)
+  const snapshot = buildDiySnapshotFromComposer(title, items, draftId || undefined)
   const db = chatDb(ctx.supabase)
   const now = new Date().toISOString()
 
@@ -102,13 +152,13 @@ export async function saveDiyDraftAction(formData: FormData) {
       .maybeSingle()
     if (error || !data?.id) {
       redirect(
-        `${portalBase(slug)}/seance/new?error=${encodeURIComponent(error?.message ?? 'save_failed')}`
+        `${portalBase(slug)}/seance/new?error=${encodeURIComponent(error?.message ?? 'save_failed')}`,
       )
     }
   }
 
   revalidatePath(`${portalBase(slug)}/seance`)
-  redirect(`${portalBase(slug)}/seance?saved=1`)
+  redirect(`${portalBase(slug)}/seance?tab=mes`)
 }
 
 export async function startDiySessionAction(formData: FormData) {
@@ -121,7 +171,11 @@ export async function startDiySessionAction(formData: FormData) {
   const db = chatDb(ctx.supabase)
 
   let snapshot: SessionRunSnapshot
-  if (draftId && !formData.get('exercises_json')) {
+  const hasComposition =
+    Boolean(String(formData.get('composition_json') ?? '').trim()) ||
+    Boolean(String(formData.get('exercises_json') ?? '').trim())
+
+  if (draftId && !hasComposition) {
     const { data: draft } = await db
       .from('client_diy_sessions')
       .select('id, title, snapshot')
@@ -130,16 +184,20 @@ export async function startDiySessionAction(formData: FormData) {
       .is('deleted_at', null)
       .maybeSingle()
     if (!draft?.snapshot) {
-      redirect(`${portalBase(slug)}/seance?error=${encodeURIComponent('Brouillon introuvable')}`)
+      redirect(
+        `${portalBase(slug)}/seance?tab=mes&error=${encodeURIComponent('Séance introuvable')}`,
+      )
     }
     snapshot = draft.snapshot as SessionRunSnapshot
     snapshot = { ...snapshot, title: draft.title || title }
   } else {
-    const exercises = parseExercisesFromForm(formData)
-    if (!exercises.length) {
-      redirect(`${portalBase(slug)}/seance/new?error=${encodeURIComponent('Ajoute au moins un exercice')}`)
+    const items = parseCompositionFromForm(formData)
+    if (!compositionHasContent(items)) {
+      redirect(
+        `${portalBase(slug)}/seance/new?error=${encodeURIComponent('Ajoute au moins un exercice ou un bloc')}`,
+      )
     }
-    snapshot = buildDiySnapshot(title, exercises)
+    snapshot = buildDiySnapshotFromComposer(title, items)
   }
 
   if (!snapshot.items?.length) {
@@ -160,16 +218,19 @@ export async function startDiySessionAction(formData: FormData) {
     }
     if (otherEnCours.source_session_id) {
       redirect(
-        `${portalBase(slug)}/programme/seance/${otherEnCours.source_session_id}?run=${otherEnCours.id}&run_error=other_en_cours`
+        `${portalBase(slug)}/programme/seance/${otherEnCours.source_session_id}?run=${otherEnCours.id}&run_error=other_en_cours`,
       )
     }
-    redirect(`${portalBase(slug)}/seance?error=${encodeURIComponent('Une séance est déjà en cours')}`)
+    redirect(
+      `${portalBase(slug)}/seance?tab=mes&error=${encodeURIComponent('Une séance est déjà en cours')}`,
+    )
   }
 
   const realized = diyEmptyRealized(snapshot)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localTodayIso()
   const now = new Date().toISOString()
 
+  // Photocopie figée du template — le modèle `client_diy_sessions` reste pour refaire / rééditer.
   const { data: created, error } = await ctx.supabase
     .from('session_runs')
     .insert({
@@ -192,17 +253,8 @@ export async function startDiySessionAction(formData: FormData) {
 
   if (error || !created?.id) {
     redirect(
-      `${portalBase(slug)}/seance/new?error=${encodeURIComponent(error?.message ?? 'start_failed')}`
+      `${portalBase(slug)}/seance/new?error=${encodeURIComponent(error?.message ?? 'start_failed')}`,
     )
-  }
-
-  // Soft-delete draft if started from one
-  if (draftId) {
-    await db
-      .from('client_diy_sessions')
-      .update({ deleted_at: now, updated_at: now })
-      .eq('id', draftId)
-      .eq('client_id', ctx.clientId)
   }
 
   revalidatePath(`${portalBase(slug)}/seance`)
@@ -217,13 +269,21 @@ export async function deleteDiyDraftAction(formData: FormData) {
 
   const ctx = await requirePortalClient(slug)
   const db = chatDb(ctx.supabase)
-  const now = new Date().toISOString()
-  await db
-    .from('client_diy_sessions')
-    .update({ deleted_at: now, updated_at: now })
-    .eq('id', draftId)
-    .eq('client_id', ctx.clientId)
+  // Soft-delete via RPC (SECURITY DEFINER) : UPDATE direct échoue RLS
+  // (« new row violates ») malgré WITH CHECK (true) — cf. tranche 17c.
+  const { error } = await db.rpc('soft_delete_client_diy_session', {
+    p_draft_id: draftId,
+  })
+
+  if (error) {
+    redirect(
+      `${portalBase(slug)}/seance?tab=mes&error=${encodeURIComponent(
+        error.message || 'Suppression impossible',
+      )}`,
+    )
+  }
 
   revalidatePath(`${portalBase(slug)}/seance`)
-  redirect(`${portalBase(slug)}/seance`)
+  revalidatePath(`${portalBase(slug)}/seance/diy/${draftId}`)
+  redirect(`${portalBase(slug)}/seance?tab=mes`)
 }

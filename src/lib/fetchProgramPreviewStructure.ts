@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import {
+  buildExerciseLibraryLookups,
   hydrateBlockExerciseLibrary,
   hydrateProgramExerciseLibrary,
   loadExerciseLibraryLookupsForPreview,
@@ -303,10 +304,49 @@ async function fetchBlockExercisesForPreview(
   return blockExercisesRaw
 }
 
-export async function fetchProgramPreviewStructure(
+const EMPTY_PROGRAM_COMPOSITION: Pick<
+  ProgramPreviewStructure,
+  'sessionItems' | 'sessionBlocks' | 'blockExercises' | 'programExercises' | 'units'
+> = {
+  sessionItems: [],
+  sessionBlocks: [],
+  blockExercises: [],
+  programExercises: [],
+  units: [],
+}
+
+/** Semaines + séances, sans la composition (exos / blocs). Une requête, repli en deux. */
+export async function fetchProgramSchedule(
   supabase: SupabaseClient,
-  programId: string
-): Promise<ProgramPreviewStructure> {
+  programId: string,
+): Promise<{ weeks: PreviewWeekRow[]; sessions: PreviewSessionRow[] }> {
+  const nested = await supabase
+    .from('program_weeks')
+    .select('id, title, week_order, sessions(id, week_id, title, description, session_order)')
+    .eq('program_id', programId)
+    .order('week_order', { ascending: true })
+
+  if (!nested.error && nested.data) {
+    const weeks: PreviewWeekRow[] = []
+    const sessions: PreviewSessionRow[] = []
+    for (const row of nested.data as Array<
+      PreviewWeekRow & { sessions?: PreviewSessionRow[] | null }
+    >) {
+      weeks.push({ id: row.id, title: row.title, week_order: row.week_order })
+      for (const session of row.sessions ?? []) {
+        sessions.push({
+          id: session.id,
+          week_id: session.week_id || row.id,
+          title: session.title,
+          description: session.description ?? null,
+          session_order: session.session_order ?? 0,
+        })
+      }
+    }
+    sessions.sort((a, b) => (a.session_order ?? 0) - (b.session_order ?? 0))
+    return { weeks, sessions }
+  }
+
   const { data: weeksData } = await supabase
     .from('program_weeks')
     .select('id,title,week_order')
@@ -324,24 +364,28 @@ export async function fetchProgramPreviewStructure(
         .order('session_order', { ascending: true })).data ?? []) as PreviewSessionRow[])
     : []
 
-  const sessionIds = sessions.map((s) => s.id)
+  return { weeks, sessions }
+}
 
-  if (!sessionIds.length) {
-    return {
-      weeks,
-      sessions,
-      sessionItems: [],
-      sessionBlocks: [],
-      blockExercises: [],
-      programExercises: [],
-      units: [],
-    }
-  }
+/** Composition (items, blocs, exos, unités) pour un sous-ensemble de séances. */
+export async function fetchProgramComposition(
+  supabase: SupabaseClient,
+  sessionIds: string[],
+  opts?: { signMedia?: boolean; hydrateLibrary?: boolean },
+): Promise<
+  Pick<
+    ProgramPreviewStructure,
+    'sessionItems' | 'sessionBlocks' | 'blockExercises' | 'programExercises' | 'units'
+  >
+> {
+  if (!sessionIds.length) return EMPTY_PROGRAM_COMPOSITION
 
   const [sessionBlocksRes, sessionItemsRes, programExercisesRes, unitsRes] = await Promise.all([
     supabase
       .from('session_blocks')
-      .select('id,program_session_id,position,type,title,notes,objective')
+      .select(
+        'id,program_session_id,position,type,title,notes,objective,block_exercises(id,session_block_id,position,exercise_id,exercise_name,sets,reps,load,rest_time,notes,prescriptions,exercise_library(name,demo_media_path,tracks_external_load))',
+      )
       .in('program_session_id', sessionIds)
       .order('position', { ascending: true }),
     supabase
@@ -362,7 +406,28 @@ export async function fetchProgramPreviewStructure(
       .is('deleted_at', null),
   ])
 
-  const sessionBlocks = (sessionBlocksRes.data ?? []) as PreviewSessionBlockRow[]
+  let sessionBlocks = (sessionBlocksRes.error ? [] : sessionBlocksRes.data ?? []) as Array<
+    PreviewSessionBlockRow & {
+      block_exercises?: Parameters<typeof mapBlockExercisePreviewRow>[0][] | null
+    }
+  >
+  let embeddedBlockExercises: ReturnType<typeof mapBlockExercisePreviewRow>[] | null =
+    sessionBlocksRes.error
+      ? null
+      : sessionBlocks.flatMap((block) =>
+          (block.block_exercises ?? []).map((row) => mapBlockExercisePreviewRow(row)),
+        )
+  if (sessionBlocksRes.error) {
+    const flat = await supabase
+      .from('session_blocks')
+      .select('id,program_session_id,position,type,title,notes,objective')
+      .in('program_session_id', sessionIds)
+      .order('position', { ascending: true })
+    sessionBlocks = (flat.data ?? []) as PreviewSessionBlockRow[]
+    embeddedBlockExercises = null
+  } else {
+    sessionBlocks = sessionBlocks.map(({ block_exercises: _kids, ...block }) => block)
+  }
   const sessionItems = ((sessionItemsRes.data ?? []) as (PreviewSessionItemRow & {
     prescriptions?: unknown
   })[]).map((it) => ({
@@ -383,13 +448,13 @@ export async function fetchProgramPreviewStructure(
 
   const sessionBlockIds = Array.from(new Set([...sessionBlocks.map((b) => b.id), ...blockIdsFromItems]))
 
-  const blockExercisesRaw = await fetchBlockExercisesForPreview(supabase, sessionBlockIds)
+  const blockExercisesRaw =
+    embeddedBlockExercises ?? (await fetchBlockExercisesForPreview(supabase, sessionBlockIds))
 
-  const libraryLookups = await loadExerciseLibraryLookupsForPreview(
-    supabase,
-    blockExercisesRaw,
-    programExercisesRaw
-  )
+  const libraryLookups =
+    opts?.hydrateLibrary === false
+      ? buildExerciseLibraryLookups([])
+      : await loadExerciseLibraryLookupsForPreview(supabase, blockExercisesRaw, programExercisesRaw)
 
   const programExercises = programExercisesRaw.map((row) =>
     hydrateProgramExerciseLibrary(row, libraryLookups)
@@ -398,17 +463,22 @@ export async function fetchProgramPreviewStructure(
     hydrateBlockExerciseLibrary(row, libraryLookups)
   )
 
+  const signMedia = opts?.signMedia !== false
   const mediaPaths: string[] = []
-  for (const pe of programExercises) {
-    const p = pe.exercise_library?.demo_media_path
-    if (p) mediaPaths.push(p)
-  }
-  for (const be of blockExercisesHydrated) {
-    const p = be.exercise_library?.demo_media_path
-    if (p) mediaPaths.push(p)
+  if (signMedia) {
+    for (const pe of programExercises) {
+      const p = pe.exercise_library?.demo_media_path
+      if (p) mediaPaths.push(p)
+    }
+    for (const be of blockExercisesHydrated) {
+      const p = be.exercise_library?.demo_media_path
+      if (p) mediaPaths.push(p)
+    }
   }
 
-  const signedUrlByPath = await signMediaPaths(supabase, mediaPaths)
+  const signedUrlByPath = signMedia
+    ? await signMediaPaths(supabase, mediaPaths)
+    : new Map<string, string>()
 
   const programExercisesWithMedia = programExercises.map((e) => {
     const path = e.exercise_library?.demo_media_path ?? null
@@ -423,12 +493,24 @@ export async function fetchProgramPreviewStructure(
   })
 
   return {
-    weeks,
-    sessions,
     sessionItems,
     sessionBlocks,
     blockExercises,
     programExercises: programExercisesWithMedia,
     units,
   }
+}
+
+export async function fetchProgramPreviewStructure(
+  supabase: SupabaseClient,
+  programId: string,
+  opts?: { signMedia?: boolean; sessionIds?: string[] },
+): Promise<ProgramPreviewStructure> {
+  const { weeks, sessions } = await fetchProgramSchedule(supabase, programId)
+  const allowed = opts?.sessionIds?.length ? new Set(opts.sessionIds) : null
+  const compositionIds = allowed
+    ? sessions.map((s) => s.id).filter((id) => allowed.has(id))
+    : sessions.map((s) => s.id)
+  const composition = await fetchProgramComposition(supabase, compositionIds, opts)
+  return { weeks, sessions, ...composition }
 }

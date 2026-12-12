@@ -1,3 +1,5 @@
+import type { RdvModality, RdvStatus } from '../calendar/rdv'
+import type { SessionOutlineLine } from './planSessions'
 import type { SessionRunStyle } from './sessionRuns'
 
 export type CalendarDay = {
@@ -7,6 +9,21 @@ export type CalendarDay = {
   dayNum: number
   isToday: boolean
   isWeekend: boolean
+}
+
+export type CalendarRdvMeta = {
+  startsAt: string | null
+  endsAt: string | null
+  modality: RdvModality | null
+  location: string | null
+  status: RdvStatus
+  notes: string | null
+  clientMessage: string | null
+}
+
+export type CalendarSessionMeta = {
+  outline: SessionOutlineLine[]
+  weekLabel: string | null
 }
 
 export type CalendarSessionDot = {
@@ -23,6 +40,10 @@ export type CalendarSessionDot = {
     dayDate: string
     validated: boolean
   }
+  rdvMeta?: CalendarRdvMeta
+  sessionMeta?: CalendarSessionMeta
+  /** Séance programme — pour charger le détail au changement de semaine. */
+  outlineSessionId?: string | null
 }
 
 const DAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const
@@ -77,31 +98,28 @@ export function weekRangeLabel(weekStart: Date): string {
   return `${fmt(weekStart)} – ${fmt(end)}`
 }
 
+/** Pastilles calendrier — 4 familles métier (+ nuances internes). */
 export function styleDotClass(
   style: SessionRunStyle | 'todo' | 'rdv' | 'rdv_pending' | 'meal' | 'meal_done'
 ): string {
   switch (style) {
     case 'fait':
-      return 'bg-emerald-500'
     case 'fait_edite':
-      return 'bg-teal-500'
+      return 'bg-emerald-500'
     case 'en_cours':
       return 'bg-sky-500'
     case 'pas_fait':
       return 'bg-amber-500'
-    case 'libre':
-      return 'bg-violet-500'
     case 'rdv':
-      return 'bg-rose-500'
     case 'rdv_pending':
-      return 'bg-orange-400'
+      return 'bg-rose-500'
     case 'meal':
-      return 'bg-lime-500'
     case 'meal_done':
-      return 'bg-emerald-600'
+      return 'bg-lime-500'
+    case 'libre':
     case 'todo':
     default:
-      return 'bg-black/25'
+      return 'bg-[var(--brand)]'
   }
 }
 
@@ -110,25 +128,29 @@ export function styleChipClass(
 ): string {
   switch (style) {
     case 'fait':
-      return 'bg-emerald-50 text-emerald-800 ring-emerald-100'
     case 'fait_edite':
-      return 'bg-teal-50 text-teal-900 ring-teal-100'
+      return 'bg-emerald-500/15 text-emerald-200 ring-emerald-500/25'
     case 'en_cours':
-      return 'bg-sky-50 text-sky-900 ring-sky-100'
+      return 'bg-sky-500/15 text-sky-200 ring-sky-500/25'
     case 'pas_fait':
-      return 'bg-amber-50 text-amber-900 ring-amber-100'
-    case 'libre':
-      return 'bg-violet-50 text-violet-900 ring-violet-100'
+      return 'bg-amber-500/15 text-amber-100 ring-amber-500/25'
     case 'rdv':
-      return 'bg-rose-50 text-rose-900 ring-rose-100'
     case 'rdv_pending':
-      return 'bg-orange-50 text-orange-900 ring-orange-100'
+      return 'bg-rose-500/15 text-rose-200 ring-rose-500/25'
     case 'meal':
-      return 'bg-lime-50 text-lime-900 ring-lime-100'
     case 'meal_done':
-      return 'bg-emerald-50 text-emerald-800 ring-emerald-100'
+      return 'bg-lime-500/15 text-lime-100 ring-lime-500/25'
+    case 'libre':
     case 'todo':
     default:
-      return 'bg-black/5 text-black/55 ring-black/10'
+      return 'bg-[var(--accent)] text-[color:var(--fg)] ring-[var(--border)]'
   }
 }
+
+/** Légende Accueil (repas masqué pour l’instant). */
+export const HOME_CALENDAR_LEGEND = [
+  { key: 'todo', label: 'À faire', dotClass: 'bg-[var(--brand)]' },
+  { key: 'fait', label: 'Fait', dotClass: 'bg-emerald-500' },
+  { key: 'pas_fait', label: 'Non fait', dotClass: 'bg-amber-500' },
+  { key: 'rdv', label: 'RDV', dotClass: 'bg-rose-500' },
+] as const

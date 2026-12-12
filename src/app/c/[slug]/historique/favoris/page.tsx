@@ -48,8 +48,8 @@ export default async function ClientHistoriqueFavorisPage({ params }: Props) {
     <ClientPortalShell {...portalShellProps(ctx)}>
       <div className="mb-3">
         <Link
-          href={`/c/${ctx.slug}/historique`}
-          className="text-xs font-bold text-black/45 hover:text-black/65"
+          href={`/c/${ctx.slug}/historique?tab=exo`}
+          className="text-xs font-bold text-[color:var(--muted)] hover:text-[color:var(--fg)]"
         >
           ← Historique
         </Link>
@@ -60,7 +60,7 @@ export default async function ClientHistoriqueFavorisPage({ params }: Props) {
         rows={rows}
         calendarDays={calendarDays}
         favorisHref={`/c/${ctx.slug}/historique/favoris`}
-        emptyLabel="Aucun favori pour l’instant. Touche l’étoile sur une ligne."
+        emptyLabel="Aucun favori pour l’instant. Touche le cœur sur une ligne."
         title="Favoris"
         subtitle="Exos & blocs épinglés"
         returnToPath={`/c/${ctx.slug}/historique/favoris`}

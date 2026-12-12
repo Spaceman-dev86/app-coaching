@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { CSSProperties } from 'react'
 
+import { ChatAvatar } from '../../../../../components/chat/ChatAvatar'
 import { ChatCallPhoneButton } from '../../../../../components/chat/ChatCallPhoneButton'
 import { ChatThreadWithTools } from '../../../../../components/chat/ChatThreadWithTools'
 import { ClientPortalShell } from '../../../../../components/client-portal/ClientPortalShell'
@@ -9,7 +10,6 @@ import { IconCaret, IconUsers } from '../../../../../components/ui/icons'
 import { portalShellProps, requireClientPortal } from '../../../../../lib/client-portal/context'
 import {
   chatDb,
-  initialsFromName,
   listClientInbox,
   loadCoachDisplayName,
   loadPeerLastReadAt,
@@ -179,13 +179,12 @@ export default async function ClientMessageThreadPage({ params, searchParams }: 
                   >
                     <IconCaret dir="left" />
                   </Link>
-                  <span key="avatar" className="coach-chat__avatar" aria-hidden>
-                    {thread.type === 'group' ? (
-                      <IconUsers size={18} />
-                    ) : (
-                      initialsFromName(title)
-                    )}
-                  </span>
+                  <ChatAvatar
+                    key="avatar"
+                    title={title}
+                    avatarUrl={thread.type === 'dm' ? ctx.coachPhotoUrl : null}
+                    fallback={thread.type === 'group' ? <IconUsers size={18} /> : undefined}
+                  />
                   <div key="meta" className="min-w-0">
                     <p className="truncate text-sm font-extrabold text-[color:var(--fg)]">{title}</p>
                     {thread.type === 'group' ? (

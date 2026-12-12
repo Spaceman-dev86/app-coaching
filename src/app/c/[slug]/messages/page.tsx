@@ -40,6 +40,7 @@ export default async function ClientMessagesPage({ params }: Props) {
         primaryColor={ctx.primaryColor}
         secondaryColor={ctx.secondaryColor}
         coachName={coachName}
+        coachPhotoUrl={ctx.coachPhotoUrl}
         inbox={inbox}
         startCoachDmAction={startCoachDmAction}
       />

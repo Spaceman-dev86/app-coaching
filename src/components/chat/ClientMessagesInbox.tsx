@@ -3,16 +3,18 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
-import { inboxListTime, initialsFromName, type ChatInboxItem } from '../../lib/chat/chat'
+import { inboxListTime, type ChatInboxItem } from '../../lib/chat/chat'
 import { contrastBrandFg } from '../../lib/coach/clientBrandTheme'
 import Button from '../ui/Button'
 import { IconCaret, IconUsers } from '../ui/icons'
+import { ChatAvatar } from './ChatAvatar'
 
 type Props = {
   slug: string
   primaryColor: string
   secondaryColor?: string | null
   coachName: string
+  coachPhotoUrl?: string | null
   inbox: ChatInboxItem[]
   startCoachDmAction: (formData: FormData) => void | Promise<void>
 }
@@ -22,6 +24,7 @@ export function ClientMessagesInbox({
   primaryColor,
   secondaryColor,
   coachName,
+  coachPhotoUrl = null,
   inbox,
   startCoachDmAction,
 }: Props) {
@@ -153,13 +156,11 @@ export function ClientMessagesInbox({
                   href={`/c/${slug}/messages/${item.threadId}`}
                   className={`coach-chat__row ${item.unread ? 'coach-chat__row--unread' : ''}`}
                 >
-                  <span className="coach-chat__avatar" aria-hidden>
-                    {item.kind === 'group' ? (
-                      <IconUsers size={18} />
-                    ) : (
-                      initialsFromName(item.title || coachName)
-                    )}
-                  </span>
+                  <ChatAvatar
+                    title={item.title || coachName}
+                    avatarUrl={item.kind === 'dm' ? coachPhotoUrl : null}
+                    fallback={item.kind === 'group' ? <IconUsers size={18} /> : undefined}
+                  />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="truncate text-sm font-semibold text-[color:var(--fg)]">

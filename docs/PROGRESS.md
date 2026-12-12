@@ -72,6 +72,9 @@
 - (libre)
 
 ## Done (hotfix)
+- Portail client : Séance et Accueil ne chargent plus tout le programme (semaine visible seulement) · auth portail en parallèle · Historique Séance/Programme sans JSON snapshot
+- Portail client : barre de chargement dès le clic (nav, onglets, semaine) — l’écran courant reste, plus d’attente figée
+- Portail client : cache session 20s · programme en 1 requête · listes sans 2e lecture exos · historique 40 dernières séances · profil en parallèle
 - Charge additionnelle : `exercise_library.tracks_external_load` (slice 114, live) · backfill musculation/force (~111 exos) · checkbox fiche coach/admin · snapshot + ClientSetLogPopup (charge même sans Rx)
 - DA mon-app → prestations : revalidate prestations · demo pack ne réécrit plus les couleurs · BrandingLiveSync profile · fallbacks DEFAULT
 - Tags showroom : canon solid brand + brand-fg · démo `/admin/design#showroom-tags`

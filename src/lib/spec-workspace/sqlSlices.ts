@@ -184,6 +184,14 @@ export const SQL_SLICES: SqlSliceMeta[] = [
     summary: 'client_diy_sessions · créer/jouer libre · hub Mes séances',
   },
   {
+    id: '17c_client_diy_soft_delete_rpc',
+    file: 'supabase/migrations/slices/17c_client_diy_soft_delete_rpc.sql',
+    title: '17c — Soft-delete DIY RPC',
+    status: 'done',
+    runNow: false,
+    summary: 'soft_delete_client_diy_session · contourne RLS soft-delete',
+  },
+  {
     id: '18_calendar_rdv',
     file: 'supabase/migrations/slices/18_calendar_rdv.sql',
     title: '18 — Calendrier RDV',

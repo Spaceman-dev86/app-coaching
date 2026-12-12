@@ -128,6 +128,72 @@ export function resolveClientBrandColors(opts: {
   return { primary, secondary, brandFg: contrastBrandFg(primary) }
 }
 
+type ClientPortalBrandCssVars = {
+  ['--brand']: string
+  ['--brand-fg']: string
+  ['--brand-secondary']: string
+  ['--btn-secondary-fg']: string
+  ['--btn-secondary-ring']: string
+  ['--icon-soft-fg']: string
+  ['--icon-solid-bg']: string
+  ['--icon-solid-fg']: string
+}
+
+/** Tokens boutons / IconButton dérivés de la brand (Annuler, ✕ soft…). */
+function brandDerivedUiTokens(primary: string, brandFg: string): Omit<
+  ClientPortalBrandCssVars,
+  '--brand' | '--brand-fg' | '--brand-secondary'
+> {
+  return {
+    ['--btn-secondary-fg']: primary,
+    ['--btn-secondary-ring']: `color-mix(in srgb, ${primary} 50%, transparent)`,
+    ['--icon-soft-fg']: primary,
+    ['--icon-solid-bg']: primary,
+    ['--icon-solid-fg']: brandFg,
+  }
+}
+
+/**
+ * Vars brand pour un portal `document.body` (hors ClientPortalShell).
+ * Sans ça, `on-brand` / secondary / IconButton soft retombent sur Trainly :root.
+ */
+export function clientPortalBrandStyle(
+  primaryColor: string,
+  secondaryColor?: string | null,
+): ClientPortalBrandCssVars {
+  const { primary, secondary, brandFg } = resolveClientBrandColors({
+    primaryColor,
+    secondaryColor,
+  })
+  return {
+    ['--brand']: primary,
+    ['--brand-fg']: brandFg,
+    ['--brand-secondary']: secondary,
+    ...brandDerivedUiTokens(primary, brandFg),
+  }
+}
+
+/** Lit les vars brand du shell `[data-theme]` (Dialog / ConfirmDialog). */
+export function readClientPortalBrandStyleFromDom(): Partial<ClientPortalBrandCssVars> {
+  if (typeof document === 'undefined') return {}
+  const el = document.querySelector('[data-theme]') as HTMLElement | null
+  if (!el) return {}
+  const cs = getComputedStyle(el)
+  const pick = (name: string) => {
+    const v = cs.getPropertyValue(name).trim()
+    return v || undefined
+  }
+  const brand = pick('--brand')
+  const brandFg = pick('--brand-fg') || '#ffffff'
+  if (!brand) return {}
+  return {
+    ['--brand']: brand,
+    ['--brand-fg']: brandFg,
+    ['--brand-secondary']: pick('--brand-secondary'),
+    ...brandDerivedUiTokens(brand, brandFg),
+  }
+}
+
 export function normalizeThemeMode(raw: string | null | undefined): ClientThemeMode {
   return raw === 'light' ? 'light' : 'dark'
 }

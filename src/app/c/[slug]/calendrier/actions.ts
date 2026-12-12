@@ -12,10 +12,26 @@ import {
   type RdvModality,
 } from '../../../../lib/calendar/rdv'
 import { chatDb } from '../../../../lib/chat/chat'
+import { safeInternalPath } from '../../../../lib/navigation/safeReturnTo'
 import { createClient } from '../../../../lib/supabase/server'
 
 function portalBase(slug: string) {
   return `/c/${slug}`
+}
+
+function rdvReturnTo(formData: FormData, slug: string, fallbackQuery?: string) {
+  const base = safeInternalPath(formData.get('return_to'), `${portalBase(slug)}/calendrier`)
+  if (!fallbackQuery) return base
+  const sep = base.includes('?') ? '&' : '?'
+  return `${base}${sep}${fallbackQuery}`
+}
+
+function revalidateRdvPaths(slug: string) {
+  revalidatePath(`${portalBase(slug)}/calendrier`)
+  revalidatePath(`${portalBase(slug)}/coach`)
+  revalidatePath(`${portalBase(slug)}/home`)
+  revalidatePath('/calendar')
+  revalidatePath('/home')
 }
 
 async function requirePortalClient(slug: string) {
@@ -75,19 +91,17 @@ export async function requestRdvAction(formData: FormData) {
 
   const startsAt = parseLocalDateTime(date, time)
   if (!startsAt) {
-    redirect(`${portalBase(slug)}/calendrier?error=${encodeURIComponent('Date / heure invalides')}`)
+    redirect(rdvReturnTo(formData, slug, `error=${encodeURIComponent('Date / heure invalides')}`))
   }
 
   if (new Date(startsAt).getTime() < Date.now() - 60_000) {
     redirect(
-      `${portalBase(slug)}/calendrier?error=${encodeURIComponent('Choisis une date dans le futur')}`
+      rdvReturnTo(formData, slug, `error=${encodeURIComponent('Choisis une date dans le futur')}`)
     )
   }
 
   if (!modality) {
-    redirect(
-      `${portalBase(slug)}/calendrier?error=${encodeURIComponent('Choisis Physique ou Visio')}`
-    )
+    redirect(rdvReturnTo(formData, slug, `error=${encodeURIComponent('Choisis Physique ou Visio')}`))
   }
 
   const ends = new Date(startsAt)
@@ -107,7 +121,7 @@ export async function requestRdvAction(formData: FormData) {
   })
 
   if (error) {
-    redirect(`${portalBase(slug)}/calendrier?error=${encodeURIComponent(error.message)}`)
+    redirect(rdvReturnTo(formData, slug, `error=${encodeURIComponent(error.message)}`))
   }
 
   const summary = [
@@ -121,10 +135,8 @@ export async function requestRdvAction(formData: FormData) {
 
   await notifyCoachRdvRequest(ctx.supabase, ctx.clientId, ctx.userId, summary)
 
-  revalidatePath(`${portalBase(slug)}/calendrier`)
-  revalidatePath(`${portalBase(slug)}/home`)
-  revalidatePath('/calendar')
-  redirect(`${portalBase(slug)}/calendrier?requested=1`)
+  revalidateRdvPaths(slug)
+  redirect(rdvReturnTo(formData, slug, 'requested=1'))
 }
 
 /** Client répond à une proposition coach (pending). */
@@ -135,7 +147,7 @@ export async function respondRdvAction(formData: FormData) {
   if (!slug || !eventId) redirect('/login/client')
 
   if (decision !== 'accepted' && decision !== 'refused') {
-    redirect(`${portalBase(slug)}/calendrier?error=${encodeURIComponent('Décision invalide')}`)
+    redirect(rdvReturnTo(formData, slug, `error=${encodeURIComponent('Décision invalide')}`))
   }
 
   const ctx = await requirePortalClient(slug)
@@ -165,7 +177,7 @@ export async function respondRdvAction(formData: FormData) {
     .is('deleted_at', null)
 
   if (error) {
-    redirect(`${portalBase(slug)}/calendrier?error=${encodeURIComponent(error.message)}`)
+    redirect(rdvReturnTo(formData, slug, `error=${encodeURIComponent(error.message)}`))
   }
 
   if (decision === 'refused' && before) {
@@ -198,12 +210,9 @@ export async function respondRdvAction(formData: FormData) {
     }
   }
 
-  revalidatePath(`${portalBase(slug)}/calendrier`)
-  revalidatePath(`${portalBase(slug)}/home`)
-  revalidatePath('/calendar')
-  revalidatePath('/home')
+  revalidateRdvPaths(slug)
   redirect(
-    `${portalBase(slug)}/calendrier?${decision === 'accepted' ? 'accepted' : 'refused'}=1`
+    rdvReturnTo(formData, slug, decision === 'accepted' ? 'accepted=1' : 'refused=1')
   )
 }
 
@@ -225,7 +234,7 @@ export async function cancelClientRdvAction(formData: FormData) {
     .maybeSingle()
 
   if (!row) {
-    redirect(`${portalBase(slug)}/calendrier?error=${encodeURIComponent('RDV introuvable')}`)
+    redirect(rdvReturnTo(formData, slug, `error=${encodeURIComponent('RDV introuvable')}`))
   }
 
   const canCancel =
@@ -234,7 +243,7 @@ export async function cancelClientRdvAction(formData: FormData) {
 
   if (!canCancel) {
     redirect(
-      `${portalBase(slug)}/calendrier?error=${encodeURIComponent('Impossible d’annuler ce RDV')}`
+      rdvReturnTo(formData, slug, `error=${encodeURIComponent('Impossible d’annuler ce RDV')}`)
     )
   }
 
@@ -248,11 +257,9 @@ export async function cancelClientRdvAction(formData: FormData) {
     .eq('client_id', ctx.clientId)
 
   if (error) {
-    redirect(`${portalBase(slug)}/calendrier?error=${encodeURIComponent(error.message)}`)
+    redirect(rdvReturnTo(formData, slug, `error=${encodeURIComponent(error.message)}`))
   }
 
-  revalidatePath(`${portalBase(slug)}/calendrier`)
-  revalidatePath(`${portalBase(slug)}/home`)
-  revalidatePath('/calendar')
-  redirect(`${portalBase(slug)}/calendrier?cancelled=1`)
+  revalidateRdvPaths(slug)
+  redirect(rdvReturnTo(formData, slug, 'cancelled=1'))
 }

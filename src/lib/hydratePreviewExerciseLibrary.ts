@@ -1,14 +1,22 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+export type NamedExerciseNote = { title: string; body: string }
+
 export type ExerciseLibraryPreviewRow = {
   id: string
   name: string
   demo_media_path: string | null
+  description?: string | null
+  named_notes?: NamedExerciseNote[] | null
+  video_url?: string | null
 }
 
 export type ExerciseLibraryPreviewSlice = {
   name: string
   demo_media_path?: string | null
+  description?: string | null
+  named_notes?: NamedExerciseNote[] | null
+  video_url?: string | null
 }
 
 export function normalizeExerciseNameKey(name: string | null | undefined): string {
@@ -50,22 +58,44 @@ export function resolveExerciseLibrarySlice(
   exerciseName: string | null | undefined,
   existing: ExerciseLibraryPreviewSlice | null | undefined
 ): ExerciseLibraryPreviewSlice | null {
+  function sliceFrom(row: ExerciseLibraryPreviewRow): ExerciseLibraryPreviewSlice {
+    return {
+      name: row.name,
+      demo_media_path: row.demo_media_path,
+      description: row.description ?? null,
+      named_notes: Array.isArray(row.named_notes) ? row.named_notes : null,
+      video_url: row.video_url ?? null,
+    }
+  }
+
   const fromJoin = existing?.name?.trim()
     ? {
         name: existing.name.trim(),
         demo_media_path: existing.demo_media_path ?? null,
+        description: existing.description ?? null,
+        named_notes: Array.isArray(existing.named_notes) ? existing.named_notes : null,
+        video_url: existing.video_url ?? null,
       }
     : null
 
-  if (fromJoin?.demo_media_path) return fromJoin
+  if (
+    fromJoin?.demo_media_path &&
+    fromJoin.description &&
+    Array.isArray(fromJoin.named_notes)
+  ) {
+    return fromJoin
+  }
 
   const id = String(exerciseId ?? '').trim()
   if (id) {
     const byId = lookups.byId.get(id)
     if (byId) {
       return {
-        name: byId.name,
-        demo_media_path: byId.demo_media_path,
+        ...sliceFrom(byId),
+        demo_media_path: byId.demo_media_path ?? fromJoin?.demo_media_path ?? null,
+        description: byId.description ?? fromJoin?.description ?? null,
+        named_notes: byId.named_notes ?? fromJoin?.named_notes ?? null,
+        video_url: byId.video_url ?? fromJoin?.video_url ?? null,
       }
     }
   }
@@ -75,19 +105,27 @@ export function resolveExerciseLibrarySlice(
     const byName = lookups.byName.get(nameKey)
     if (byName) {
       return {
-        name: byName.name,
-        demo_media_path: byName.demo_media_path,
+        ...sliceFrom(byName),
+        demo_media_path: byName.demo_media_path ?? fromJoin?.demo_media_path ?? null,
+        description: byName.description ?? fromJoin?.description ?? null,
+        named_notes: byName.named_notes ?? fromJoin?.named_notes ?? null,
+        video_url: byName.video_url ?? fromJoin?.video_url ?? null,
       }
     }
   }
 
   if (fromJoin) return fromJoin
   if (id && lookups.byId.has(id)) {
-    const row = lookups.byId.get(id)!
-    return { name: row.name, demo_media_path: row.demo_media_path }
+    return sliceFrom(lookups.byId.get(id)!)
   }
   if (nameKey && exerciseName?.trim()) {
-    return { name: exerciseName.trim(), demo_media_path: null }
+    return {
+      name: exerciseName.trim(),
+      demo_media_path: null,
+      description: null,
+      named_notes: null,
+      video_url: null,
+    }
   }
 
   return null
@@ -143,7 +181,7 @@ async function fetchLibraryByIds(
   for (const chunk of chunkArray(unique, 120)) {
     const { data, error } = await supabase
       .from('exercise_library')
-      .select('id,name,demo_media_path')
+      .select('id,name,demo_media_path,description,named_notes,video_url')
       .in('id', chunk)
     if (error) throw error
     for (const row of (data ?? []) as ExerciseLibraryPreviewRow[]) {
@@ -151,6 +189,9 @@ async function fetchLibraryByIds(
         id: row.id,
         name: row.name,
         demo_media_path: row.demo_media_path ?? null,
+        description: row.description ?? null,
+        named_notes: Array.isArray(row.named_notes) ? row.named_notes : null,
+        video_url: row.video_url ?? null,
       })
     }
   }
@@ -168,7 +209,7 @@ async function fetchLibraryByNames(
   for (const chunk of chunkArray(unique, 80)) {
     const { data, error } = await supabase
       .from('exercise_library')
-      .select('id,name,demo_media_path')
+      .select('id,name,demo_media_path,description,named_notes,video_url')
       .in('name', chunk)
     if (error) throw error
     for (const row of (data ?? []) as ExerciseLibraryPreviewRow[]) {
@@ -176,6 +217,9 @@ async function fetchLibraryByNames(
         id: row.id,
         name: row.name,
         demo_media_path: row.demo_media_path ?? null,
+        description: row.description ?? null,
+        named_notes: Array.isArray(row.named_notes) ? row.named_notes : null,
+        video_url: row.video_url ?? null,
       })
     }
   }
@@ -253,7 +297,9 @@ export async function loadExerciseLibraryLookupsForPreview(
       return !row?.demo_media_path
     })
     if (missingKeys.length > 0) {
-      const { data, error } = await supabase.from('exercise_library').select('id,name,demo_media_path')
+      const { data, error } = await supabase
+        .from('exercise_library')
+        .select('id,name,demo_media_path,description,named_notes,video_url')
       if (!error && data) {
         const catalog = (data as ExerciseLibraryPreviewRow[]).filter((row) => {
           const key = normalizeExerciseNameKey(row.name)

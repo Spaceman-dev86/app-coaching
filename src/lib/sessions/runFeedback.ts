@@ -16,6 +16,8 @@ export type SessionRunBlockResult = {
   unit_id: string
   unit_key?: string | null
   value: string
+  /** Note libre client (toujours possible ; requise si unit_key = note). */
+  note?: string | null
 }
 
 export type SessionRunFeedback = {
@@ -37,11 +39,13 @@ export function parseBlockResults(realized: unknown): SessionRunBlockResult[] {
       const unit_id = String(r.unit_id ?? '').trim()
       const value = String(r.value ?? '').trim()
       if (!block_id || !unit_id || !value) return null
+      const noteRaw = r.note != null ? String(r.note).trim() : ''
       return {
         block_id,
         unit_id,
         unit_key: r.unit_key != null ? String(r.unit_key) : null,
         value,
+        note: noteRaw || null,
       } satisfies SessionRunBlockResult
     })
     .filter((x): x is SessionRunBlockResult => Boolean(x))

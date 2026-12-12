@@ -35,7 +35,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     appleWebApp: {
       capable: true,
       title: name,
-      statusBarStyle: 'default',
+      /** Pas de bandeau Safari une fois ajouté à l’écran d’accueil. */
+      statusBarStyle: 'black-translucent',
+    },
+    other: {
+      'mobile-web-app-capable': 'yes',
     },
     icons: {
       icon: [{ url: icon }],

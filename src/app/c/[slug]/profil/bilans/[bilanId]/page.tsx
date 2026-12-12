@@ -1,14 +1,16 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
+import { ClientPortalBrandSubmit } from '../../../../../../components/client-portal/ClientPortalBrandSubmit'
 import { ClientPortalShell } from '../../../../../../components/client-portal/ClientPortalShell'
-import { portalShellProps, requireClientPortal } from '../../../../../../lib/client-portal/context'
+import { SoftIconBell } from '../../../../../../components/design/clientPortalSoftIcons'
 import {
   getInstance,
   isClientEditable,
   statusLabel,
 } from '../../../../../../lib/bilans/bilans'
 import { chatDb } from '../../../../../../lib/chat/chat'
+import { contrastBrandFg } from '../../../../../../lib/coach/clientBrandTheme'
+import { portalShellProps, requireClientPortal } from '../../../../../../lib/client-portal/context'
 import { createClient } from '../../../../../../lib/supabase/server'
 import { createServiceRoleClient } from '../../../../../../lib/supabase/serviceRole'
 import { submitBilanAction } from '../actions'
@@ -61,6 +63,7 @@ export default async function ClientBilanDetailPage({ params, searchParams }: Pr
   const editable = isClientEditable(instance.status, instance.due_at)
   const schema = instance.schema_snapshot
   const payload = instance.payload
+  const brandFg = contrastBrandFg(ctx.primaryColor)
 
   const photoUrls = await Promise.all(
     (payload.photos ?? []).map(async (p) => {
@@ -74,20 +77,19 @@ export default async function ClientBilanDetailPage({ params, searchParams }: Pr
   return (
     <ClientPortalShell {...portalShellProps(ctx)}>
       <div className="grid gap-5">
-        <div>
-          <Link
-            href={`/c/${ctx.slug}/profil/bilans`}
-            className="text-sm font-semibold"
-            style={{ color: ctx.primaryColor }}
-          >
-            ← Bilans
-          </Link>
-          <h1 className="mt-2 text-2xl font-extrabold" style={{ color: ctx.primaryColor }}>
-            {instance.title}
-          </h1>
-          <p className="mt-1 text-sm text-black/55">
-            {statusLabel(instance.status)} · avant le {new Date(instance.due_at).toLocaleDateString('fr-FR')}
-          </p>
+        <div className="flex items-start gap-3">
+          <SoftIconBell size={32} />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-extrabold" style={{ color: ctx.primaryColor }}>
+              {instance.title}
+            </h1>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[color:var(--muted)]">
+              <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold ring-1 ring-[var(--border)]">
+                {statusLabel(instance.status)}
+              </span>
+              <span>avant le {new Date(instance.due_at).toLocaleDateString('fr-FR')}</span>
+            </p>
+          </div>
         </div>
 
         {q.saved ? (
@@ -96,7 +98,9 @@ export default async function ClientBilanDetailPage({ params, searchParams }: Pr
           </div>
         ) : null}
         {q.error ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">{q.error}</div>
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+            {q.error}
+          </div>
         ) : null}
 
         {editable ? (
@@ -105,17 +109,19 @@ export default async function ClientBilanDetailPage({ params, searchParams }: Pr
             <input type="hidden" name="instance_id" value={instance.id} />
 
             {schema.measurements.length ? (
-              <section className="grid gap-3 rounded-2xl border border-black/10 bg-white p-4">
-                <h2 className="text-sm font-extrabold uppercase tracking-wide text-black/40">Mensurations</h2>
+              <section className="grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
+                <h2 className="text-sm font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+                  Mensurations
+                </h2>
                 {schema.measurements.map((m) => (
                   <label key={m.id} className="grid gap-1 text-sm">
-                    <span className="font-semibold">
+                    <span className="font-semibold text-[color:var(--fg)]">
                       {m.label} ({m.unit})
                     </span>
                     <input
                       name={`m_${m.id}`}
                       defaultValue={payload.measurements?.[m.id] ?? ''}
-                      className="rounded-lg border border-black/15 px-3 py-2"
+                      className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[color:var(--fg)]"
                     />
                   </label>
                 ))}
@@ -123,16 +129,18 @@ export default async function ClientBilanDetailPage({ params, searchParams }: Pr
             ) : null}
 
             {schema.questions.length ? (
-              <section className="grid gap-3 rounded-2xl border border-black/10 bg-white p-4">
-                <h2 className="text-sm font-extrabold uppercase tracking-wide text-black/40">Questions</h2>
+              <section className="grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
+                <h2 className="text-sm font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+                  Questions
+                </h2>
                 {schema.questions.map((qq) => (
                   <label key={qq.id} className="grid gap-1 text-sm">
-                    <span className="font-semibold">{qq.label}</span>
+                    <span className="font-semibold text-[color:var(--fg)]">{qq.label}</span>
                     <textarea
                       name={`q_${qq.id}`}
                       rows={3}
                       defaultValue={payload.questions?.[qq.id] ?? ''}
-                      className="rounded-lg border border-black/15 px-3 py-2"
+                      className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[color:var(--fg)]"
                     />
                   </label>
                 ))}
@@ -140,43 +148,58 @@ export default async function ClientBilanDetailPage({ params, searchParams }: Pr
             ) : null}
 
             {schema.photos ? (
-              <section className="grid gap-3 rounded-2xl border border-black/10 bg-white p-4">
-                <h2 className="text-sm font-extrabold uppercase tracking-wide text-black/40">Photos</h2>
+              <section className="grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
+                <h2 className="text-sm font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+                  Photos
+                </h2>
                 {photoUrls.length ? (
                   <ul className="grid grid-cols-2 gap-2">
                     {photoUrls.map((p, i) =>
                       p.url ? (
                         <li key={i}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={p.url} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                          <img
+                            src={p.url}
+                            alt=""
+                            className="aspect-square w-full rounded-lg object-cover"
+                          />
                         </li>
                       ) : null
                     )}
                   </ul>
                 ) : null}
-                <input name="photo" type="file" accept="image/*" multiple className="text-xs" />
+                <input
+                  name="photo"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="text-xs text-[color:var(--muted)]"
+                />
                 <input
                   name="photo_label"
                   placeholder="Libellé optionnel"
-                  className="rounded-lg border border-black/15 px-3 py-2 text-sm"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[color:var(--fg)]"
                 />
               </section>
             ) : null}
 
-            <button
-              type="submit"
-              className="rounded-xl px-4 py-3 text-sm font-bold text-white"
-              style={{ backgroundColor: ctx.primaryColor }}
+            <ClientPortalBrandSubmit
+              primaryColor={ctx.primaryColor}
+              brandFg={brandFg}
+              pendingLabel="Envoi…"
+              className="w-full py-3"
             >
               Envoyer le bilan
-            </button>
+            </ClientPortalBrandSubmit>
           </form>
         ) : (
           <div className="grid gap-4">
             {schema.measurements.length ? (
-              <section className="rounded-2xl border border-black/10 bg-white p-4">
-                <h2 className="text-sm font-extrabold uppercase tracking-wide text-black/40">Mensurations</h2>
-                <ul className="mt-2 grid gap-1 text-sm">
+              <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
+                <h2 className="text-sm font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+                  Mensurations
+                </h2>
+                <ul className="mt-2 grid gap-1 text-sm text-[color:var(--fg)]">
                   {schema.measurements.map((m) => (
                     <li key={m.id}>
                       <strong>{m.label}</strong> : {payload.measurements?.[m.id] || '—'} {m.unit}
@@ -186,27 +209,35 @@ export default async function ClientBilanDetailPage({ params, searchParams }: Pr
               </section>
             ) : null}
             {schema.questions.length ? (
-              <section className="rounded-2xl border border-black/10 bg-white p-4">
-                <h2 className="text-sm font-extrabold uppercase tracking-wide text-black/40">Questions</h2>
+              <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
+                <h2 className="text-sm font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+                  Questions
+                </h2>
                 <ul className="mt-2 grid gap-3 text-sm">
                   {schema.questions.map((qq) => (
                     <li key={qq.id}>
-                      <p className="font-semibold text-black/50">{qq.label}</p>
-                      <p>{payload.questions?.[qq.id] || '—'}</p>
+                      <p className="font-semibold text-[color:var(--muted)]">{qq.label}</p>
+                      <p className="text-[color:var(--fg)]">{payload.questions?.[qq.id] || '—'}</p>
                     </li>
                   ))}
                 </ul>
               </section>
             ) : null}
             {schema.photos && photoUrls.length ? (
-              <section className="rounded-2xl border border-black/10 bg-white p-4">
-                <h2 className="text-sm font-extrabold uppercase tracking-wide text-black/40">Photos</h2>
+              <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
+                <h2 className="text-sm font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+                  Photos
+                </h2>
                 <ul className="mt-2 grid grid-cols-2 gap-2">
                   {photoUrls.map((p, i) =>
                     p.url ? (
                       <li key={i}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.url} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                        <img
+                          src={p.url}
+                          alt=""
+                          className="aspect-square w-full rounded-lg object-cover"
+                        />
                       </li>
                     ) : null
                   )}

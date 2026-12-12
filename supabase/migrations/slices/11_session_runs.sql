@@ -94,7 +94,8 @@ with check (coach_id = auth.uid() or public.is_platform_admin());
 drop policy if exists "session_runs_client_select" on public.session_runs;
 create policy "session_runs_client_select"
 on public.session_runs for select to authenticated
-using (public.is_my_client_row(client_id) and deleted_at is null);
+-- Pas de filtre deleted_at : soft-delete UPDATE doit pouvoir re-SELECT la ligne (PostgREST).
+using (public.is_my_client_row(client_id));
 
 drop policy if exists "session_runs_client_insert" on public.session_runs;
 create policy "session_runs_client_insert"

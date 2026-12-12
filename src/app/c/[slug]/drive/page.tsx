@@ -1,8 +1,10 @@
-import Link from 'next/link'
 import { Suspense } from 'react'
 
+import { ClientPortalSoftEmpty } from '../../../../components/client-portal/ClientPortalSoftEmpty'
 import { ClientPortalShell } from '../../../../components/client-portal/ClientPortalShell'
 import { PortalDriveLink, PortalDrivePending } from '../../../../components/client-portal/PortalDrivePending'
+import { SoftIconDrive, SoftIconFile } from '../../../../components/design/clientPortalSoftIcons'
+import { contrastBrandFg } from '../../../../lib/coach/clientBrandTheme'
 import {
   portalShellProps,
   requireClientPortal,
@@ -35,6 +37,7 @@ export default async function ClientDrivePage({ params, searchParams }: Props) {
 
   const ctx = await requireClientPortal(supabase, slug, user?.id)
   requirePortalModule(ctx, 'drive')
+  const brandFg = contrastBrandFg(ctx.primaryColor)
 
   let tree: Awaited<ReturnType<typeof loadClientDriveTree>> | null = null
   let loadError: string | null = null
@@ -62,16 +65,18 @@ export default async function ClientDrivePage({ params, searchParams }: Props) {
           <div className="grid gap-5">
             <div>
               <h1 className="text-2xl font-extrabold" style={{ color: ctx.primaryColor }}>
-                Docs
+                Drive
               </h1>
-              <p className="mt-1 text-sm text-black/55">Fichiers partagés par ton coach · lecture seule</p>
+              <p className="mt-1 text-sm text-[color:var(--muted)]">
+                Fichiers partagés par ton coach · lecture seule
+              </p>
             </div>
 
-            {tree ? (
-              <nav className="flex flex-wrap items-center gap-1 text-xs font-semibold text-black/45">
+            {tree?.folderId ? (
+              <nav className="flex flex-wrap items-center gap-1 text-xs font-semibold text-[color:var(--muted)]">
                 {tree.breadcrumb.map((b, i) => (
                   <span key={`${b.id}-${i}`} className="flex items-center gap-1">
-                    {i > 0 ? <span>/</span> : null}
+                    {i > 0 ? <span className="opacity-50">/</span> : null}
                     {b.id ? (
                       <PortalDriveLink
                         href={`${base}?folder=${b.id}`}
@@ -81,16 +86,20 @@ export default async function ClientDrivePage({ params, searchParams }: Props) {
                         {b.name}
                       </PortalDriveLink>
                     ) : (
-                      <PortalDriveLink href={base} className="hover:underline" style={{ color: ctx.primaryColor }}>
-                        {b.name}
+                      <PortalDriveLink
+                        href={base}
+                        className="hover:underline"
+                        style={{ color: ctx.primaryColor }}
+                      >
+                        {b.name === 'Docs' ? 'Drive' : b.name}
                       </PortalDriveLink>
                     )}
                   </span>
                 ))}
                 {tree.folderName ? (
                   <span className="flex items-center gap-1">
-                    <span>/</span>
-                    <span className="text-[#1a1220]">{tree.folderName}</span>
+                    <span className="opacity-50">/</span>
+                    <span className="text-[color:var(--fg)]">{tree.folderName}</span>
                   </span>
                 ) : null}
               </nav>
@@ -99,10 +108,9 @@ export default async function ClientDrivePage({ params, searchParams }: Props) {
             {tree?.folderId ? (
               <PortalDriveLink
                 href={tree.parentId ? `${base}?folder=${tree.parentId}` : base}
-                className="inline-flex w-fit text-sm font-semibold hover:underline"
-                style={{ color: ctx.primaryColor }}
+                className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-[color:var(--muted)] hover:underline"
               >
-                ← Retour
+                <span aria-hidden>‹</span> Dossier parent
               </PortalDriveLink>
             ) : null}
 
@@ -113,24 +121,34 @@ export default async function ClientDrivePage({ params, searchParams }: Props) {
             ) : null}
 
             {tree && !tree.folders.length && !filesWithUrls.length && !loadError ? (
-              <p className="text-sm text-black/45">
-                {tree.folderId ? 'Ce dossier est vide.' : 'Aucun document partagé pour l’instant.'}
-              </p>
+              <ClientPortalSoftEmpty Icon={SoftIconDrive}>
+                {tree.folderId
+                  ? 'Ce dossier est vide.'
+                  : 'Aucun document partagé pour l’instant.'}
+              </ClientPortalSoftEmpty>
             ) : null}
 
             {tree?.folders.length ? (
               <section className="grid gap-2">
-                <h2 className="text-xs font-extrabold uppercase tracking-wide text-black/40">Dossiers</h2>
+                <h2 className="text-xs font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+                  Dossiers
+                </h2>
                 <ul className="grid gap-2">
                   {tree.folders.map((f) => (
                     <li key={f.id}>
                       <PortalDriveLink
                         href={`${base}?folder=${f.id}`}
-                        className="flex items-center justify-between gap-2 rounded-2xl border border-black/10 bg-white px-4 py-3 shadow-sm"
+                        className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-da-sm"
                       >
-                        <span className="truncate font-semibold text-[#1a1220]">📁 {f.name}</span>
-                        <span className="text-xs font-bold" style={{ color: ctx.primaryColor }}>
-                          Ouvrir →
+                        <SoftIconDrive size={28} />
+                        <span className="min-w-0 flex-1 truncate font-semibold text-[color:var(--fg)]">
+                          {f.name}
+                        </span>
+                        <span
+                          className="text-xs font-bold"
+                          style={{ color: ctx.primaryColor }}
+                        >
+                          ›
                         </span>
                       </PortalDriveLink>
                     </li>
@@ -141,18 +159,25 @@ export default async function ClientDrivePage({ params, searchParams }: Props) {
 
             {filesWithUrls.length ? (
               <section className="grid gap-2">
-                <h2 className="text-xs font-extrabold uppercase tracking-wide text-black/40">Fichiers</h2>
+                <h2 className="text-xs font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+                  Fichiers
+                </h2>
                 <ul className="grid gap-2">
                   {filesWithUrls.map((f) => {
                     const canPreview = isPreviewableMime(f.mime_type, f.name)
                     return (
                       <li
                         key={f.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/10 bg-white px-4 py-3 shadow-sm"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-da-sm"
                       >
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-[#1a1220]">{f.name}</p>
-                          <p className="text-xs text-black/40">{formatBytes(f.size_bytes)}</p>
+                        <div className="flex min-w-0 items-start gap-3">
+                          <SoftIconFile size={28} />
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-[color:var(--fg)]">{f.name}</p>
+                            <p className="text-xs text-[color:var(--muted)]">
+                              {formatBytes(f.size_bytes)}
+                            </p>
+                          </div>
                         </div>
                         {f.url ? (
                           <div className="flex flex-wrap items-center gap-2">
@@ -161,8 +186,8 @@ export default async function ClientDrivePage({ params, searchParams }: Props) {
                                 href={f.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="rounded-lg px-3 py-1.5 text-xs font-bold text-white"
-                                style={{ backgroundColor: ctx.primaryColor }}
+                                className="rounded-lg px-3 py-1.5 text-xs font-bold on-brand"
+                                style={{ backgroundColor: ctx.primaryColor, color: brandFg }}
                               >
                                 Ouvrir
                               </a>
@@ -170,13 +195,13 @@ export default async function ClientDrivePage({ params, searchParams }: Props) {
                             <a
                               href={f.url}
                               download={f.name}
-                              className="rounded-lg border border-black/10 bg-white px-3 py-1.5 text-xs font-bold text-[#1a1220]"
+                              className="rounded-lg border border-[var(--border)] bg-[var(--accent)] px-3 py-1.5 text-xs font-bold text-[color:var(--fg)]"
                             >
                               Télécharger
                             </a>
                           </div>
                         ) : (
-                          <span className="text-xs text-black/35">Indisponible</span>
+                          <span className="text-xs text-[color:var(--muted)]">Indisponible</span>
                         )}
                       </li>
                     )
@@ -184,10 +209,6 @@ export default async function ClientDrivePage({ params, searchParams }: Props) {
                 </ul>
               </section>
             ) : null}
-
-            <Link href={`/c/${ctx.slug}/home`} className="text-center text-sm font-semibold" style={{ color: ctx.primaryColor }}>
-              ← Accueil
-            </Link>
           </div>
         </PortalDrivePending>
       </Suspense>

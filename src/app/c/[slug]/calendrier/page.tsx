@@ -186,7 +186,10 @@ export default async function ClientCalendrierPage({ params, searchParams }: Pro
           </div>
         ) : null}
 
-        <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
+        <section
+          id="proposer"
+          className="scroll-mt-24 rounded-2xl border border-black/10 bg-white p-4 shadow-sm"
+        >
           <h2 className="text-sm font-extrabold" style={{ color: ctx.primaryColor }}>
             Proposer un RDV
           </h2>

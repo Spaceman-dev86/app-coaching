@@ -1,9 +1,17 @@
 import Link from 'next/link'
 
+import { ClientCoachRdvCalendar } from '../../../../components/client-portal/ClientCoachRdvCalendar'
 import { ClientPortalShell } from '../../../../components/client-portal/ClientPortalShell'
-import { IconCalendar, IconChat } from '../../../../components/ui'
-import { portalShellProps, requireClientPortal } from '../../../../lib/client-portal/context'
-import { formatPriceCents, parseModules } from '../../../../lib/prestations/modules'
+import { SoftIconChat, SoftIconDrive } from '../../../../components/design/clientPortalSoftIcons'
+import { contrastBrandFg } from '../../../../lib/coach/clientBrandTheme'
+import { listClientEvents, rdvDateIso } from '../../../../lib/calendar/rdv'
+import { toCoachRdvEvent } from '../../../../lib/client-portal/coachRdv'
+import {
+  hasPortalModule,
+  portalShellProps,
+  requireClientPortal,
+} from '../../../../lib/client-portal/context'
+import { startOfWeekMonday, toIsoDate } from '../../../../lib/client-portal/weekCalendar'
 import { createClient } from '../../../../lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
@@ -20,101 +28,114 @@ export default async function ClientCoachPage({ params }: Props) {
   } = await supabase.auth.getUser()
 
   const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const brandFg = contrastBrandFg(ctx.primaryColor)
 
-  const { data: prestations } = await supabase
-    .from('prestations')
-    .select('id, name, description, price_cents, pricing_type, modules')
+  const { data: publicProfile } = await supabase
+    .from('coach_public_profile')
+    .select('public_name, tagline')
     .eq('coach_id', ctx.coachId)
-    .eq('showroom_visible', true)
-    .eq('status', 'active')
-    .is('deleted_at', null)
-    .order('name', { ascending: true })
+    .maybeSingle()
+
+  const coachName = publicProfile?.public_name?.trim() || ctx.appName
+  const coachPhoto = ctx.coachPhotoUrl
+  const tagline = publicProfile?.tagline?.trim() || null
+
+  let rdvEvents: Awaited<ReturnType<typeof listClientEvents>> = []
+  try {
+    rdvEvents = await listClientEvents(supabase, ctx.client.id)
+  } catch {
+    rdvEvents = []
+  }
+
+  const coachRdvEvents = rdvEvents
+    .filter((ev) => ['accepted', 'pending', 'requested'].includes(ev.status))
+    .map((ev) => {
+      const dateIso = rdvDateIso(ev.starts_at)
+      if (!dateIso) return null
+      return toCoachRdvEvent(ev, dateIso)
+    })
+    .filter((e): e is NonNullable<typeof e> => Boolean(e))
+
+  const weekStartIso = toIsoDate(startOfWeekMonday(new Date()))
+  const canDrive = hasPortalModule(ctx, 'drive')
 
   return (
     <ClientPortalShell {...portalShellProps(ctx)}>
       <div className="grid gap-5">
-        <div className="flex items-center gap-3">
-          {ctx.logoUrl ? (
+        <div className="flex items-center gap-4">
+          {coachPhoto ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={ctx.logoUrl}
+              src={coachPhoto}
               alt=""
-              className="h-14 w-14 rounded-full border border-black/10 object-cover"
+              className="h-20 w-20 shrink-0 rounded-full object-cover shadow-da-md ring-2 ring-[var(--border)]"
             />
           ) : (
             <div
-              className="flex h-14 w-14 items-center justify-center rounded-full text-xl font-bold text-white"
-              style={{ background: ctx.primaryColor }}
+              className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full text-2xl font-extrabold on-brand shadow-da-md"
+              style={{ background: ctx.primaryColor, color: brandFg }}
             >
-              {ctx.appName.slice(0, 1).toUpperCase()}
+              {coachName.slice(0, 1).toUpperCase()}
             </div>
           )}
-          <div>
-            <h1 className="text-2xl font-extrabold" style={{ color: ctx.primaryColor }}>
-              Coach
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl font-extrabold leading-tight" style={{ color: ctx.primaryColor }}>
+              {coachName}
             </h1>
-            <p className="mt-1 text-sm text-black/55">Offres &amp; showroom · {ctx.appName}</p>
+            {tagline ? (
+              <p className="mt-0.5 text-sm text-[color:var(--muted)]">{tagline}</p>
+            ) : (
+              <p className="mt-0.5 text-sm text-[color:var(--muted)]">Ton coach</p>
+            )}
+            <Link
+              href={`/c/${ctx.slug}/showroom`}
+              className="mt-2 inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-bold shadow-da-sm"
+              style={{ color: ctx.primaryColor }}
+            >
+              Showroom
+              <span aria-hidden className="opacity-70">
+                ›
+              </span>
+            </Link>
           </div>
         </div>
 
-        {/* Spec : 1 entrée Messages (inbox 1:1 + groupes coach) · pas de 2e CTA « Écrire » ici */}
-        <div className="grid gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <Link
             href={`/c/${ctx.slug}/messages`}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-sm"
-            style={{ backgroundColor: ctx.primaryColor }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold shadow-da-sm on-brand"
+            style={{ backgroundColor: ctx.primaryColor, color: brandFg }}
           >
-            <IconChat size={18} className="shrink-0" />
+            <SoftIconChat size={22} />
             Messages
           </Link>
-          <Link
-            href={`/c/${ctx.slug}/calendrier`}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-black/10 bg-white px-4 py-3 text-sm font-semibold shadow-sm"
-            style={{ color: ctx.primaryColor }}
-          >
-            <IconCalendar size={18} className="shrink-0" />
-            RDV — demandes &amp; file
-          </Link>
-          <Link
-            href={`/c/${ctx.slug}/showroom`}
-            className="rounded-xl border border-black/10 bg-white px-4 py-3 text-center text-sm font-semibold shadow-sm"
-            style={{ color: ctx.primaryColor }}
-          >
-            Voir le showroom public →
-          </Link>
+          {canDrive ? (
+            <Link
+              href={`/c/${ctx.slug}/drive`}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm font-bold shadow-da-sm"
+              style={{ color: ctx.primaryColor }}
+            >
+              <SoftIconDrive size={22} />
+              Drive
+            </Link>
+          ) : (
+            <Link
+              href={`/c/${ctx.slug}/home?module=locked`}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm font-bold opacity-55 shadow-da-sm"
+              style={{ color: ctx.primaryColor }}
+            >
+              <SoftIconDrive size={22} />
+              Drive
+            </Link>
+          )}
         </div>
 
-        {!prestations?.length ? (
-          <p className="text-sm text-black/45">Aucune offre publiée.</p>
-        ) : (
-          <ul className="grid gap-3">
-            {prestations.map((p) => {
-              const mods = parseModules(p.modules)
-              return (
-                <li key={p.id}>
-                  <Link
-                    href={`/c/${ctx.slug}/showroom/${p.id}`}
-                    className="block rounded-2xl border border-black/10 bg-white p-4 shadow-sm"
-                  >
-                    <div className="flex justify-between gap-2">
-                      <p className="font-extrabold" style={{ color: ctx.primaryColor }}>
-                        {p.name}
-                      </p>
-                      <p className="text-sm font-bold">{formatPriceCents(p.price_cents)}</p>
-                    </div>
-                    {p.description ? (
-                      <p className="mt-1 line-clamp-2 text-sm text-black/55">{p.description}</p>
-                    ) : null}
-                    <p className="mt-2 text-xs text-black/40">
-                      {p.pricing_type === 'renewable' ? 'Mensuel' : 'Unique'}
-                      {mods.length ? ` · ${mods.join(', ')}` : ''}
-                    </p>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        )}
+        <ClientCoachRdvCalendar
+          slug={ctx.slug}
+          primaryColor={ctx.primaryColor}
+          events={coachRdvEvents}
+          initialWeekStartIso={weekStartIso}
+        />
       </div>
     </ClientPortalShell>
   )

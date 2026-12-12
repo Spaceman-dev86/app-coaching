@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { CSSProperties } from 'react'
 
+import { ClientPortalShell } from '../../../../../components/client-portal/ClientPortalShell'
 import { ShowroomInterestCta } from '../../../../../components/showroom/ShowroomInterestCta'
 import { ShowroomTrackedRef } from '../../../../../components/showroom/ShowroomTrackedRef'
 import { hasPasswordSet } from '../../../../../lib/auth/password'
@@ -13,6 +14,10 @@ import {
   normalizeThemeMode,
 } from '../../../../../lib/coach/clientBrandTheme'
 import { DEFAULT_CLIENT_PRIMARY_COLOR } from '../../../../../lib/coach/defaultClientPrimaryColor'
+import {
+  portalShellProps,
+  requireClientPortal,
+} from '../../../../../lib/client-portal/context'
 import {
   resolveDriveIds,
   resolveNutritionIds,
@@ -291,67 +296,23 @@ export default async function ShowroomPrestationPage({ params, searchParams }: P
     ['--brand-fg']: brandFg,
   } as CSSProperties
 
-  return (
-    <main
-      data-theme={themeMode}
-      className={`min-h-screen text-[color:var(--fg)] ${pageBg}`}
-      style={shellStyle}
-    >
-      <ShowroomTrackedRef coachId={branding.coach_id} refCode={effectiveRef} brand={brand} />
-      <header className="relative z-[2] border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-5 md:px-6">
-          <div className="flex items-center gap-3">
-            {coachPhoto ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={coachPhoto}
-                alt=""
-                className="h-10 w-10 rounded-full object-cover ring-1 ring-[var(--border)]"
-              />
-            ) : (
-              <div
-                className="flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold"
-                style={{ background: brand, color: brandFg }}
-              >
-                {coachName.slice(0, 1).toUpperCase()}
-              </div>
-            )}
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-                <Link href={withRef(`/c/${slug}/showroom`, effectiveRef)} className="hover:underline">
-                  Showroom
-                </Link>
-              </p>
-              <h1 className="text-xl font-extrabold text-[color:var(--fg)]">{coachName}</h1>
-            </div>
-          </div>
-          {canEnterPortal ? (
-            <Link
-              href={`/c/${slug}/home`}
-              className="shrink-0 rounded-lg px-3 py-2 text-sm font-bold"
-              style={{ background: brand, color: brandFg }}
-            >
-              Entrer dans l’app
-            </Link>
-          ) : (
-            <Link
-              href={rejoindreHref}
-              className="shrink-0 rounded-lg px-3 py-2 text-sm font-bold"
-              style={{ background: brand, color: brandFg }}
-            >
-              Me connecter
-            </Link>
-          )}
-        </div>
-      </header>
+  const portalCtx =
+    canEnterPortal && user
+      ? await requireClientPortal(supabase, slug, user.id)
+      : null
 
-      <div className="relative z-[2] mx-auto grid max-w-3xl gap-6 px-4 py-8 md:px-6">
-        <Link
-          href={withRef(`/c/${slug}/showroom`, effectiveRef)}
-          className="text-sm font-semibold text-[color:var(--muted)] hover:underline"
-        >
-          ← Toutes les offres
-        </Link>
+  const backToOffers = (
+    <Link
+      href={withRef(`/c/${slug}/showroom`, effectiveRef)}
+      className="text-sm font-semibold text-[color:var(--muted)] hover:underline"
+    >
+      ← Mes offres
+    </Link>
+  )
+
+  const offerBody = (
+    <>
+      {backToOffers}
 
         {justPaid ? (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
@@ -609,6 +570,63 @@ export default async function ShowroomPrestationPage({ params, searchParams }: P
             ) : null}
           </div>
         </article>
+    </>
+  )
+
+  if (portalCtx) {
+    return (
+      <ClientPortalShell {...portalShellProps(portalCtx)}>
+        <div className="grid gap-5">{offerBody}</div>
+      </ClientPortalShell>
+    )
+  }
+
+  return (
+    <main
+      data-theme={themeMode}
+      className={`min-h-screen text-[color:var(--fg)] ${pageBg}`}
+      style={shellStyle}
+    >
+      <ShowroomTrackedRef coachId={branding.coach_id} refCode={effectiveRef} brand={brand} />
+      <header className="relative z-[2] border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-5 md:px-6">
+          <div className="flex items-center gap-3">
+            {coachPhoto ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={coachPhoto}
+                alt=""
+                className="h-10 w-10 rounded-full object-cover ring-1 ring-[var(--border)]"
+              />
+            ) : (
+              <div
+                className="flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold"
+                style={{ background: brand, color: brandFg }}
+              >
+                {coachName.slice(0, 1).toUpperCase()}
+              </div>
+            )}
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+                <Link href={withRef(`/c/${slug}/showroom`, effectiveRef)} className="hover:underline">
+                  Showroom
+                </Link>
+              </p>
+              <h1 className="text-xl font-extrabold text-[color:var(--fg)]">{coachName}</h1>
+            </div>
+          </div>
+          <Link
+            href={rejoindreHref}
+            className="shrink-0 rounded-lg px-3 py-2 text-sm font-bold"
+            style={{ background: brand, color: brandFg }}
+          >
+            Me connecter
+          </Link>
+        </div>
+      </header>
+
+      <div className="relative z-[2] mx-auto grid max-w-3xl gap-6 px-4 py-8 md:px-6">
+        {offerBody}
       </div>
     </main>
   )

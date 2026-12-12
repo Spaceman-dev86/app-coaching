@@ -11,15 +11,15 @@ import {
 import { ClientMessageDialog } from '@/src/components/chat/ClientMessageDialog'
 import { EmptyState, IconEdit, IconSend } from '@/src/components/ui'
 import {
+  DemandRealizedStack,
+  LevelDot,
+} from '@/src/components/sessions/DemandRealizedStack'
+import {
   complianceDotClass,
-  complianceLabel,
-  complianceTextClass,
-  type ComplianceLevel,
   type PlanFicheBlockView,
   type PlanFicheCoachComment,
   type PlanFicheData,
   type PlanFicheExerciseView,
-  type PlanFicheRealizedLine,
   type PlanFicheSessionView,
 } from '@/src/lib/programs/loadPlanFiche'
 
@@ -46,47 +46,15 @@ function formatCommentDate(iso: string) {
   })
 }
 
-function LevelDot({ level }: { level: ComplianceLevel }) {
-  if (level === 'neutre') return null
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-[11px] ${complianceTextClass(level)}`}>
-      <span className={`inline-block h-2 w-2 rounded-full ${complianceDotClass(level)}`} />
-      {complianceLabel(level)}
-    </span>
-  )
-}
-
-function DemandRealizedStack({
-  demand,
-  realized,
-}: {
-  demand: { text: string; coachNote?: string | null }
-  realized: PlanFicheRealizedLine
-}) {
-  return (
-    <div className="mt-1 space-y-0.5">
-      <p className="whitespace-pre-line text-xs italic text-[color:var(--muted)]">{demand.text}</p>
-      {demand.coachNote ? (
-        <p className="text-xs italic text-[color:var(--muted)]">{demand.coachNote}</p>
-      ) : null}
-
-      {realized.summary ? (
-        <p className="text-xs font-bold text-[color:var(--fg)]">{realized.summary}</p>
-      ) : null}
-
-      {realized.rows.length ? (
-        <ul className="space-y-0.5">
-          {realized.rows.map((row, i) => (
-            <li key={i} className="text-xs font-bold text-[color:var(--fg)]">
-              {row.text}
-            </li>
-          ))}
-        </ul>
-      ) : !realized.summary ? (
-        <p className="text-xs font-bold text-[color:var(--fg)]">—</p>
-      ) : null}
-    </div>
-  )
+function formatSessionDay(iso: string | null | undefined): string | null {
+  if (!iso) return null
+  const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleDateString('fr-FR', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })
 }
 
 function ExerciseBlock({ item }: { item: PlanFicheExerciseView }) {
@@ -170,13 +138,9 @@ function SessionDetail({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
-  const dateLabel = session.actualDate || session.scheduledDate
-  const dateFmt = dateLabel
-    ? new Date(dateLabel.length === 10 ? `${dateLabel}T12:00:00` : dateLabel).toLocaleDateString(
-        'fr-FR',
-        { weekday: 'short', day: '2-digit', month: 'short' },
-      )
-    : null
+  const plannedFmt = formatSessionDay(session.scheduledDate)
+  const actualFmt = formatSessionDay(session.actualDate)
+  const isPasFait = session.style === 'pas_fait'
 
   const canEdit =
     Boolean(programId && session.sessionId && session.isFuture)
@@ -204,20 +168,43 @@ function SessionDetail({
     <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-base font-extrabold text-[color:var(--fg)]">{session.title}</h2>
-          {dateFmt ? (
-            <p className="text-[11px] text-[color:var(--muted)]">
-              {dateFmt}
-              {session.actualDate &&
-              session.scheduledDate &&
-              session.actualDate !== session.scheduledDate
-                ? ` · prévu ${session.scheduledDate}`
-                : null}
-              {session.isFuture ? ' · à venir' : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-extrabold text-[color:var(--fg)]">{session.title}</h2>
+            {session.isLate ? (
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-700 ring-1 ring-amber-500/25">
+                Décalé
+              </span>
+            ) : null}
+            {isPasFait ? (
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-700 ring-1 ring-amber-500/25">
+                Pas fait
+              </span>
+            ) : null}
+          </div>
+          {session.isFuture ? (
+            <p className="mt-0.5 text-[11px] text-[color:var(--muted)]">
+              {plannedFmt ? `Prévue · ${plannedFmt}` : 'À venir'}
             </p>
-          ) : session.isFuture ? (
-            <p className="text-[11px] text-[color:var(--muted)]">À venir</p>
-          ) : null}
+          ) : (
+            <div className="mt-0.5 grid gap-0.5 text-[11px] text-[color:var(--muted)]">
+              {plannedFmt ? (
+                <p>
+                  <span className="font-semibold text-[color:var(--fg)]/70">Prévue · </span>
+                  {plannedFmt}
+                </p>
+              ) : null}
+              {actualFmt ? (
+                <p>
+                  <span className="font-semibold text-[color:var(--fg)]/70">
+                    {session.isLate ? 'Faite en décalé · ' : 'Faite · '}
+                  </span>
+                  {actualFmt}
+                </p>
+              ) : isPasFait ? (
+                <p>Encore ouverte pour le client</p>
+              ) : null}
+            </div>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <LevelDot level={session.level} />

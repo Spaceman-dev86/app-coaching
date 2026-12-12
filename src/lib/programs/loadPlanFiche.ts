@@ -1,66 +1,44 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import {
-  type ItemRunStatus,
+  isSessionDoneLate,
+  reconcileCalendarPlanPasFait,
+} from '@/src/lib/client-portal/calendarPlanTiming'
+import { runRealizationDateIso } from '@/src/lib/client-portal/planSessions'
+import {
   type SessionRunRealized,
   type SessionRunSnapshot,
   type SessionRunStyle,
-  type SnapshotBlock,
-  type SnapshotExercise,
-  type SnapshotItem,
   buildSessionSnapshot,
 } from '@/src/lib/client-portal/sessionRuns'
 import { fetchProgramPreviewStructure } from '@/src/lib/fetchProgramPreviewStructure'
+import {
+  buildRunCompositionItems,
+  complianceDotClass,
+  complianceLabel,
+  complianceTextClass,
+  styleToLevel,
+  type ComplianceLevel,
+  type PlanFicheBlockExerciseView,
+  type PlanFicheBlockView,
+  type PlanFicheDemandLine,
+  type PlanFicheExerciseView,
+  type PlanFicheItemView,
+  type PlanFicheRealizedLine,
+  type PlanFicheRealizedRow,
+} from '@/src/lib/sessions/runCompositionView'
 
-export type ComplianceLevel = 'conforme' | 'adapte' | 'non_fait' | 'neutre'
-
-export type PlanFicheDemandLine = {
-  text: string
-  coachNote?: string | null
+export type {
+  ComplianceLevel,
+  PlanFicheBlockExerciseView,
+  PlanFicheBlockView,
+  PlanFicheDemandLine,
+  PlanFicheExerciseView,
+  PlanFicheItemView,
+  PlanFicheRealizedLine,
+  PlanFicheRealizedRow,
 }
-
-/** Une ligne réalisée : métrique série ou note (même format S#) */
-export type PlanFicheRealizedRow = {
-  kind: 'set' | 'note' | 'status'
-  text: string
-}
-
-export type PlanFicheRealizedLine = {
-  /** Résumé si pas de sets (Fait / Non fait…) */
-  summary: string | null
-  rows: PlanFicheRealizedRow[]
-  level: ComplianceLevel
-  /** true si le coach n’avait rien prescrit (RX vide). */
-  noDemand: boolean
-}
-
-export type PlanFicheExerciseView = {
-  id: string
-  kind: 'exercise'
-  name: string
-  demand: PlanFicheDemandLine
-  realized: PlanFicheRealizedLine
-}
-
-export type PlanFicheBlockExerciseView = {
-  id: string
-  name: string
-  demand: PlanFicheDemandLine
-  realized: PlanFicheRealizedLine
-}
-
-export type PlanFicheBlockView = {
-  id: string
-  kind: 'block'
-  title: string
-  type: string
-  coachNotes: string | null
-  level: ComplianceLevel
-  exercises: PlanFicheBlockExerciseView[]
-  blockNote: string | null
-}
-
-export type PlanFicheItemView = PlanFicheExerciseView | PlanFicheBlockView
+export { complianceDotClass, complianceLabel, complianceTextClass }
 
 export type PlanFicheSessionView = {
   key: string
@@ -72,6 +50,8 @@ export type PlanFicheSessionView = {
   style: SessionRunStyle | null
   level: ComplianceLevel
   isFuture: boolean
+  /** Faite après le jour prévu (calendrier). */
+  isLate: boolean
   sessionComment: string | null
   coachComments: PlanFicheCoachComment[]
   items: PlanFicheItemView[]
@@ -123,207 +103,13 @@ function formatDate(iso: string | null | undefined) {
   })
 }
 
-function formatDemandExercise(item: SnapshotExercise): string {
-  if (item.rx_lines?.length) return item.rx_lines.join('\n')
-  const rx =
-    item.sets != null && item.sets !== '' && item.reps != null && item.reps !== ''
-      ? `${item.sets}×${item.reps}`
-      : [item.sets != null && item.sets !== '' ? `${item.sets} sér.` : null, item.reps != null && item.reps !== '' ? `${item.reps} reps` : null]
-          .filter(Boolean)
-          .join(' ')
-  return [rx || null, item.load || null, item.rpe != null ? `RPE ${item.rpe}` : null, item.rest_time ? `repos ${item.rest_time}` : null, item.tempo ? `tempo ${item.tempo}` : null]
-    .filter(Boolean)
-    .join(' · ')
-}
-
-function formatDemandBlockEx(ex: SnapshotBlock['exercises'][number]): string {
-  if (ex.rx_lines?.length) return ex.rx_lines.join('\n')
-  const rx =
-    ex.sets != null && ex.sets !== '' && ex.reps != null && ex.reps !== ''
-      ? `${ex.sets}×${ex.reps}`
-      : [ex.sets != null && ex.sets !== '' ? `${ex.sets} sér.` : null, ex.reps != null && ex.reps !== '' ? `${ex.reps} reps` : null]
-          .filter(Boolean)
-          .join(' ')
-  return [rx || null, ex.load_text || null, ex.rest_seconds != null ? `repos ${ex.rest_seconds}s` : null]
-    .filter(Boolean)
-    .join(' · ')
-}
-
-function hasDemandText(text: string) {
-  return Boolean(text && text !== '—' && text !== 'Non programmé')
-}
-
-function statusToLevel(
-  status: ItemRunStatus | undefined,
-  isFuture: boolean,
-  hasDemand: boolean,
-): ComplianceLevel {
-  if (isFuture || !status || status === 'pending') return 'neutre'
-  if (status === 'non_fait') return 'non_fait'
-  if (status === 'partiel') return 'adapte'
-  // fait : « conforme » seulement s’il y avait une prescription à suivre
-  if (status === 'fait') return hasDemand ? 'conforme' : 'neutre'
-  return 'neutre'
-}
-
-function styleToLevel(style: SessionRunStyle | null, isFuture: boolean): ComplianceLevel {
-  if (isFuture || !style) return 'neutre'
-  if (style === 'fait') return 'conforme'
-  if (style === 'fait_edite' || style === 'libre' || style === 'en_cours') return 'adapte'
-  if (style === 'pas_fait') return 'non_fait'
-  return 'neutre'
-}
-
-function formatSetMetric(s: { reps: string | null; load: string | null; rpe: string | null; done: boolean }) {
-  const parts = [
-    s.reps ? `${s.reps} reps` : null,
-    s.load || null,
-    s.rpe ? `RPE ${s.rpe}` : null,
-  ].filter(Boolean)
-  if (parts.length) return parts.join(' · ')
-  return s.done ? 'OK' : '—'
-}
-
-function realizedExerciseLine(
-  item: SnapshotExercise,
-  realized: SessionRunRealized | null,
-  isFuture: boolean,
-): PlanFicheRealizedLine {
-  const entry = realized?.items?.[item.id]
-  const demand = formatDemandExercise(item)
-  const noDemand = !hasDemandText(demand)
-  const level = statusToLevel(entry?.status, isFuture, !noDemand)
-  const rows: PlanFicheRealizedRow[] = []
-
-  const sets = entry?.sets ?? []
-  const usefulSets = sets.filter((s) => s.done || s.reps || s.load || s.note || s.rpe)
-  if (usefulSets.length) {
-    usefulSets.forEach((s, i) => {
-      const n = i + 1
-      rows.push({ kind: 'set', text: `S${n} · ${formatSetMetric(s)}` })
-      if (s.note?.trim()) {
-        rows.push({ kind: 'note', text: s.note.trim() })
-      }
-    })
-    // Écart sets vs RX → adapté
-    let finalLevel = level
-    if (!noDemand && entry?.status === 'fait') {
-      const edited = usefulSets.some((s) => {
-        const demandReps = item.reps != null ? String(item.reps) : null
-        const demandLoad = item.load != null ? String(item.load) : null
-        return (
-          (demandReps && s.reps && s.reps !== demandReps) ||
-          (demandLoad && s.load && s.load !== demandLoad)
-        )
-      })
-      if (edited) finalLevel = 'adapte'
-    }
-    if (entry?.note?.trim()) {
-      rows.push({ kind: 'note', text: entry.note.trim() })
-    }
-    return { summary: null, rows, level: finalLevel, noDemand }
-  }
-
-  if (entry?.note?.trim()) {
-    rows.push({ kind: 'note', text: entry.note.trim() })
-  }
-
-  if (isFuture || !entry || entry.status === 'pending') {
-    return { summary: null, rows, level: 'neutre', noDemand }
-  }
-  if (entry.status === 'non_fait') {
-    return { summary: 'Non fait', rows, level: 'non_fait', noDemand }
-  }
-  if (entry.status === 'fait') {
-    return {
-      summary: noDemand ? 'Fait (rien de prescrit)' : 'Fait',
-      rows,
-      level,
-      noDemand,
-    }
-  }
-  return { summary: 'Partiel', rows, level: 'adapte', noDemand }
-}
-
-function mapSnapshotItems(
-  snapshot: SessionRunSnapshot | null,
-  realized: SessionRunRealized | null,
-  isFuture: boolean,
-): PlanFicheItemView[] {
-  if (!snapshot?.items?.length) return []
-
-  return snapshot.items.map((item: SnapshotItem) => {
-    if (item.kind === 'exercise') {
-      const demandText = formatDemandExercise(item)
-      return {
-        id: item.id,
-        kind: 'exercise' as const,
-        name: item.name,
-        demand: {
-          text: demandText || 'Non programmé',
-          coachNote: item.notes,
-        },
-        realized: realizedExerciseLine(item, realized, isFuture),
-      }
-    }
-
-    const block = item as SnapshotBlock
-    const entry = realized?.items?.[block.id]
-    const exercises = block.exercises.map((ex) => {
-      const demandText = formatDemandBlockEx(ex)
-      const noDemand = !hasDemandText(demandText || 'Non programmé')
-      const st = entry?.blockExercises?.[ex.id]?.status
-      const level = statusToLevel(st, isFuture, !noDemand)
-      let summary: string | null = null
-      if (!isFuture && st === 'fait') summary = noDemand ? 'Fait (rien de prescrit)' : 'Fait'
-      else if (!isFuture && st === 'partiel') summary = 'Partiel'
-      else if (!isFuture && st === 'non_fait') summary = 'Non fait'
-      return {
-        id: ex.id,
-        name: ex.name,
-        demand: {
-          text: demandText || 'Non programmé',
-          coachNote: ex.notes,
-        },
-        realized: {
-          summary,
-          rows: [] as PlanFicheRealizedRow[],
-          level,
-          noDemand,
-        },
-      }
-    })
-
-    const levels = exercises.map((e) => e.realized.level)
-    const blockHasDemand = exercises.some((e) => !e.realized.noDemand)
-    let blockLevel: ComplianceLevel = statusToLevel(entry?.status, isFuture, blockHasDemand)
-    if (blockLevel === 'neutre' && !isFuture && levels.length) {
-      if (levels.every((l) => l === 'conforme')) blockLevel = 'conforme'
-      else if (levels.some((l) => l === 'non_fait') && levels.every((l) => l === 'non_fait' || l === 'neutre'))
-        blockLevel = 'non_fait'
-      else if (levels.some((l) => l === 'adapte' || l === 'conforme' || l === 'non_fait'))
-        blockLevel = 'adapte'
-    }
-
-    return {
-      id: block.id,
-      kind: 'block' as const,
-      title: block.title,
-      type: block.type,
-      coachNotes: block.notes,
-      level: blockLevel,
-      exercises,
-      blockNote: entry?.note?.trim() || null,
-    }
-  })
-}
-
 type RunRow = {
   id: string
   source_session_id: string | null
   title: string | null
   scheduled_date: string | null
   actual_date: string | null
+  finished_at: string | null
   style: string
   snapshot: SessionRunSnapshot | null
   realized: SessionRunRealized | null
@@ -355,7 +141,7 @@ export async function loadPlanFiche(
   let planQ = await supabase
     .from('client_fitness_plans')
     .select(
-      'id, status, start_date, created_at, source_program_id, template_program_id, client_id, programs!client_fitness_plans_source_program_id_fkey(title), clients(first_name, last_name, email)',
+      'id, status, start_date, is_calendar, created_at, source_program_id, template_program_id, client_id, programs!client_fitness_plans_source_program_id_fkey(title), clients(first_name, last_name, email)',
     )
     .eq('id', planId)
     .eq('coach_id', coachId)
@@ -363,14 +149,14 @@ export async function loadPlanFiche(
 
   if (
     planQ.error &&
-    /template_program_id|more than one relationship|Could not embed/i.test(
+    /template_program_id|more than one relationship|Could not embed|is_calendar/i.test(
       planQ.error.message,
     )
   ) {
     planQ = await supabase
       .from('client_fitness_plans')
       .select(
-        'id, status, start_date, created_at, source_program_id, client_id, programs!client_fitness_plans_source_program_id_fkey(title), clients(first_name, last_name, email)',
+        'id, status, start_date, is_calendar, created_at, source_program_id, client_id, programs!client_fitness_plans_source_program_id_fkey(title), clients(first_name, last_name, email)',
       )
       .eq('id', planId)
       .eq('coach_id', coachId)
@@ -388,10 +174,41 @@ export async function loadPlanFiche(
     email: string
   } | null
 
+  let structure: Awaited<ReturnType<typeof fetchProgramPreviewStructure>> | null = null
+  if (plan.source_program_id) {
+    try {
+      structure = await fetchProgramPreviewStructure(supabase, plan.source_program_id)
+    } catch {
+      structure = null
+    }
+  }
+
+  const planIsCalendar = Boolean((plan as { is_calendar?: boolean | null }).is_calendar)
+  if (
+    planIsCalendar &&
+    plan.start_date &&
+    plan.source_program_id &&
+    structure &&
+    plan.client_id
+  ) {
+    await reconcileCalendarPlanPasFait(supabase, {
+      plan: {
+        id: plan.id,
+        client_id: plan.client_id,
+        coach_id: coachId,
+        start_date: plan.start_date,
+        is_calendar: true,
+        source_program_id: plan.source_program_id,
+        status: plan.status,
+      },
+      structure,
+    })
+  }
+
   const { data: runs, error: rErr } = await supabase
     .from('session_runs')
     .select(
-      'id, source_session_id, title, scheduled_date, actual_date, style, snapshot, realized, comment, coach_comments',
+      'id, source_session_id, title, scheduled_date, actual_date, finished_at, style, snapshot, realized, comment, coach_comments',
     )
     .eq('plan_id', planId)
     .eq('coach_id', coachId)
@@ -406,15 +223,8 @@ export async function loadPlanFiche(
   }
 
   let weeks: PlanFicheWeekView[] = []
-  let structure: Awaited<ReturnType<typeof fetchProgramPreviewStructure>> | null = null
 
   if (plan.source_program_id) {
-    try {
-      structure = await fetchProgramPreviewStructure(supabase, plan.source_program_id)
-    } catch {
-      structure = null
-    }
-
     const { data: weekRows, error: wErr } = await supabase
       .from('program_weeks')
       .select('id, week_order, title, sessions(id, title, session_order)')
@@ -431,6 +241,9 @@ export async function loadPlanFiche(
         title: string | null
         session_order: number | null
       }[]
+      const sessionOrderById = new Map(
+        sessionsRaw.map((s) => [s.id, s.session_order ?? 0] as const),
+      )
       const sessions = [...sessionsRaw]
         .sort((a, b) => (a.session_order ?? 0) - (b.session_order ?? 0))
         .map((s) => {
@@ -443,20 +256,44 @@ export async function loadPlanFiche(
           }
           const realized = (run?.realized as SessionRunRealized | null) ?? null
           const style = (run?.style as SessionRunStyle | null) ?? null
+          const scheduledDate = run?.scheduled_date ?? null
+          const actualDate = runRealizationDateIso(run) ?? run?.actual_date ?? null
           return {
             key: run?.id ?? s.id,
             sessionId: s.id,
             runId: run?.id ?? null,
             title: run?.title?.trim() || s.title?.trim() || 'Séance',
-            scheduledDate: run?.scheduled_date ?? null,
-            actualDate: run?.actual_date ?? null,
+            scheduledDate,
+            actualDate,
             style,
             level: styleToLevel(style, isFuture),
             isFuture,
+            isLate: isSessionDoneLate(scheduledDate, actualDate),
             sessionComment: run?.comment ?? null,
             coachComments: parseCoachComments(run?.coach_comments),
-            items: mapSnapshotItems(snapshot, realized, isFuture),
+            items: buildRunCompositionItems(snapshot, realized, { isFuture }),
           } satisfies PlanFicheSessionView
+        })
+        .sort((a, b) => {
+          // Faites / non fait → jour d’action ; sinon programmé ; même jour → ordre coach
+          const actionA =
+            a.style === 'fait' ||
+            a.style === 'fait_edite' ||
+            a.style === 'libre' ||
+            a.style === 'pas_fait'
+          const actionB =
+            b.style === 'fait' ||
+            b.style === 'fait_edite' ||
+            b.style === 'libre' ||
+            b.style === 'pas_fait'
+          const isoA =
+            (actionA ? a.actualDate : null) || a.scheduledDate || a.actualDate || '9999-99-99'
+          const isoB =
+            (actionB ? b.actualDate : null) || b.scheduledDate || b.actualDate || '9999-99-99'
+          if (isoA !== isoB) return isoA.localeCompare(isoB)
+          const oa = a.sessionId ? sessionOrderById.get(a.sessionId) ?? 0 : 0
+          const ob = b.sessionId ? sessionOrderById.get(b.sessionId) ?? 0 : 0
+          return oa - ob
         })
 
       return {
@@ -486,9 +323,10 @@ export async function loadPlanFiche(
             style,
             level: styleToLevel(style, isFuture),
             isFuture,
+            isLate: isSessionDoneLate(run.scheduled_date, run.actual_date),
             sessionComment: run.comment,
             coachComments: parseCoachComments(run.coach_comments),
-            items: mapSnapshotItems(run.snapshot, run.realized, isFuture),
+            items: buildRunCompositionItems(run.snapshot, run.realized, { isFuture }),
           }
         }),
       },
@@ -507,7 +345,7 @@ export async function loadPlanFiche(
       weeks.push({ weekIndex: 0, label: 'S1', sessions: [] })
     }
     for (const run of orphans) {
-      weeks[0].sessions.push({
+      weeks[0]!.sessions.push({
         key: run.id,
         sessionId: run.source_session_id,
         runId: run.id,
@@ -517,9 +355,10 @@ export async function loadPlanFiche(
         style: run.style as SessionRunStyle,
         level: styleToLevel(run.style as SessionRunStyle, false),
         isFuture: false,
+        isLate: isSessionDoneLate(run.scheduled_date, run.actual_date),
         sessionComment: run.comment,
         coachComments: parseCoachComments(run.coach_comments),
-        items: mapSnapshotItems(run.snapshot, run.realized, false),
+        items: buildRunCompositionItems(run.snapshot, run.realized, { isFuture: false }),
       })
     }
   }
@@ -542,26 +381,4 @@ export async function loadPlanFiche(
     startLabel: formatDate(startIso),
     weeks,
   }
-}
-
-export function complianceLabel(level: ComplianceLevel): string {
-  if (level === 'conforme') return 'conforme'
-  if (level === 'adapte') return 'adapté'
-  if (level === 'non_fait') return 'non fait'
-  return ''
-}
-
-/** Pastilles conformité — tokens DA (--status-* = feedback success/warning/danger). */
-export function complianceDotClass(level: ComplianceLevel): string {
-  if (level === 'conforme') return 'bg-[var(--status-ok)]'
-  if (level === 'adapte') return 'bg-[var(--status-warn)]'
-  if (level === 'non_fait') return 'bg-[var(--status-bad)]'
-  return 'bg-transparent'
-}
-
-export function complianceTextClass(level: ComplianceLevel): string {
-  if (level === 'conforme') return 'text-[var(--status-ok)]'
-  if (level === 'adapte') return 'text-[var(--status-warn)]'
-  if (level === 'non_fait') return 'text-[var(--status-bad)]'
-  return 'text-[color:var(--muted)]'
 }

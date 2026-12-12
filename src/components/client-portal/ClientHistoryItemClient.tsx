@@ -1,68 +1,169 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useMemo, type ReactNode } from 'react'
 
+import {
+  SoftIconDumbbell,
+  SoftIconHabits,
+  SoftIconHourglass,
+  SoftIconKettlebell,
+  SoftIconReps,
+  SoftIconScale,
+} from '@/src/components/design/clientPortalSoftIcons'
+import { ExerciseDemoThumb } from '@/src/components/exercises/ExerciseDemoThumb'
+import { parseTimerConfig, summarizeTimerConfig } from '@/src/lib/blocks/timerConfig'
 import { toggleFavoriteAction } from '../../app/c/[slug]/historique-actions'
-import type { ItemHistory } from '../../lib/client-portal/historyLand'
+import { contrastBrandFg } from '../../lib/coach/clientBrandTheme'
+import {
+  formatVolumeKgOrT,
+  type BlockResultPoint,
+  type EvolutionPoint,
+  type ItemHistory,
+} from '../../lib/client-portal/historyLand'
+
+export type HistoryItemSection = 'historique' | 'records' | 'apropos'
+
+type About = {
+  name: string
+  description: string | null
+  muscleGroup: string | null
+  difficulty: string | null
+  videoUrl: string | null
+  demoMediaPath: string | null
+}
 
 type Props = {
   slug: string
   primaryColor: string
   item: ItemHistory
   isFavorite: boolean
-  about: {
-    name: string
-    description: string | null
-    muscleGroup: string | null
-    difficulty: string | null
-    videoUrl: string | null
-    demoMediaPath: string | null
-  } | null
+  about: About | null
+  section: HistoryItemSection
 }
 
-type Tab = 'historique' | 'records' | 'apropos'
+const SECTIONS: { id: HistoryItemSection; label: string; path: string }[] = [
+  { id: 'historique', label: 'Historique', path: '' },
+  { id: 'records', label: 'Records', path: '/records' },
+  { id: 'apropos', label: 'À propos', path: '/apropos' },
+]
 
-function StarIcon({ filled }: { filled: boolean }) {
+function HeartIcon({ filled }: { filled: boolean }) {
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
       <path
-        d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.8 19.5l1-5.8L3.6 9.6l5.8-.8L12 3.5z"
+        d="M12 20.5s-7.2-4.35-7.2-9.2A3.9 3.9 0 0 1 12 7.85 3.9 3.9 0 0 1 19.2 11.3c0 4.85-7.2 9.2-7.2 9.2z"
         fill={filled ? 'currentColor' : 'none'}
         stroke="currentColor"
-        strokeWidth="1.6"
+        strokeWidth="1.7"
         strokeLinejoin="round"
       />
     </svg>
   )
 }
 
-function MiniBars({
-  values,
+function EvolutionCurve({
+  points,
   primaryColor,
-  unit,
 }: {
-  values: Array<{ label: string; value: number }>
+  points: EvolutionPoint[]
   primaryColor: string
-  unit?: string
 }) {
-  const max = Math.max(1, ...values.map((v) => v.value))
-  if (!values.length) return <p className="text-sm text-black/45">Pas encore de données.</p>
+  const series = useMemo(() => {
+    return points
+      .map((p) => ({
+        at: p.at,
+        value: p.estimated1Rm ?? p.bestLoad,
+        label: p.preview,
+      }))
+      .filter((p): p is { at: string; value: number; label: string } => p.value != null && p.value > 0)
+  }, [points])
+
+  if (series.length < 2) {
+    return (
+      <p className="text-sm text-[color:var(--muted)]">
+        {series.length === 1
+          ? `Premier point : ${series[0].value} kg — reviens après une autre séance pour voir la courbe.`
+          : 'Pas encore assez de charges loggées pour une courbe.'}
+      </p>
+    )
+  }
+
+  const w = 320
+  const h = 140
+  const padX = 12
+  const padY = 16
+  const vals = series.map((s) => s.value)
+  const min = Math.min(...vals)
+  const max = Math.max(...vals)
+  const span = Math.max(1, max - min)
+  const coords = series.map((s, i) => {
+    const x = padX + (i / (series.length - 1)) * (w - padX * 2)
+    const y = h - padY - ((s.value - min) / span) * (h - padY * 2)
+    return { x, y, ...s }
+  })
+  const d = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ')
+
+  return (
+    <div className="grid gap-2">
+      <svg viewBox={`0 0 ${w} ${h}`} className="h-36 w-full" role="img" aria-label="Évolution 1RM estimé">
+        <path
+          d={d}
+          fill="none"
+          stroke={primaryColor}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {coords.map((c) => (
+          <circle key={c.at} cx={c.x} cy={c.y} r="4" fill={primaryColor} />
+        ))}
+      </svg>
+      <div className="flex justify-between text-[10px] font-semibold text-[color:var(--muted)]">
+        <span>
+          {new Date(series[0].at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+        </span>
+        <span>
+          {Math.round(min)} – {Math.round(max)} kg
+        </span>
+        <span>
+          {new Date(series[series.length - 1].at).toLocaleDateString('fr-FR', {
+            day: 'numeric',
+            month: 'short',
+          })}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function VolumeWeekBars({
+  weekly,
+  primaryColor,
+}: {
+  weekly: Array<{ label: string; tonnage: number }>
+  primaryColor: string
+}) {
+  const rows = [...weekly].slice(0, 8).reverse()
+  if (!rows.some((r) => r.tonnage > 0)) {
+    return <p className="text-sm text-[color:var(--muted)]">Pas encore de volume (kg) loggé.</p>
+  }
+  const max = Math.max(1, ...rows.map((r) => r.tonnage))
   return (
     <ul className="grid gap-2">
-      {values.map((v) => (
-        <li key={v.label} className="grid gap-1">
-          <div className="flex justify-between text-xs text-black/55">
-            <span>{v.label}</span>
-            <span className="font-semibold text-black/70">
-              {Math.round(v.value * 10) / 10}
-              {unit ? ` ${unit}` : ''}
-            </span>
+      {rows.map((r) => (
+        <li key={r.label} className="grid gap-1">
+          <div className="flex justify-between text-xs text-[color:var(--muted)]">
+            <span>{r.label}</span>
+            <span className="font-semibold text-[color:var(--fg)]">{formatVolumeKgOrT(r.tonnage)}</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-black/5">
+          <div className="h-2 overflow-hidden rounded-full bg-[var(--accent)]">
             <div
               className="h-full rounded-full"
-              style={{ width: `${Math.round((v.value / max) * 100)}%`, backgroundColor: primaryColor }}
+              style={{
+                width: `${Math.round((r.tonnage / max) * 100)}%`,
+                backgroundColor: primaryColor,
+              }}
             />
           </div>
         </li>
@@ -71,11 +172,136 @@ function MiniBars({
   )
 }
 
-function RecordCard({ label, value }: { label: string; value: string }) {
+function CompletionsWeekBars({
+  weekly,
+  primaryColor,
+}: {
+  weekly: Array<{ label: string; setsCount: number }>
+  primaryColor: string
+}) {
+  const rows = [...weekly].slice(0, 8).reverse()
+  if (!rows.some((r) => r.setsCount > 0)) {
+    return <p className="text-sm text-[color:var(--muted)]">Pas encore de complétion.</p>
+  }
+  const max = Math.max(1, ...rows.map((r) => r.setsCount))
   return (
-    <div className="rounded-xl border border-black/10 bg-white px-3 py-2.5 shadow-sm">
-      <p className="text-[10px] font-bold uppercase tracking-wide text-black/40">{label}</p>
-      <p className="mt-0.5 text-sm font-semibold text-[#1a1220]">{value}</p>
+    <ul className="grid gap-2">
+      {rows.map((r) => (
+        <li key={r.label} className="grid gap-1">
+          <div className="flex justify-between text-xs text-[color:var(--muted)]">
+            <span>{r.label}</span>
+            <span className="font-semibold text-[color:var(--fg)]">{r.setsCount}×</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-[var(--accent)]">
+            <div
+              className="h-full rounded-full"
+              style={{
+                width: `${Math.round((r.setsCount / max) * 100)}%`,
+                backgroundColor: primaryColor,
+              }}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function BlockResultCurve({
+  points,
+  primaryColor,
+}: {
+  points: BlockResultPoint[]
+  primaryColor: string
+}) {
+  const series = useMemo(
+    () => points.filter((p): p is BlockResultPoint & { numeric: number } => p.numeric != null),
+    [points]
+  )
+
+  if (series.length < 2) {
+    return (
+      <p className="text-sm text-[color:var(--muted)]">
+        {series.length === 1
+          ? `Premier résultat : ${series[0].display} — reviens après une autre séance pour voir la courbe.`
+          : 'Pas encore assez de résultats pour une courbe.'}
+      </p>
+    )
+  }
+
+  const w = 320
+  const h = 140
+  const padX = 12
+  const padY = 16
+  const vals = series.map((s) => s.numeric)
+  const min = Math.min(...vals)
+  const max = Math.max(...vals)
+  const span = Math.max(1, max - min)
+  const coords = series.map((s, i) => {
+    const x = padX + (i / (series.length - 1)) * (w - padX * 2)
+    const y = h - padY - ((s.numeric - min) / span) * (h - padY * 2)
+    return { x, y, ...s }
+  })
+  const d = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ')
+
+  return (
+    <div className="grid gap-2">
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        className="h-36 w-full"
+        role="img"
+        aria-label="Évolution du résultat"
+      >
+        <path
+          d={d}
+          fill="none"
+          stroke={primaryColor}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {coords.map((c) => (
+          <circle key={`${c.at}-${c.display}`} cx={c.x} cy={c.y} r="4" fill={primaryColor} />
+        ))}
+      </svg>
+      <div className="flex justify-between text-[10px] font-semibold text-[color:var(--muted)]">
+        <span>
+          {new Date(series[0].at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+        </span>
+        <span>
+          {series[0].display} → {series[series.length - 1].display}
+        </span>
+        <span>
+          {new Date(series[series.length - 1].at).toLocaleDateString('fr-FR', {
+            day: 'numeric',
+            month: 'short',
+          })}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function RecordCard({
+  label,
+  value,
+  icon,
+}: {
+  label: string
+  value: string
+  icon: ReactNode
+}) {
+  return (
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 shadow-da-sm">
+      <div className="flex items-start gap-2">
+        <div className="mt-0.5 shrink-0">{icon}</div>
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
+            {label}
+          </p>
+          <p className="mt-0.5 text-sm font-semibold text-[color:var(--fg)]">{value}</p>
+        </div>
+      </div>
     </div>
   )
 }
@@ -86,23 +312,25 @@ export function ClientHistoryItemClient({
   item,
   isFavorite,
   about,
+  section,
 }: Props) {
-  const [tab, setTab] = useState<Tab>('historique')
+  const brandFg = contrastBrandFg(primaryColor)
   const base = `/c/${slug}/historique`
-
-  const weeklySets = useMemo(
-    () => item.weekly.map((w) => ({ label: w.label, value: w.setsCount })),
-    [item.weekly]
-  )
-  const weeklyTonnage = useMemo(
-    () => item.weekly.map((w) => ({ label: w.label, value: w.tonnage })),
-    [item.weekly]
-  )
+  const itemBase = `${base}/${item.itemId}`
+  const returnTo =
+    section === 'historique'
+      ? itemBase
+      : section === 'records'
+        ? `${itemBase}/records`
+        : `${itemBase}/apropos`
 
   return (
     <div className="grid gap-4">
       <div>
-        <Link href={base} className="text-xs font-bold text-black/45 hover:text-black/65">
+        <Link
+          href={`${base}?tab=exo`}
+          className="text-xs font-bold text-[color:var(--muted)] hover:text-[color:var(--fg)]"
+        >
           ← Historique
         </Link>
         <div className="mt-2 flex items-start justify-between gap-3">
@@ -110,7 +338,7 @@ export function ClientHistoryItemClient({
             <h1 className="text-2xl font-extrabold" style={{ color: primaryColor }}>
               {item.name}
             </h1>
-            <p className="mt-1 text-sm text-black/55">
+            <p className="mt-1 text-sm text-[color:var(--muted)]">
               {item.kind === 'block' ? `Bloc · ${item.type}` : 'Exercice'}
             </p>
           </div>
@@ -118,97 +346,148 @@ export function ClientHistoryItemClient({
             <input type="hidden" name="slug" value={slug} />
             <input type="hidden" name="target_type" value={item.kind} />
             <input type="hidden" name="target_id" value={item.targetId} />
-            <input type="hidden" name="return_to" value={`${base}/${item.itemId}`} />
+            <input type="hidden" name="return_to" value={returnTo} />
             <button
               type="submit"
-              className="rounded-full p-2 transition hover:bg-black/5"
-              style={{ color: isFavorite ? primaryColor : 'rgba(0,0,0,0.35)' }}
+              className="rounded-full p-2 transition hover:bg-[var(--accent)]"
+              style={{
+                color: isFavorite
+                  ? primaryColor
+                  : 'color-mix(in srgb, var(--muted) 85%, transparent)',
+              }}
               aria-label={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
             >
-              <StarIcon filled={isFavorite} />
+              <HeartIcon filled={isFavorite} />
             </button>
           </form>
         </div>
       </div>
 
-      <div className="flex gap-1 rounded-xl bg-black/[0.04] p-1">
-        {(
-          [
-            ['historique', 'Historique'],
-            ['records', 'Records'],
-            ['apropos', 'À propos'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setTab(id)}
-            className="flex-1 rounded-lg px-2 py-2 text-xs font-bold transition"
-            style={
-              tab === id
-                ? { backgroundColor: 'white', color: primaryColor, boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
-                : { color: 'rgba(0,0,0,0.45)' }
-            }
-          >
-            {label}
-          </button>
-        ))}
+      <div
+        className="flex gap-1 rounded-xl border border-[var(--border)] bg-[var(--accent)] p-1"
+        role="tablist"
+        aria-label="Fiche exo"
+      >
+        {SECTIONS.map((tab) => {
+          const selected = section === tab.id
+          return (
+            <Link
+              key={tab.id}
+              href={`${itemBase}${tab.path}`}
+              role="tab"
+              aria-selected={selected}
+              className="flex-1 rounded-lg px-2 py-2 text-center text-xs font-extrabold transition"
+              style={
+                selected
+                  ? { backgroundColor: primaryColor, color: brandFg }
+                  : { color: 'var(--muted)' }
+              }
+            >
+              {tab.label}
+            </Link>
+          )
+        })}
       </div>
 
-      {tab === 'historique' ? (
+      {section === 'historique' ? (
         <div className="grid gap-4">
           {item.kind === 'exercise' ? (
             <>
-              <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
-                <h2 className="mb-3 text-sm font-bold text-[#1a1220]">Séries / semaine</h2>
-                <MiniBars values={weeklySets} primaryColor={primaryColor} />
+              <section className="grid grid-cols-2 gap-2">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 shadow-da-sm">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
+                    1RM estim.
+                  </p>
+                  <p className="mt-0.5 text-lg font-extrabold" style={{ color: primaryColor }}>
+                    {item.estimated1Rm != null ? `${item.estimated1Rm} kg` : '—'}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 shadow-da-sm">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
+                    Meilleure série
+                  </p>
+                  <p className="mt-0.5 text-lg font-extrabold text-[color:var(--fg)]">
+                    {item.bestSetPreview ?? '—'}
+                  </p>
+                </div>
               </section>
-              {weeklyTonnage.some((v) => v.value > 0) ? (
-                <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
-                  <h2 className="mb-3 text-sm font-bold text-[#1a1220]">Tonnage / semaine</h2>
-                  <MiniBars values={weeklyTonnage} primaryColor={primaryColor} unit="kg" />
-                </section>
-              ) : null}
-              {item.estimated1Rm != null ? (
-                <p className="text-sm text-black/55">
-                  Estim. 1RM (Epley) :{' '}
-                  <span className="font-semibold text-[#1a1220]">{item.estimated1Rm} kg</span>
-                  {item.bestSetPreview ? ` · best set ${item.bestSetPreview}` : ''}
-                </p>
-              ) : null}
+
+              <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
+                <h2 className="mb-3 text-sm font-bold text-[color:var(--fg)]">
+                  Évolution (best set / 1RM)
+                </h2>
+                <EvolutionCurve points={item.evolution} primaryColor={primaryColor} />
+              </section>
+
+              <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
+                <h2 className="mb-3 text-sm font-bold text-[color:var(--fg)]">
+                  Volume / semaine (kg ou t)
+                </h2>
+                <VolumeWeekBars weekly={item.weekly} primaryColor={primaryColor} />
+              </section>
             </>
           ) : (
             <>
-              <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
-                <h2 className="mb-3 text-sm font-bold text-[#1a1220]">
-                  {item.objective
-                    ? `Objectif · ${item.objective}`
-                    : 'Complétions / semaine'}
-                </h2>
-                <MiniBars values={weeklySets} primaryColor={primaryColor} />
-                {item.completionRate != null ? (
-                  <p className="mt-3 text-sm text-black/55">
-                    Taux de complétion :{' '}
-                    <span className="font-semibold text-[#1a1220]">{item.completionRate}%</span>
+              <section className="grid grid-cols-2 gap-2">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 shadow-da-sm">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
+                    Résultat demandé
                   </p>
-                ) : null}
+                  <p className="mt-0.5 text-lg font-extrabold" style={{ color: primaryColor }}>
+                    {item.objective?.trim() || '—'}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 shadow-da-sm">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
+                    Dernier
+                  </p>
+                  <p className="mt-0.5 text-lg font-extrabold text-[color:var(--fg)]">
+                    {item.lastResultPreview ?? '—'}
+                  </p>
+                </div>
               </section>
+
+              {item.hasNumericResults ? (
+                <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
+                  <h2 className="mb-3 text-sm font-bold text-[color:var(--fg)]">
+                    Évolution du résultat
+                    {item.objective ? ` · ${item.objective}` : ''}
+                  </h2>
+                  <BlockResultCurve points={item.resultEvolution} primaryColor={primaryColor} />
+                </section>
+              ) : (
+                <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
+                  <h2 className="mb-3 text-sm font-bold text-[color:var(--fg)]">
+                    Fois / semaine
+                  </h2>
+                  <CompletionsWeekBars weekly={item.weekly} primaryColor={primaryColor} />
+                  {item.completionRate != null ? (
+                    <p className="mt-3 text-sm text-[color:var(--muted)]">
+                      Taux fait :{' '}
+                      <span className="font-semibold text-[color:var(--fg)]">
+                        {item.completionRate}%
+                      </span>
+                    </p>
+                  ) : null}
+                </section>
+              )}
+
               {item.children.length ? (
-                <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
-                  <h2 className="mb-2 text-sm font-bold text-[#1a1220]">Exercices du bloc</h2>
-                  <ul className="divide-y divide-black/5">
+                <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
+                  <h2 className="mb-2 text-sm font-bold text-[color:var(--fg)]">Exercices du bloc</h2>
+                  <ul className="divide-y divide-[var(--border)]">
                     {item.children.map((c) => (
                       <li key={c.name + (c.itemId ?? '')}>
                         {c.itemId ? (
                           <Link
                             href={`${base}/${c.itemId}`}
-                            className="block py-2 text-sm font-medium hover:text-black/70"
+                            className="block py-2 text-sm font-medium"
                             style={{ color: primaryColor }}
                           >
                             {c.name} →
                           </Link>
                         ) : (
-                          <span className="block py-2 text-sm text-black/70">{c.name}</span>
+                          <span className="block py-2 text-sm text-[color:var(--muted)]">{c.name}</span>
                         )}
                       </li>
                     ))}
@@ -218,26 +497,28 @@ export function ClientHistoryItemClient({
             </>
           )}
 
-          <section className="rounded-2xl border border-black/10 bg-white shadow-sm">
-            <h2 className="border-b border-black/5 px-4 py-3 text-sm font-bold text-[#1a1220]">
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-da-sm">
+            <h2 className="border-b border-[var(--border)] px-4 py-3 text-sm font-bold text-[color:var(--fg)]">
               Séances
             </h2>
-            <ul className="divide-y divide-black/5">
+            <ul className="divide-y divide-[var(--border)]">
               {item.occurrences.map((o) => (
                 <li key={`${o.runId}-${o.at}`}>
                   <Link
                     href={`${base}/seance/${o.runId}`}
-                    className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-black/[0.02]"
+                    className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--accent)]"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[#1a1220]">
+                      <p className="truncate text-sm font-semibold text-[color:var(--fg)]">
                         {o.runTitle?.trim() || 'Séance'}
                       </p>
-                      <p className="text-xs text-black/45">
-                        {new Date(o.at).toLocaleString('fr-FR')} · {o.preview}
+                      <p className="text-xs text-[color:var(--muted)]">
+                        {new Date(o.at).toLocaleDateString('fr-FR')} · {o.preview}
                       </p>
                     </div>
-                    <span className="text-xs font-bold text-black/35">→</span>
+                    <span className="text-xs font-bold" style={{ color: primaryColor }}>
+                      →
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -246,128 +527,243 @@ export function ClientHistoryItemClient({
         </div>
       ) : null}
 
-      {tab === 'records' ? (
-        <div className="grid grid-cols-2 gap-2">
-          {item.kind === 'exercise' ? (
-            <>
-              <RecordCard
-                label="Estim. 1RM"
-                value={item.estimated1Rm != null ? `${item.estimated1Rm} kg` : '—'}
-              />
-              <RecordCard
-                label="Charge max"
-                value={item.maxLoad != null ? `${item.maxLoad} kg` : '—'}
-              />
-              <RecordCard
-                label="Max reps / série"
-                value={item.maxReps != null ? String(item.maxReps) : '—'}
-              />
-              <RecordCard
-                label="Tonnage max séance"
-                value={
-                  item.maxSessionTonnage != null
-                    ? `${Math.round(item.maxSessionTonnage)} kg`
-                    : '—'
-                }
-              />
-              <RecordCard
-                label="Séries max / sem."
-                value={item.maxSetsPerWeek != null ? String(item.maxSetsPerWeek) : '—'}
-              />
-              <RecordCard label="Best set" value={item.bestSetPreview ?? '—'} />
-            </>
-          ) : (
-            <>
-              <RecordCard
-                label={item.objective ? `Record · ${item.objective}` : 'Complétion'}
-                value={
-                  item.maxCompletionsPerWeek != null
-                    ? `${item.maxCompletionsPerWeek} / sem.`
-                    : '—'
-                }
-              />
-              <RecordCard
-                label="Taux complétion"
-                value={item.completionRate != null ? `${item.completionRate}%` : '—'}
-              />
-              <RecordCard
-                label="Tonnage max"
-                value={
-                  item.maxSessionTonnage != null
-                    ? `${Math.round(item.maxSessionTonnage)} kg`
-                    : '—'
-                }
-              />
-              <RecordCard label="1RM bloc" value="N/A" />
-            </>
-          )}
+      {section === 'records' ? (
+        <div className="grid gap-3">
+          <p className="text-sm text-[color:var(--muted)]">
+            {item.kind === 'exercise'
+              ? 'Tes meilleurs chiffres sur cet exo.'
+              : 'Tes meilleurs résultats sur ce bloc.'}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {item.kind === 'exercise' ? (
+              <>
+                <RecordCard
+                  label="Estim. 1RM"
+                  value={item.estimated1Rm != null ? `${item.estimated1Rm} kg` : '—'}
+                  icon={<SoftIconKettlebell size={28} />}
+                />
+                <RecordCard
+                  label="Charge max"
+                  value={item.maxLoad != null ? `${item.maxLoad} kg` : '—'}
+                  icon={<SoftIconKettlebell size={28} />}
+                />
+                <RecordCard
+                  label="Max reps / série"
+                  value={item.maxReps != null ? String(item.maxReps) : '—'}
+                  icon={<SoftIconReps size={28} />}
+                />
+                <RecordCard
+                  label="Tonnage max séance"
+                  value={
+                    item.maxSessionTonnage != null
+                      ? formatVolumeKgOrT(item.maxSessionTonnage)
+                      : '—'
+                  }
+                  icon={<SoftIconScale size={28} />}
+                />
+                <RecordCard
+                  label="Séries max / sem."
+                  value={item.maxSetsPerWeek != null ? String(item.maxSetsPerWeek) : '—'}
+                  icon={<SoftIconDumbbell size={28} />}
+                />
+                <RecordCard
+                  label="Best set"
+                  value={item.bestSetPreview ?? '—'}
+                  icon={<SoftIconHabits size={28} />}
+                />
+              </>
+            ) : item.objective || item.bestResultPreview || item.lastResultPreview ? (
+              <>
+                <RecordCard
+                  label="Meilleur résultat"
+                  value={item.bestResultPreview ?? '—'}
+                  icon={<SoftIconHabits size={28} />}
+                />
+                <RecordCard
+                  label="Fois réalisées"
+                  value={String(item.timesCompleted)}
+                  icon={<SoftIconDumbbell size={28} />}
+                />
+                <RecordCard
+                  label="Dernier résultat"
+                  value={item.lastResultPreview ?? '—'}
+                  icon={<SoftIconHourglass size={28} />}
+                />
+                <RecordCard
+                  label="Régularité"
+                  value={
+                    item.maxCompletionsPerWeek != null
+                      ? `${item.maxCompletionsPerWeek}× / sem.`
+                      : '—'
+                  }
+                  icon={<SoftIconHabits size={28} />}
+                />
+                {item.progressionPreview ? (
+                  <RecordCard
+                    label="Progression"
+                    value={item.progressionPreview}
+                    icon={<SoftIconReps size={28} />}
+                  />
+                ) : null}
+              </>
+            ) : (
+              <>
+                <RecordCard
+                  label="Fois réalisées"
+                  value={String(item.timesCompleted)}
+                  icon={<SoftIconDumbbell size={28} />}
+                />
+                <RecordCard
+                  label="Régularité"
+                  value={
+                    item.maxCompletionsPerWeek != null
+                      ? `${item.maxCompletionsPerWeek}× / sem.`
+                      : '—'
+                  }
+                  icon={<SoftIconHabits size={28} />}
+                />
+                <RecordCard
+                  label="Taux fait"
+                  value={item.completionRate != null ? `${item.completionRate}%` : '—'}
+                  icon={<SoftIconHourglass size={28} />}
+                />
+              </>
+            )}
+          </div>
         </div>
       ) : null}
 
-      {tab === 'apropos' ? (
-        <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
+      {section === 'apropos' ? (
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-sm">
           {item.kind === 'exercise' ? (
             <div className="grid gap-3 text-sm">
-              <p className="font-semibold text-[#1a1220]">{about?.name ?? item.name}</p>
+              {about?.demoMediaPath || item.aboutMediaUrl ? (
+                <div className="overflow-hidden rounded-xl bg-[var(--accent)] ring-1 ring-[var(--border)]">
+                  <ExerciseDemoThumb
+                    path={about?.demoMediaPath ?? item.aboutMediaUrl}
+                    url={item.aboutMediaUrl}
+                    size="lg"
+                    alt={about?.name ?? item.name}
+                    className="!ring-0"
+                    eager
+                  />
+                </div>
+              ) : null}
+              <p className="font-semibold text-[color:var(--fg)]">{about?.name ?? item.name}</p>
               {about?.muscleGroup ? (
-                <p className="text-black/55">
-                  Muscle : <span className="text-black/80">{about.muscleGroup}</span>
+                <p className="text-[color:var(--muted)]">
+                  Muscle :{' '}
+                  <span className="font-semibold" style={{ color: primaryColor }}>
+                    {about.muscleGroup}
+                  </span>
                 </p>
               ) : null}
               {about?.difficulty ? (
-                <p className="text-black/55">
-                  Niveau : <span className="text-black/80">{about.difficulty}</span>
+                <p className="text-[color:var(--muted)]">
+                  Niveau : <span className="text-[color:var(--fg)]">{about.difficulty}</span>
                 </p>
               ) : null}
               {about?.description ? (
-                <p className="whitespace-pre-wrap text-black/70">{about.description}</p>
+                <p className="whitespace-pre-wrap text-[color:var(--fg)]">{about.description}</p>
               ) : item.notes ? (
-                <p className="whitespace-pre-wrap text-black/70">{item.notes}</p>
-              ) : (
-                <p className="text-black/45">Pas de fiche détaillée.</p>
-              )}
+                <p className="whitespace-pre-wrap text-[color:var(--fg)]">{item.notes}</p>
+              ) : !about?.demoMediaPath && !item.aboutMediaUrl ? (
+                <p className="text-[color:var(--muted)]">Pas de fiche détaillée.</p>
+              ) : null}
               {about?.videoUrl ? (
                 <a
                   href={about.videoUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-semibold underline-offset-2 hover:underline"
-                  style={{ color: primaryColor }}
+                  className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-extrabold shadow-da-sm on-brand"
+                  style={{ backgroundColor: primaryColor, color: brandFg }}
                 >
                   Voir la vidéo
                 </a>
               ) : null}
-              {about?.demoMediaPath ? (
-                <p className="text-xs text-black/40">Média : {about.demoMediaPath}</p>
-              ) : null}
             </div>
           ) : (
             <div className="grid gap-3 text-sm">
-              <p className="font-semibold text-[#1a1220]">{item.name}</p>
+              <p className="font-semibold text-[color:var(--fg)]">{item.name}</p>
+              <p className="text-[color:var(--muted)]">
+                Type : <span className="text-[color:var(--fg)]">{item.type}</span>
+              </p>
               {item.objective ? (
-                <p className="text-black/55">
-                  Objectif : <span className="text-black/80">{item.objective}</span>
+                <p className="text-[color:var(--muted)]">
+                  Résultat demandé :{' '}
+                  <span className="font-semibold" style={{ color: primaryColor }}>
+                    {item.objective}
+                  </span>
                 </p>
               ) : null}
-              {item.notes ? (
-                <p className="whitespace-pre-wrap text-black/70">{item.notes}</p>
-              ) : (
-                <p className="text-black/45">Pas de description.</p>
-              )}
+              {(() => {
+                const timerCfg = parseTimerConfig(item.timerNote)
+                if (!timerCfg) return null
+                return (
+                  <div className="rounded-xl bg-[var(--accent)]/40 px-3 py-2.5 ring-1 ring-[var(--border)]">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+                      Minuteur
+                    </p>
+                    <p className="mt-1 font-semibold text-[color:var(--fg)]">
+                      {summarizeTimerConfig(timerCfg)}
+                    </p>
+                  </div>
+                )
+              })()}
+              {item.notes?.trim() ? (
+                <div className="rounded-xl bg-[var(--accent)]/40 px-3 py-2.5 ring-1 ring-[var(--border)]">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+                    Notes
+                  </p>
+                  <p className="mt-1 whitespace-pre-wrap text-[color:var(--fg)]">{item.notes.trim()}</p>
+                </div>
+              ) : null}
+              {!item.objective &&
+              !item.notes?.trim() &&
+              !parseTimerConfig(item.timerNote) &&
+              !item.children.length ? (
+                <p className="text-[color:var(--muted)]">Pas de détail supplémentaire.</p>
+              ) : null}
               {item.children.length ? (
-                <ul className="mt-1 divide-y divide-black/5 rounded-xl border border-black/10">
-                  {item.children.map((c) => (
-                    <li key={c.name + (c.itemId ?? '')} className="px-3 py-2">
-                      {c.itemId ? (
-                        <Link href={`${base}/${c.itemId}`} style={{ color: primaryColor }}>
-                          {c.name}
-                        </Link>
-                      ) : (
-                        c.name
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                <div className="grid gap-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
+                    Exercices
+                  </p>
+                  <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--accent)]">
+                    {item.children.map((c) => (
+                      <li key={c.name + (c.itemId ?? '')}>
+                        {c.itemId ? (
+                          <Link
+                            href={`${base}/${c.itemId}`}
+                            className="block px-3 py-2.5"
+                            style={{ color: primaryColor }}
+                          >
+                            <span className="font-medium">{c.name}</span>
+                            {c.rxPreview ? (
+                              <span className="mt-0.5 block text-xs font-normal text-[color:var(--muted)]">
+                                {c.rxPreview}
+                              </span>
+                            ) : null}
+                            {c.notes ? (
+                              <span className="mt-0.5 block text-xs font-normal text-[color:var(--muted)]">
+                                {c.notes}
+                              </span>
+                            ) : null}
+                          </Link>
+                        ) : (
+                          <div className="px-3 py-2.5">
+                            <span className="font-medium text-[color:var(--fg)]">{c.name}</span>
+                            {c.rxPreview ? (
+                              <span className="mt-0.5 block text-xs text-[color:var(--muted)]">
+                                {c.rxPreview}
+                              </span>
+                            ) : null}
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ) : null}
             </div>
           )}

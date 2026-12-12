@@ -235,6 +235,17 @@ export function IconShare(props: { size?: number; className?: string }) {
   )
 }
 
+/** Télécharger / enregistrer — flèche vers le bas dans un plateau. */
+export function IconDownload(props: { size?: number; className?: string }) {
+  return (
+    <Icon size={props.size} className={props.className}>
+      <path d="M12 3v12" />
+      <path d="M8 11l4 4 4-4" />
+      <path d="M4 19h16" />
+    </Icon>
+  )
+}
+
 /** Déplacer / transfer — flèche courbe vers la droite (style share/forward). */
 export function IconMove(props: { size?: number; className?: string }) {
   return (

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { CSSProperties } from 'react'
 
+import { ClientPortalShell } from '../../../../components/client-portal/ClientPortalShell'
 import { PrestationShowroomVignette } from '../../../../components/coach/PrestationShowroomVignette'
 import { ShowroomAppCard } from '../../../../components/showroom/ShowroomAppCard'
 import { ShowroomTag } from '../../../../components/showroom/ShowroomTag'
@@ -17,6 +18,10 @@ import {
   normalizeThemeMode,
 } from '../../../../lib/coach/clientBrandTheme'
 import { DEFAULT_CLIENT_PRIMARY_COLOR } from '../../../../lib/coach/defaultClientPrimaryColor'
+import {
+  portalShellProps,
+  requireClientPortal,
+} from '../../../../lib/client-portal/context'
 import { hydrateShowroomOfferCards } from '../../../../lib/prestations/hydrateShowroomOfferCards'
 import { parseShowroomTags } from '../../../../lib/prestations/modules'
 import {
@@ -33,6 +38,118 @@ type Props = {
   searchParams?:
     | Promise<{ error?: string; ref?: string; open?: string }>
     | { error?: string; ref?: string; open?: string }
+}
+
+async function loadShowroomPrestations(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  coachId: string
+) {
+  const prestaCols =
+    'id, name, description, price_cents, pricing_type, photo_url, showroom_tags, showroom_popup_tags, video_url, highlight_tag, showroom_eyebrow, showroom_cta_label, showroom_description, showroom_week_id, showroom_photo_is_cover, showroom_video_role, show_program_tags, showroom_hidden_program_tags, program_template_id, nutrition_template_id, drive_folder_id, program_template_ids, nutrition_template_ids, drive_folder_ids'
+  const withOrder = await supabase
+    .from('prestations')
+    .select(`${prestaCols}, showroom_sort_order`)
+    .eq('coach_id', coachId)
+    .eq('showroom_visible', true)
+    .eq('status', 'active')
+    .is('deleted_at', null)
+    .order('showroom_sort_order', { ascending: true })
+    .order('name', { ascending: true })
+
+  let rows = withOrder.data
+  if (
+    withOrder.error &&
+    /showroom_sort_order|schema cache/i.test(withOrder.error.message)
+  ) {
+    const fallback = await supabase
+      .from('prestations')
+      .select(prestaCols)
+      .eq('coach_id', coachId)
+      .eq('showroom_visible', true)
+      .eq('status', 'active')
+      .is('deleted_at', null)
+      .order('name', { ascending: true })
+    rows = fallback.data as typeof rows
+  }
+
+  return hydrateShowroomOfferCards(
+    supabase,
+    (rows ?? []) as Parameters<typeof hydrateShowroomOfferCards>[1],
+  )
+}
+
+function OffersList({
+  slug,
+  brand,
+  secondaryColor,
+  themeMode,
+  bgStyle,
+  appName,
+  logoUrl,
+  prestations,
+  openPrestaId,
+  interestCheckout,
+  effectiveRef,
+}: {
+  slug: string
+  brand: string
+  secondaryColor?: string | null
+  themeMode: ReturnType<typeof normalizeThemeMode>
+  bgStyle: ReturnType<typeof normalizeBgStyle>
+  appName: string
+  logoUrl: string | null
+  prestations: Awaited<ReturnType<typeof loadShowroomPrestations>>
+  openPrestaId: string | null
+  interestCheckout: boolean
+  effectiveRef: string | null
+}) {
+  if (!prestations.length) {
+    return (
+      <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-5 py-10 text-center text-sm text-[color:var(--muted)]">
+        Aucune offre publiée pour le moment.
+      </div>
+    )
+  }
+
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2">
+      {prestations.map((p) => (
+        <li key={p.id}>
+          <PrestationShowroomVignette
+            name={p.name}
+            description={p.description}
+            showroomDescription={p.showroom_description}
+            priceCents={p.price_cents}
+            pricingType={p.pricing_type}
+            photoUrl={p.photo_url}
+            videoUrl={p.video_url}
+            photoIsCover={p.showroom_photo_is_cover}
+            videoRole={p.showroom_video_role}
+            eyebrow={p.showroom_eyebrow}
+            ctaLabel={p.showroom_cta_label || 'Découvrir'}
+            tags={p.showroom_tags}
+            popupTags={p.showroom_popup_tags}
+            included={p.included}
+            weekPreview={p.weekPreview}
+            brandColor={brand}
+            secondaryColor={secondaryColor}
+            themeMode={themeMode}
+            bgStyle={bgStyle}
+            appName={appName}
+            logoUrl={logoUrl}
+            sheetMode="portal"
+            aspectClassName="aspect-[16/10]"
+            defaultOpen={openPrestaId === p.id}
+            ctaHref={
+              interestCheckout
+                ? withRef(`/c/${slug}/showroom/${p.id}/interesse`, effectiveRef)
+                : withRef(`/c/${slug}/showroom/${p.id}`, effectiveRef)
+            }
+          />
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 export default async function CoachShowroomPage({ params, searchParams }: Props) {
@@ -55,6 +172,73 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
 
   if (!branding) notFound()
 
+  let linkedClient = false
+  if (user) {
+    const { data: linked } = await supabase
+      .from('clients')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('coach_id', branding.coach_id)
+      .is('deleted_at', null)
+      .maybeSingle()
+    linkedClient = Boolean(linked)
+  }
+
+  const brand = branding.primary_color?.trim() || DEFAULT_CLIENT_PRIMARY_COLOR
+  const brandFg = contrastBrandFg(brand)
+  const themeMode = normalizeThemeMode(branding.theme_mode)
+  const bgStyle = normalizeBgStyle(branding.bg_style)
+  const appName = branding.app_name?.trim() || 'Krid'
+  const appLogo =
+    branding.logo_url?.trim() ||
+    (branding as { pwa_icon_url?: string | null }).pwa_icon_url?.trim() ||
+    null
+  const secondaryColor = (branding as { secondary_color?: string | null }).secondary_color
+
+  /** Client lié = in-app : uniquement Mes offres dans le shell portail. */
+  if (linkedClient) {
+    const ctx = await requireClientPortal(supabase, slug, user?.id)
+    const prestations = await loadShowroomPrestations(supabase, branding.coach_id)
+
+    return (
+      <ClientPortalShell {...portalShellProps(ctx)}>
+        <div className="grid gap-5">
+          {q.error === 'not_your_coach' ? (
+            <div className="rounded-xl border border-amber-200/40 bg-amber-950/40 px-4 py-3 text-sm text-amber-100">
+              Ce compte n’est pas rattaché à ce coach. Demande une invitation ou choisis une offre.
+            </div>
+          ) : null}
+
+          <div>
+            <h1
+              className="text-2xl font-extrabold tracking-tight sm:text-3xl"
+              style={{ color: ctx.primaryColor }}
+            >
+              Mes offres
+            </h1>
+            <p className="mt-1 text-sm text-[color:var(--muted)]">
+              Accès à l’app · ouvre une offre pour voir le détail.
+            </p>
+          </div>
+
+          <OffersList
+            slug={slug}
+            brand={brand}
+            secondaryColor={secondaryColor}
+            themeMode={themeMode}
+            bgStyle={bgStyle}
+            appName={appName}
+            logoUrl={appLogo}
+            prestations={prestations}
+            openPrestaId={openPrestaId}
+            interestCheckout={false}
+            effectiveRef={null}
+          />
+        </div>
+      </ClientPortalShell>
+    )
+  }
+
   const { data: contactRow } = await supabase
     .from('coach_branding')
     .select('interest_discuss_title, interest_discuss_body')
@@ -73,16 +257,12 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
     ? await resolveTrackedLinkByRef(branding.coach_id, refCode)
     : await resolveDefaultTrackedLink(branding.coach_id)
   const effectiveRef = refCode ?? trackedLink?.code ?? null
-  const appLogo =
-    branding.logo_url?.trim() ||
-    (branding as { pwa_icon_url?: string | null }).pwa_icon_url?.trim() ||
-    null
 
   const { data: publicProfile } = await supabase
     .from('coach_public_profile')
-      .select('public_name, tagline, bio, photo_url, cover_url')
-      .eq('coach_id', branding.coach_id)
-      .maybeSingle()
+    .select('public_name, tagline, bio, photo_url, cover_url')
+    .eq('coach_id', branding.coach_id)
+    .maybeSingle()
 
   const { data: videoRow, error: videoSelectError } = await supabase
     .from('coach_public_profile')
@@ -108,59 +288,9 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
     .eq('coach_id', branding.coach_id)
     .maybeSingle()
 
-  let canEnterPortal = false
-  if (user) {
-    const { data: linked } = await supabase
-      .from('clients')
-      .select('id')
-      .eq('user_id', user.id)
-      .eq('coach_id', branding.coach_id)
-      .is('deleted_at', null)
-      .maybeSingle()
-    canEnterPortal = Boolean(linked)
-  }
+  const prestations = await loadShowroomPrestations(supabase, branding.coach_id)
 
-  /** Prospect = pas encore client lié. Client app = checkout direct, sans CTA intérêt. */
-  const isProspect = !canEnterPortal
-  /** Prospects : toujours tunnel intérêt (CTA + capture leads). */
-  const interestCheckout = isProspect
-
-  const prestaCols =
-    'id, name, description, price_cents, pricing_type, photo_url, showroom_tags, showroom_popup_tags, video_url, highlight_tag, showroom_eyebrow, showroom_cta_label, showroom_description, showroom_week_id, showroom_photo_is_cover, showroom_video_role, show_program_tags, showroom_hidden_program_tags, program_template_id, nutrition_template_id, drive_folder_id, program_template_ids, nutrition_template_ids, drive_folder_ids'
-  let prestaProbe = await supabase
-    .from('prestations')
-    .select(`${prestaCols}, showroom_sort_order`)
-    .eq('coach_id', branding.coach_id)
-    .eq('showroom_visible', true)
-    .eq('status', 'active')
-    .is('deleted_at', null)
-    .order('showroom_sort_order', { ascending: true })
-    .order('name', { ascending: true })
-  if (
-    prestaProbe.error &&
-    /showroom_sort_order|schema cache/i.test(prestaProbe.error.message)
-  ) {
-    prestaProbe = await supabase
-      .from('prestations')
-      .select(prestaCols)
-      .eq('coach_id', branding.coach_id)
-      .eq('showroom_visible', true)
-      .eq('status', 'active')
-      .is('deleted_at', null)
-      .order('name', { ascending: true })
-  }
-
-  const prestations = await hydrateShowroomOfferCards(
-    supabase,
-    (prestaProbe.data ?? []) as Parameters<typeof hydrateShowroomOfferCards>[1],
-  )
-
-  const brand = branding.primary_color?.trim() || DEFAULT_CLIENT_PRIMARY_COLOR
-  const brandFg = contrastBrandFg(brand)
-  const themeMode = normalizeThemeMode(branding.theme_mode)
-  const bgStyle = normalizeBgStyle(branding.bg_style)
   const pageBg = bgStyle === 'carbon' ? 'bg-da-canvas' : 'bg-[var(--page-bg)]'
-  const appName = branding.app_name?.trim() || 'Krid'
   const displayName = publicProfile?.public_name?.trim() || appName
   const tagline = publicProfile?.tagline?.trim() || null
   const bio = publicProfile?.bio?.trim() || null
@@ -201,7 +331,6 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
     >
       <ShowroomTrackedRef coachId={branding.coach_id} refCode={refCode} brand={brand} />
 
-      {/* Cover en fond plein cadre — identité coach par-dessus */}
       <header className="relative z-[2] overflow-hidden">
         {coverUrl ? (
           <>
@@ -248,22 +377,12 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
               ) : null}
             </div>
           </div>
-          {canEnterPortal ? (
-            <Link
-              href={`/c/${slug}/home`}
-              className="shrink-0 rounded-lg px-3 py-2 text-sm font-bold shadow-md"
-              style={{ background: brand, color: brandFg }}
-            >
-              Entrer dans l’app
-            </Link>
-          ) : (
-            <Link
-              href={`/login/client?redirectTo=${encodeURIComponent(withRef(`/c/${slug}/showroom`, refCode))}`}
-              className="shrink-0 rounded-lg border border-white/35 bg-white/15 px-3 py-2 text-sm font-bold text-white backdrop-blur-sm"
-            >
-              Connexion
-            </Link>
-          )}
+          <Link
+            href={`/login/client?redirectTo=${encodeURIComponent(withRef(`/c/${slug}/showroom`, refCode))}`}
+            className="shrink-0 rounded-lg border border-white/35 bg-white/15 px-3 py-2 text-sm font-bold text-white backdrop-blur-sm"
+          >
+            Connexion
+          </Link>
         </div>
       </header>
 
@@ -319,62 +438,28 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
           </p>
         </div>
 
-        {!prestations.length ? (
-          <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-5 py-10 text-center text-sm text-[color:var(--muted)]">
-            Aucune offre publiée pour le moment.
-          </div>
-        ) : (
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {prestations.map((p) => (
-              <li key={p.id}>
-                <PrestationShowroomVignette
-                  name={p.name}
-                  description={p.description}
-                  showroomDescription={p.showroom_description}
-                  priceCents={p.price_cents}
-                  pricingType={p.pricing_type}
-                  photoUrl={p.photo_url}
-                  videoUrl={p.video_url}
-                  photoIsCover={p.showroom_photo_is_cover}
-                  videoRole={p.showroom_video_role}
-                  eyebrow={p.showroom_eyebrow}
-                  ctaLabel={p.showroom_cta_label || 'Découvrir'}
-                  tags={p.showroom_tags}
-                  popupTags={p.showroom_popup_tags}
-                  included={p.included}
-                  weekPreview={p.weekPreview}
-                  brandColor={brand}
-                  secondaryColor={
-                    (branding as { secondary_color?: string | null }).secondary_color
-                  }
-                  themeMode={themeMode}
-                  bgStyle={bgStyle}
-                  appName={appName}
-                  logoUrl={appLogo}
-                  sheetMode="portal"
-                  aspectClassName="aspect-[16/10]"
-                  defaultOpen={openPrestaId === p.id}
-                  ctaHref={
-                    interestCheckout
-                      ? withRef(`/c/${slug}/showroom/${p.id}/interesse`, effectiveRef)
-                      : withRef(`/c/${slug}/showroom/${p.id}`, effectiveRef)
-                  }
-                />
-              </li>
-            ))}
-          </ul>
-        )}
+        <OffersList
+          slug={slug}
+          brand={brand}
+          secondaryColor={secondaryColor}
+          themeMode={themeMode}
+          bgStyle={bgStyle}
+          appName={appName}
+          logoUrl={appLogo}
+          prestations={prestations}
+          openPrestaId={openPrestaId}
+          interestCheckout
+          effectiveRef={effectiveRef}
+        />
 
-        {isProspect ? (
-          <ShowroomInterestCta
-            coachId={branding.coach_id}
-            refCode={effectiveRef}
-            brand={brand}
-            brandFg={brandFg}
-            discussTitle={interestDiscussTitle}
-            discussBody={interestDiscussBody}
-          />
-        ) : null}
+        <ShowroomInterestCta
+          coachId={branding.coach_id}
+          refCode={effectiveRef}
+          brand={brand}
+          brandFg={brandFg}
+          discussTitle={interestDiscussTitle}
+          discussBody={interestDiscussBody}
+        />
 
         <p className="text-center text-xs text-[color:var(--muted)]">
           Propulsé par Krid ·{' '}

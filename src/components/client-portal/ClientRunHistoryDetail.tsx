@@ -1,110 +1,100 @@
+import Link from 'next/link'
+
 import {
-  formatSetLine,
-  type SessionRunRealized,
-  type SessionRunSnapshot,
-  type SnapshotItem,
-} from '../../lib/client-portal/sessionRuns'
+  DemandRealizedStack,
+  LevelDot,
+} from '@/src/components/sessions/DemandRealizedStack'
+import {
+  blockFingerprint,
+  encodeItemId,
+  exerciseTargetId,
+} from '@/src/lib/client-portal/historyLand'
+import type {
+  SessionRunRealized,
+  SessionRunSnapshot,
+} from '@/src/lib/client-portal/sessionRuns'
+import {
+  buildRunCompositionItems,
+  type RunCompositionBlockView,
+  type RunCompositionExerciseView,
+} from '@/src/lib/sessions/runCompositionView'
 
-function statusLabel(status: string) {
-  if (status === 'fait') return 'Fait'
-  if (status === 'partiel') return 'Partiel'
-  if (status === 'non_fait') return 'Non fait'
-  return 'À faire'
-}
-
-function statusClass(status: string) {
-  if (status === 'fait') return 'bg-emerald-50 text-emerald-800 ring-emerald-100'
-  if (status === 'partiel') return 'bg-sky-50 text-sky-900 ring-sky-100'
-  if (status === 'non_fait') return 'bg-amber-50 text-amber-900 ring-amber-100'
-  return 'bg-black/5 text-black/50 ring-black/10'
-}
-
-function ItemCard({
+function ExerciseCard({
   item,
-  realized,
+  slug,
 }: {
-  item: SnapshotItem
-  realized: SessionRunRealized | null
+  item: RunCompositionExerciseView
+  slug: string
 }) {
-  const entry = realized?.items?.[item.id]
-  const status = entry?.status ?? 'pending'
-
-  if (item.kind === 'exercise') {
-    const sets = entry?.sets ?? []
-    return (
-      <li className="rounded-xl border border-black/10 bg-white p-3 shadow-sm">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="font-semibold text-[#1a1220]">{item.name}</p>
-            <p className="mt-0.5 text-xs text-black/45">
-              {[
-                item.sets != null && item.sets !== '' ? `${item.sets} séries` : null,
-                item.reps != null && item.reps !== '' ? `${item.reps} reps` : null,
-                item.load,
-              ]
-                .filter(Boolean)
-                .join(' · ') || 'Exercice'}
-            </p>
-          </div>
-          <span
-            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ${statusClass(status)}`}
-          >
-            {statusLabel(status)}
-          </span>
-        </div>
-        {sets.length > 0 ? (
-          <ul className="mt-2 space-y-1 border-t border-black/5 pt-2">
-            {sets.map((set, idx) => (
-              <li key={idx} className="flex justify-between gap-2 text-xs text-black/60">
-                <span>
-                  Série {idx + 1}
-                  {set.done && formatSetLine(set) ? ` · ${formatSetLine(set)}` : ''}
-                  {set.note ? ` · ${set.note}` : ''}
-                </span>
-                <span className={set.done ? 'font-bold text-emerald-700' : 'text-black/35'}>
-                  {set.done ? 'OK' : '—'}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {entry?.note ? <p className="mt-2 text-xs text-black/55">Note : {entry.note}</p> : null}
-      </li>
-    )
-  }
+  const targetId = exerciseTargetId(item.exerciseId, item.id)
+  const href = `/c/${slug}/historique/${encodeItemId('exercise', targetId)}`
 
   return (
-    <li className="rounded-xl border border-black/10 bg-white p-3 shadow-sm">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="font-semibold text-[#1a1220]">{item.title}</p>
-          <p className="mt-0.5 text-xs text-black/45">
-            Bloc{item.type ? ` · ${item.type}` : ''} · {item.exercises.length} exo
-            {item.exercises.length > 1 ? 's' : ''}
-          </p>
-        </div>
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ${statusClass(status)}`}
+    <li className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 shadow-da-sm">
+      <div className="flex items-center justify-between gap-2">
+        <Link
+          href={href}
+          className="min-w-0 truncate text-sm font-bold text-[color:var(--brand)]"
         >
-          {statusLabel(status)}
-        </span>
+          {item.name}
+        </Link>
+        <LevelDot level={item.realized.level} />
       </div>
-      {item.exercises.length > 0 ? (
-        <ul className="mt-2 space-y-1 border-t border-black/5 pt-2">
-          {item.exercises.map((ex) => {
-            const st = entry?.blockExercises?.[ex.id]?.status ?? 'pending'
-            return (
-              <li key={ex.id} className="flex justify-between gap-2 text-xs text-black/60">
-                <span className="font-semibold text-[#1a1220]">{ex.name}</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ${statusClass(st)}`}
-                >
-                  {statusLabel(st)}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
+      <DemandRealizedStack demand={item.demand} realized={item.realized} />
+    </li>
+  )
+}
+
+function BlockCard({
+  item,
+  slug,
+  blockResultPreview,
+}: {
+  item: RunCompositionBlockView
+  slug: string
+  blockResultPreview: string | null
+}) {
+  const href = `/c/${slug}/historique/${encodeItemId(
+    'block',
+    blockFingerprint(item.title, item.type),
+  )}`
+
+  return (
+    <li className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 shadow-da-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href={href} className="text-sm font-bold text-[color:var(--brand)]">
+          {item.title}
+          {item.type ? (
+            <span className="ml-2 text-[11px] font-semibold text-[color:var(--muted)]">
+              {item.type}
+            </span>
+          ) : null}
+        </Link>
+        <LevelDot level={item.level} />
+      </div>
+      {item.coachNotes ? (
+        <p className="mt-1 text-[11px] text-[color:var(--muted)]">{item.coachNotes}</p>
+      ) : null}
+      {blockResultPreview ? (
+        <p className="mt-1 text-xs font-semibold text-[color:var(--fg)]">
+          Résultat : {blockResultPreview}
+        </p>
+      ) : null}
+      <ul className="mt-1">
+        {item.exercises.map((ex) => (
+          <li key={ex.id} className="border-t border-[var(--border)] py-2 first:border-t-0">
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 truncate text-sm font-bold text-[color:var(--brand)]">
+                {ex.name}
+              </p>
+              <LevelDot level={ex.realized.level} />
+            </div>
+            <DemandRealizedStack demand={ex.demand} realized={ex.realized} />
+          </li>
+        ))}
+      </ul>
+      {item.blockNote ? (
+        <p className="mt-2 text-[11px] italic text-[color:var(--muted)]">{item.blockNote}</p>
       ) : null}
     </li>
   )
@@ -113,13 +103,20 @@ function ItemCard({
 export function ClientRunHistoryDetail({
   snapshot,
   realized,
+  slug,
 }: {
   snapshot: SessionRunSnapshot | null
   realized: SessionRunRealized | null
+  slug?: string
+  /** Conservé pour compat — tokens `--brand` déjà posés sur le shell. */
+  primaryColor?: string
 }) {
-  if (!snapshot?.items?.length) {
+  const portalSlug = slug ?? ''
+  const items = buildRunCompositionItems(snapshot, realized, { isFuture: false })
+
+  if (!items.length) {
     return (
-      <p className="rounded-xl border border-dashed border-black/15 bg-white/70 p-4 text-sm text-black/50">
+      <p className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-4 text-sm text-[color:var(--muted)]">
         Pas de snapshot pour cette séance (run ancienne ou vide).
       </p>
     )
@@ -127,9 +124,24 @@ export function ClientRunHistoryDetail({
 
   return (
     <ul className="grid gap-3">
-      {snapshot.items.map((item) => (
-        <ItemCard key={item.id} item={item} realized={realized} />
-      ))}
+      {items.map((item) => {
+        if (item.kind === 'exercise') {
+          return <ExerciseCard key={item.id} item={item} slug={portalSlug} />
+        }
+        const saved = (realized?.block_results ?? []).find((r) => r.block_id === item.id)
+        const blockResultPreview =
+          saved?.value && String(saved.unit_key ?? '').toLowerCase() !== 'completed'
+            ? saved.value
+            : null
+        return (
+          <BlockCard
+            key={item.id}
+            item={item}
+            slug={portalSlug}
+            blockResultPreview={blockResultPreview}
+          />
+        )
+      })}
     </ul>
   )
 }

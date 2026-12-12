@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { FluidSpinner } from '@/src/components/admin/FluidSpinner'
 import { CompositionInsertMarker } from '@/src/components/admin/useCompositionLongPressReorder'
 import { KridMark, KridWordmark } from '@/src/components/brand/KridLogo'
+import { ClientPortalUiCatalog } from '@/src/components/design/ClientPortalUiCatalog'
 import { CoachUiCatalog } from '@/src/components/design/CoachUiCatalog'
 import { ShowroomTagDesignDemo } from '@/src/components/design/ShowroomTagDesignDemo'
 import { DocFolderDesignDemo } from '@/src/components/documentation/DocFolderDesignDemo'
@@ -30,6 +31,7 @@ import {
   daFieldClass,
   daSelectClass,
 } from '../../../components/ui'
+import { CLIENT_PORTAL_TOC } from '../../../lib/design/clientPortalInventory'
 import { LIB_TOC, UI_UNIFORM_LOTS } from '../../../lib/design/coachUiInventory'
 import { DESIGN_RULES, DESIGN_TOKENS } from '../../../lib/design/tokens'
 
@@ -141,7 +143,11 @@ export default function AdminDesignPage() {
             <Eyebrow>Verrou design system</Eyebrow>
             <PageTitle className="mt-2">Design</PageTitle>
             <Muted className="mt-3">
-              Deux DA (Black / White). Pour uniformiser l’UI coach :{' '}
+              Deux DA coach (Black / White) + DA portail{' '}
+              <a href="#clients" className="font-semibold text-[var(--brand)] hover:underline">
+                Clients / PWA
+              </a>
+              . Pour uniformiser l’UI coach :{' '}
               <a href="#lib-proposals" className="font-semibold text-[var(--brand)] hover:underline">
                 Dis-moi ce que tu veux
               </a>{' '}
@@ -178,6 +184,22 @@ export default function AdminDesignPage() {
                   key={item.id}
                   href={`#${item.id}`}
                   className="rounded-[var(--radius-pill)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--brand)] ring-1 ring-[var(--border)] hover:bg-[var(--accent)]"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+          <div>
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
+              Portail client
+            </p>
+            <nav className="flex flex-wrap gap-2">
+              {CLIENT_PORTAL_TOC.map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  className="rounded-[var(--radius-pill)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[color:var(--fg)] ring-1 ring-[var(--border)] hover:bg-[var(--accent)] hover:text-[var(--brand)]"
                 >
                   {item.label}
                 </a>
@@ -277,6 +299,14 @@ export default function AdminDesignPage() {
             hint="Pastilles client / offre : fill brand + brand-fg (comme CTA « Je suis intéressé »)."
           >
             <ShowroomTagDesignDemo />
+          </Section>
+
+          <Section
+            id="clients"
+            title="Clients · portail PWA"
+            hint="Icônes soft-3D génériques (réf. Gymkee, couleurs fixes) · brand coach = CTA/chrome · photos presta si grant."
+          >
+            <ClientPortalUiCatalog />
           </Section>
 
           <Section id="type" title="Typographie" hint="Composants @/components/ui/Typography.">

@@ -42,6 +42,48 @@ export function formatSecondsToMmSs(totalSeconds: number): string {
   return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`
 }
 
+/**
+ * Traduit une saisie téléphone (90, 1.30, 130, 1:30…) en mm:ss.
+ * - avec : . , → minutes:secondes
+ * - 3–4 chiffres → mmss (130 → 01:30)
+ * - 2 chiffres ≤ 20 → minutes (15 → 15:00) ; sinon secondes (90 → 01:30)
+ * - 1 chiffre → minutes (2 → 02:00)
+ */
+export function normalizeFlexibleMmSs(raw: string | null | undefined, fallbackSec = 90): string {
+  const s = String(raw ?? '').trim()
+  if (!s) return formatSecondsToMmSs(fallbackSec)
+
+  if (/[:.,]/.test(s)) {
+    const withColon = s.replace(/[.,]/g, ':')
+    const parts = withColon.split(':')
+    if (parts.length >= 2 && parts[1] !== '') {
+      const mm = Number.parseInt(parts[0] || '0', 10)
+      let ss = Number.parseInt(parts[1] || '0', 10)
+      if (!Number.isFinite(mm) || !Number.isFinite(ss) || mm < 0 || ss < 0) {
+        return formatSecondsToMmSs(fallbackSec)
+      }
+      return formatSecondsToMmSs(mm * 60 + ss)
+    }
+  }
+
+  const digits = s.replace(/\D/g, '')
+  if (!digits) return formatSecondsToMmSs(fallbackSec)
+
+  if (digits.length >= 3) {
+    const padded = digits.padStart(4, '0').slice(-4)
+    const mm = Number.parseInt(padded.slice(0, 2), 10)
+    const ss = Number.parseInt(padded.slice(2, 4), 10)
+    if (ss <= 59) return formatSecondsToMmSs(mm * 60 + ss)
+    return formatSecondsToMmSs(Number.parseInt(digits, 10))
+  }
+
+  const n = Number.parseInt(digits, 10)
+  if (!Number.isFinite(n) || n < 0) return formatSecondsToMmSs(fallbackSec)
+  if (digits.length === 1) return formatSecondsToMmSs(n * 60)
+  if (n <= 20) return formatSecondsToMmSs(n * 60)
+  return formatSecondsToMmSs(n)
+}
+
 export function stepNumberString(
   current: string,
   delta: number,

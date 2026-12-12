@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
+import type { User } from '@supabase/supabase-js'
 
-import { hasPasswordSet } from '../auth/password'
+import { hasPasswordSet, userMetadataPasswordSet } from '../auth/password'
 import type { createClient } from '../supabase/server'
 import { createServiceRoleClient } from '../supabase/serviceRole'
 import { tryClaimClientForCoach, tryClaimClientRowsByEmail } from './claimClient'
@@ -25,6 +26,8 @@ export type ClientPortalContext = {
   themeMode: ClientThemeMode
   bgStyle: ClientBgStyle
   logoUrl: string | null
+  /** Photo visage coach (`coach_public_profile.photo_url`) — nav + messages. */
+  coachPhotoUrl: string | null
   /** Pour sync live (poll / refresh si le coach change mon-app). */
   brandingUpdatedAt: string | null
   coachId: string
@@ -38,6 +41,7 @@ export type ClientPortalContext = {
     phone: string | null
     status: string
     onboarding_completed_at: string | null
+    avatar_url: string | null
   }
 }
 
@@ -52,6 +56,8 @@ export function portalShellProps(ctx: ClientPortalContext) {
     bgStyle: ctx.bgStyle,
     logoUrl: ctx.logoUrl,
     brandingUpdatedAt: ctx.brandingUpdatedAt,
+    clientAvatarUrl: ctx.client.avatar_url,
+    coachAvatarUrl: ctx.coachPhotoUrl,
   }
 }
 
@@ -102,78 +108,121 @@ export async function resolveClientPortalHome(
   return `/c/${branding.slug}/home`
 }
 
+/** Session déjà résolue : les taps suivants évitent de relire marque + fiche. */
+const PORTAL_CACHE_TTL_MS = 20_000
+const portalCache = new Map<string, { at: number; ctx: ClientPortalContext }>()
+
+function readPortalCache(userId: string, slug: string): ClientPortalContext | null {
+  const hit = portalCache.get(`${userId}:${slug}`)
+  if (!hit) return null
+  if (Date.now() - hit.at > PORTAL_CACHE_TTL_MS) {
+    portalCache.delete(`${userId}:${slug}`)
+    return null
+  }
+  return hit.ctx
+}
+
+function writePortalCache(userId: string, ctx: ClientPortalContext) {
+  portalCache.set(`${userId}:${ctx.slug}`, { at: Date.now(), ctx })
+}
+
+/** true si le compte client n’a pas encore choisi de mot de passe. */
+async function clientPasswordMissing(
+  supabase: Supabase,
+  user: User | null | undefined,
+): Promise<boolean> {
+  let resolved = user
+  if (resolved === undefined) {
+    const { data } = await supabase.auth.getUser()
+    resolved = data.user
+  }
+  if (!resolved) return false
+  if (userMetadataPasswordSet(resolved)) return false
+  return !(await hasPasswordSet(supabase, resolved))
+}
+
 export async function requireClientPortal(
   supabase: Supabase,
   slug: string,
   userId: string | undefined,
-  opts?: { skipOnboardingGate?: boolean; skipPasswordGate?: boolean }
+  opts?: { skipOnboardingGate?: boolean; skipPasswordGate?: boolean; user?: User | null }
 ): Promise<ClientPortalContext> {
   if (!userId) {
     redirect(`/login/client?redirectTo=${encodeURIComponent(`/c/${slug}/home`)}`)
   }
 
-  const { data: branding } = await supabase
-    .from('coach_branding')
-    .select(
-      'coach_id, slug, app_name, primary_color, secondary_color, theme_mode, bg_style, logo_url, updated_at'
-    )
-    .eq('slug', slug)
-    .maybeSingle()
+  const cached = readPortalCache(userId, slug)
+  if (cached) return cached
+
+  const [{ data: branding }, { data: profile }] = await Promise.all([
+    supabase
+      .from('coach_branding')
+      .select(
+        'coach_id, slug, app_name, primary_color, secondary_color, theme_mode, bg_style, logo_url, updated_at'
+      )
+      .eq('slug', slug)
+      .maybeSingle(),
+    supabase.from('profiles').select('role, email').eq('id', userId).maybeSingle(),
+  ])
 
   if (!branding) {
     redirect('/')
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', userId)
-    .maybeSingle()
-
   if (profile?.role === 'coach' || profile?.role === 'admin' || profile?.role === 'platform_admin') {
     redirect(`/login/client?error=coach_session&redirectTo=${encodeURIComponent(`/c/${slug}/home`)}`)
   }
 
-  let client = await pickClientForAuthUser(supabase, userId, branding.coach_id)
+  const authEmail = profile?.email ?? null
+  let client = await pickClientForAuthUser(supabase, userId, branding.coach_id, authEmail)
 
   if (!client) {
     const claimed = await tryClaimClientForCoach(supabase, branding.coach_id)
     if (claimed) {
-      client = await pickClientForAuthUser(supabase, userId, branding.coach_id)
+      client = await pickClientForAuthUser(supabase, userId, branding.coach_id, authEmail)
     }
   }
 
   if (!client) {
     await tryClaimClientRowsByEmail(supabase)
-    client = await pickClientForAuthUser(supabase, userId, branding.coach_id)
+    client = await pickClientForAuthUser(supabase, userId, branding.coach_id, authEmail)
   }
 
   if (!client) {
     redirect(`/c/${slug}/showroom?error=not_your_coach`)
   }
 
-  const { data: grants } = await supabase
-    .from('client_grants')
-    .select('modules')
-    .eq('client_id', client.id)
-    .eq('coach_id', branding.coach_id)
-    .eq('status', 'active')
+  const [{ data: grants }, { data: publicProfile }, passwordMissing] = await Promise.all([
+    supabase
+      .from('client_grants')
+      .select('modules')
+      .eq('client_id', client.id)
+      .eq('coach_id', branding.coach_id)
+      .eq('status', 'active'),
+    supabase
+      .from('coach_public_profile')
+      .select('photo_url')
+      .eq('coach_id', branding.coach_id)
+      .maybeSingle(),
+    opts?.skipPasswordGate
+      ? Promise.resolve(false)
+      : clientPasswordMissing(supabase, opts && 'user' in opts ? opts.user ?? null : undefined),
+  ])
 
   const modules = Array.from(
     new Set((grants ?? []).flatMap((g) => parseModules(g.modules)))
   )
 
-  const ctx = buildPortalContext(branding, client, modules)
+  const ctx = buildPortalContext(
+    branding,
+    client,
+    modules,
+    publicProfile?.photo_url?.trim() || null
+  )
 
-  // Avant onboarding : forcer le set-password après 1er accès sans mdp
-  if (!opts?.skipPasswordGate) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    if (user && !(await hasPasswordSet(supabase, user))) {
-      const next = encodeURIComponent(`/c/${slug}/home`)
-      redirect(`/auth/update-password?mode=set&next=${next}`)
-    }
+  if (passwordMissing) {
+    const next = encodeURIComponent(`/c/${slug}/home`)
+    redirect(`/auth/update-password?mode=set&next=${next}`)
   }
 
   if (!opts?.skipOnboardingGate) {
@@ -187,6 +236,7 @@ export async function requireClientPortal(
     }
   }
 
+  writePortalCache(userId, ctx)
   return ctx
 }
 
@@ -210,8 +260,10 @@ function buildPortalContext(
     phone: string | null
     status: string
     onboarding_completed_at?: string | null
+    avatar_url?: string | null
   },
-  modules: string[]
+  modules: string[],
+  coachPhotoUrl: string | null = null
 ): ClientPortalContext {
   const colors = resolveClientBrandColors({
     primaryColor: branding.primary_color,
@@ -225,6 +277,7 @@ function buildPortalContext(
     themeMode: normalizeThemeMode(branding.theme_mode),
     bgStyle: normalizeBgStyle(branding.bg_style),
     logoUrl: branding.logo_url?.trim() || null,
+    coachPhotoUrl,
     brandingUpdatedAt: branding.updated_at?.trim() || null,
     coachId: branding.coach_id,
     modules,
@@ -236,6 +289,7 @@ function buildPortalContext(
       phone: client.phone,
       status: client.status,
       onboarding_completed_at: client.onboarding_completed_at ?? null,
+      avatar_url: client.avatar_url?.trim() || null,
     },
   }
 }
