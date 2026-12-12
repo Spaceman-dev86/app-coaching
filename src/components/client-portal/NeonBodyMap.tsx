@@ -35,43 +35,77 @@ function zoneStyle(
   }
 }
 
-/** Hit-zones approx. alignées sur le PNG Face (viewBox 355×706). */
-const FRONT_HIT: { id: BodyZoneId; d: string }[] = [
+/**
+ * Hit-zones Face — polygones serrés sur le PNG 355×706.
+ * Gauche / droite en sous-paths séparés pour coller aux muscles (pas de gros rectangle).
+ */
+const FRONT_HIT: { id: BodyZoneId; paths: string[] }[] = [
   {
     id: 'shoulders',
-    d: 'M78 118c-18 8-28 28-26 48 14-8 28-16 42-20 4-12 8-22 12-30-12-4-20-2-28 2zm199 0c18 8 28 28 26 48-14-8-28-16-42-20-4-12-8-22-12-30 12-4 20-2 28 2z',
+    paths: [
+      // deltoïde G
+      'M88 122 L108 118 L124 138 L118 168 L96 172 L78 152 Z',
+      // deltoïde D
+      'M267 122 L247 118 L231 138 L237 168 L259 172 L277 152 Z',
+    ],
   },
   {
     id: 'pecs',
-    d: 'M118 148c20-6 40-8 60-8s40 2 60 8c4 28 2 52-8 68-18 8-36 10-52 10s-34-2-52-10c-10-16-12-40-8-68z',
+    paths: [
+      'M118 148 L158 142 L177 150 L177 208 L152 218 L122 198 Z',
+      'M237 148 L197 142 L178 150 L178 208 L203 218 L233 198 Z',
+    ],
   },
   {
     id: 'biceps',
-    d: 'M72 168c-12 16-14 40-10 62 4 18 12 32 20 42 4-28 8-54 10-78-6-10-12-18-20-26zm211 0c12 16 14 40 10 62-4 18-12 32-20 42-4-28-8-54-10-78 6-10 12-18 20-26z',
+    paths: [
+      'M74 168 L96 162 L108 188 L104 248 L88 258 L70 228 Z',
+      'M281 168 L259 162 L247 188 L251 248 L267 258 L285 228 Z',
+    ],
   },
   {
     id: 'forearms',
-    d: 'M78 278c-8 20-8 42-4 62 4 14 10 24 18 30 2-22 4-44 6-64-6-10-12-18-20-28zm199 0c8 20 8 42 4 62-4 14-10 24-18 30-2-22-4-44-6-64 6-10 12-18 20-28z',
+    paths: [
+      'M72 262 L92 256 L102 290 L98 348 L82 358 L66 320 Z',
+      'M283 262 L263 256 L253 290 L257 348 L273 358 L289 320 Z',
+    ],
   },
   {
     id: 'abs',
-    d: 'M148 228c10-2 20-2 30-2s20 0 30 2c4 36 4 72 0 106-8 6-18 8-30 8s-22-2-30-8c-4-34-4-70 0-106z',
+    paths: [
+      // colonne abdos (6 packs) sans empiéter sur obliques / quads
+      'M152 218 L178 214 L203 218 L206 252 L203 286 L206 318 L178 330 L149 318 L152 286 L149 252 Z',
+    ],
   },
   {
     id: 'obliques',
-    d: 'M118 232c12 6 18 12 22 20 0 34-4 68-8 96-12-8-20-22-22-40 0-26 4-50 8-76zm119 0c-12 6-18 12-22 20 0 34 4 68 8 96 12-8 20-22 22-40 0-26-4-50-8-76z',
+    paths: [
+      'M122 220 L150 218 L148 268 L146 318 L128 310 L118 268 Z',
+      'M233 220 L205 218 L207 268 L209 318 L227 310 L237 268 Z',
+    ],
   },
   {
     id: 'quads',
-    d: 'M118 360c16 4 30 4 48 4h24c18 0 32 0 48-4 4 48 4 96-4 140-14 10-28 12-48 12h-16c-20 0-34-2-48-12-4-44-8-92-4-140z',
+    paths: [
+      // cuisse G (goutte)
+      'M118 348 L152 342 L168 360 L170 430 L162 500 L138 510 L116 470 L112 400 Z',
+      // cuisse D
+      'M237 348 L203 342 L187 360 L185 430 L193 500 L217 510 L239 470 L243 400 Z',
+    ],
   },
   {
     id: 'adductors',
-    d: 'M162 380c8 0 14 0 16 0s8 0 16 0c2 40 2 80 0 116-4 4-10 6-16 6s-12-2-16-6c-2-36-2-76 0-116z',
+    paths: [
+      'M158 368 L176 365 L178 430 L176 490 L166 495 L158 450 Z',
+      'M197 368 L179 365 L177 430 L179 490 L189 495 L197 450 Z',
+    ],
   },
   {
     id: 'tibialis',
-    d: 'M128 520c14 4 28 4 42 4h16c14 0 28 0 42-4 4 36 6 70 2 100-10 12-24 16-42 16h-20c-18 0-32-4-42-16-4-30-2-64 2-100z',
+    paths: [
+      'M126 518 L156 512 L164 560 L160 620 L144 638 L128 600 Z',
+      'M229 518 L199 512 L191 560 L195 620 L211 638 L227 600 Z',
+    ],
   },
 ]
 
@@ -200,20 +234,74 @@ export function NeonBodyMap({ view, color, intensityByZone, selected, onSelect }
         className="absolute inset-0 h-full w-full"
         aria-hidden={false}
       >
-        {FRONT_HIT.map(({ id, d }) => (
-          <Zone
+        {FRONT_HIT.map(({ id, paths }) => (
+          <FrontZoneGroup
             key={id}
             id={id}
-            d={d}
+            paths={paths}
             color={color}
             intensity={intensityByZone[id]}
             selected={selected === id}
             onSelect={onSelect}
-            hitOnly
           />
         ))}
       </svg>
     </div>
+  )
+}
+
+function frontHitStyle(
+  color: string,
+  intensity: number,
+  selected: boolean
+): CSSProperties {
+  return {
+    fill: color,
+    // Toujours un léger fill pour démarquer les zones ; plus fort si volume / sélection
+    fillOpacity: selected ? 0.38 : intensity > 0 ? 0.1 + intensity * 0.28 : 0.06,
+    stroke: color,
+    strokeWidth: selected ? 2.4 : 1.1,
+    strokeOpacity: selected ? 0.95 : 0.35,
+    cursor: 'pointer',
+    transition: 'fill-opacity 120ms ease, stroke-opacity 120ms ease, stroke-width 120ms ease',
+  }
+}
+
+function FrontZoneGroup({
+  id,
+  paths,
+  color,
+  intensity,
+  selected,
+  onSelect,
+}: {
+  id: BodyZoneId
+  paths: string[]
+  color: string
+  intensity: number
+  selected: boolean
+  onSelect: (zone: BodyZoneId) => void
+}) {
+  const style = frontHitStyle(color, intensity, selected)
+  return (
+    <g
+      role="button"
+      tabIndex={0}
+      aria-label={id}
+      aria-pressed={selected}
+      onClick={() => onSelect(id)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onSelect(id)
+        }
+      }}
+      style={{ outline: 'none' }}
+    >
+      {paths.map((d, i) => (
+        <path key={`${id}-${i}`} d={d} style={style} />
+      ))}
+    </g>
   )
 }
 
@@ -224,7 +312,6 @@ function Zone({
   intensity,
   selected,
   onSelect,
-  hitOnly = false,
 }: {
   id: BodyZoneId
   d: string
@@ -232,25 +319,11 @@ function Zone({
   intensity: number
   selected: boolean
   onSelect: (zone: BodyZoneId) => void
-  /** Overlay PNG : fill discret + hit area, pas de stroke fort. */
-  hitOnly?: boolean
 }) {
-  const style: CSSProperties = hitOnly
-    ? {
-        fill: selected || intensity > 0 ? color : 'transparent',
-        fillOpacity: selected ? 0.28 : intensity > 0 ? 0.08 + intensity * 0.22 : 0,
-        stroke: selected ? color : 'none',
-        strokeWidth: selected ? 2 : 0,
-        strokeOpacity: selected ? 0.85 : 0,
-        cursor: 'pointer',
-        transition: 'fill-opacity 120ms ease, stroke-opacity 120ms ease',
-      }
-    : zoneStyle(color, intensity, selected, false)
-
   return (
     <path
       d={d}
-      style={style}
+      style={zoneStyle(color, intensity, selected, false)}
       onClick={() => onSelect(id)}
       role="button"
       tabIndex={0}
