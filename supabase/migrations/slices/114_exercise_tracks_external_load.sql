@@ -36,8 +36,17 @@ where e.tracks_external_load = false
     lower(coalesce(e.name, '')) ~ '(planche|gainage|burpee|jumping|etirement|étirement|stretch|yoga|mobilite|mobilité|course|rowing|velo|vélo|cardio|pompe|traction|crunch|mountain.?climber)'
   );
 
--- Affinage : machine cardio / BW typiques même avec muscle_group.
+-- Affinage : cardio / BW typiques — ne pas toucher barre/haltère/poulie/machine.
 update public.exercise_library e
 set tracks_external_load = false
 where e.tracks_external_load
-  and lower(coalesce(e.name, '')) ~ '(assault|corde.?a.?sauter|corde à sauter|box.?jump|jumping|burpee|rowing|rower|ski.?erg|air.?bike|velo|vélo|course a pied|course à pied|treadmill|elliptique|gainage|planche|pompe|traction|crunch|mountain)';
+  and lower(coalesce(e.name, '')) ~ '(assault|corde.?a.?sauter|corde à sauter|box.?jump|jumping|burpee|ski.?erg|air.?bike|velo|vélo|course a pied|course à pied|treadmill|elliptique|gainage|planche|(^| )pompe|(^| )traction|(^| )crunch($| )|mountain.?climber)'
+  and not (
+    exists (
+      select 1 from public.exercise_types t
+      where t.id = e.exercise_type_id
+        and lower(t.label) ~ '(barre|halter|haltère|poulie|machine)'
+    )
+    or lower(coalesce(e.exercise_type, '')) ~ '(barre|halter|haltère|poulie|machine)'
+    or lower(coalesce(e.name, '')) ~ '(barre|halter|haltère|poulie|machine|smith|cable|câble|kettle)'
+  );
