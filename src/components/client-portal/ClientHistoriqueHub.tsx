@@ -102,10 +102,11 @@ export function ClientHistoriqueHub({
   const [exoFilter, setExoFilter] = useState<'all' | 'exercise' | 'block' | 'fav'>('all')
   const [seanceFilter, setSeanceFilter] = useState<'all' | 'coach' | 'perso' | 'fav'>('all')
   const [calOpen, setCalOpen] = useState(false)
-  const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  /** Jour choisi via calendrier → filtre la liste de l’onglet actif. */
+  const [dayFilter, setDayFilter] = useState<string | null>(null)
 
   useEffect(() => {
-    setSelectedDay(null)
+    setDayFilter(null)
   }, [activeTab])
 
   const q = query.trim()
@@ -175,29 +176,36 @@ export function ClientHistoriqueHub({
     return out
   }, [activeDayKeys])
 
-  const selectedExo = selectedDay ? exoDayMap.get(selectedDay) : null
-  const selectedRuns = selectedDay ? seanceDayMap.get(selectedDay) ?? [] : []
-  const selectedPlans = selectedDay ? programmeDayMap.get(selectedDay) ?? [] : []
+  const dayFilterIds = useMemo(() => {
+    if (!dayFilter) return null
+    const items = exoDayMap.get(dayFilter)?.items ?? []
+    return new Set(items.map((it) => it.itemId))
+  }, [dayFilter, exoDayMap])
 
   const filteredRows = useMemo(() => {
     return rows.filter((row) => {
       if (exoFilter === 'exercise' && row.kind !== 'exercise') return false
       if (exoFilter === 'block' && row.kind !== 'block') return false
       if (exoFilter === 'fav' && !row.isFavorite) return false
+      if (dayFilterIds && !dayFilterIds.has(row.itemId)) return false
       return matchesQuery(`${row.name} ${row.metricPreview}`, q)
     })
-  }, [rows, exoFilter, q])
+  }, [rows, exoFilter, q, dayFilterIds])
 
   const filteredRuns = useMemo(() => {
     return runs.filter((r) => {
       if (seanceFilter === 'coach' && r.source === 'libre') return false
       if (seanceFilter === 'perso' && r.source !== 'libre') return false
       if (seanceFilter === 'fav' && !r.isFavorite) return false
+      if (dayFilter) {
+        const day = r.actual_date || (r.finished_at ? r.finished_at.slice(0, 10) : null)
+        if (day !== dayFilter) return false
+      }
       const title = r.title?.trim() || 'Séance'
       const origin = r.source === 'libre' ? 'Perso' : 'Coach'
       return matchesQuery(`${title} ${origin}`, q)
     })
-  }, [runs, seanceFilter, q])
+  }, [runs, seanceFilter, q, dayFilter])
 
   const runsByMonth = useMemo(() => {
     const groups = new Map<string, { label: string; items: HistoryRunListItem[] }>()
@@ -220,15 +228,31 @@ export function ClientHistoriqueHub({
   }, [filteredRuns])
 
   const filteredPlans = useMemo(() => {
-    return donePlans.filter((plan) => matchesQuery(planProgramTitle(plan), q))
-  }, [donePlans, q])
+    return donePlans.filter((plan) => {
+      if (dayFilter) {
+        const day = plan.start_date || (plan.created_at ? plan.created_at.slice(0, 10) : null)
+        if (day !== dayFilter) return false
+      }
+      return matchesQuery(planProgramTitle(plan), q)
+    })
+  }, [donePlans, q, dayFilter])
+
+  const dayFilterLabel = dayFilter
+    ? new Date(`${dayFilter}T12:00:00`).toLocaleDateString('fr-FR', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      })
+    : null
 
   const subtitle =
-    activeTab === 'exo'
-      ? 'Exos & blocs · dernière activité'
-      : activeTab === 'seance'
-        ? 'Séances terminées'
-        : 'Programmes terminés'
+    dayFilterLabel
+      ? `Jour · ${dayFilterLabel}`
+      : activeTab === 'exo'
+        ? 'Exos & blocs · dernière activité'
+        : activeTab === 'seance'
+          ? 'Séances terminées'
+          : 'Programmes terminés'
 
   return (
     <div className="grid min-w-0 gap-4">
@@ -242,12 +266,14 @@ export function ClientHistoriqueHub({
         <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
-            onClick={() => {
-              setCalOpen(true)
-              setSelectedDay(null)
-            }}
+            onClick={() => setCalOpen(true)}
             className="rounded-full border border-[var(--border)] bg-[var(--surface)] p-2 text-[color:var(--muted)] shadow-da-sm transition hover:text-[color:var(--fg)]"
             aria-label="Calendrier"
+            style={
+              dayFilter
+                ? { color: primaryColor, borderColor: `${primaryColor}66` }
+                : undefined
+            }
           >
             <CalendarIcon />
           </button>
@@ -311,6 +337,32 @@ export function ClientHistoriqueHub({
 
       </div>
 
+      {dayFilter && dayFilterLabel ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold"
+            style={{ backgroundColor: `${primaryColor}22`, color: primaryColor }}
+          >
+            {dayFilterLabel}
+            <button
+              type="button"
+              className="ml-0.5 text-[13px] leading-none opacity-80 hover:opacity-100"
+              aria-label="Retirer le filtre jour"
+              onClick={() => setDayFilter(null)}
+            >
+              ×
+            </button>
+          </span>
+          <button
+            type="button"
+            className="text-[11px] font-bold text-[color:var(--muted)] hover:text-[color:var(--fg)]"
+            onClick={() => setDayFilter(null)}
+          >
+            Voir tout
+          </button>
+        </div>
+      ) : null}
+
       {activeTab === 'exo' ? (
         <ClientHistoryLandClient
           slug={slug}
@@ -322,7 +374,7 @@ export function ClientHistoriqueHub({
           hideChrome
           hideToolbar
           emptyLabel={
-            q || exoFilter !== 'all'
+            q || exoFilter !== 'all' || dayFilter
               ? 'Aucun résultat pour cette recherche / ce filtre.'
               : 'Aucun exercice ou bloc réalisé pour l’instant.'
           }
@@ -334,7 +386,7 @@ export function ClientHistoriqueHub({
           <section className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-8 text-center shadow-da-sm">
             <SoftIconHistory size={40} />
             <p className="max-w-xs text-sm text-[color:var(--muted)]">
-              {q || seanceFilter !== 'all'
+              {q || seanceFilter !== 'all' || dayFilter
                 ? 'Aucun résultat pour cette recherche / ce filtre.'
                 : 'Aucune séance terminée pour l’instant.'}
             </p>
@@ -406,8 +458,8 @@ export function ClientHistoriqueHub({
           <section className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-8 text-center shadow-da-sm">
             <SoftIconDumbbell size={40} />
             <p className="max-w-xs text-sm text-[color:var(--muted)]">
-              {q
-                ? 'Aucun résultat pour cette recherche.'
+              {q || dayFilter
+                ? 'Aucun résultat pour cette recherche / ce filtre.'
                 : 'Aucun programme terminé. Quand un plan est archivé / terminé, il apparaît ici.'}
             </p>
           </section>
@@ -452,151 +504,63 @@ export function ClientHistoriqueHub({
               : 'Calendrier · Exos'
         }
         titleId="historique-calendar-title"
-        onClose={() => {
-          setCalOpen(false)
-          setSelectedDay(null)
-        }}
+        onClose={() => setCalOpen(false)}
         align="center"
         brandColor={primaryColor}
         brandFg={brandFg}
         maxWidthClass="max-w-md"
       >
-        {!selectedDay ? (
-          <div className="grid gap-3">
-            {weeks.length === 0 ? (
-              <p className="text-sm text-[color:var(--muted)]">
-                {activeTab === 'programme'
-                  ? 'Aucun programme daté.'
-                  : activeTab === 'seance'
-                    ? 'Aucune séance datée.'
-                    : 'Aucun exo / bloc daté.'}
-              </p>
-            ) : (
-              weeks.map((week) => (
-                <div key={week[0]} className="grid grid-cols-7 gap-1">
-                  {week.map((day) => {
-                    const has = dayHasContent(day)
-                    const d = new Date(`${day}T12:00:00`)
-                    return (
-                      <button
-                        key={day}
-                        type="button"
-                        disabled={!has}
-                        onClick={() => setSelectedDay(day)}
-                        className="relative flex aspect-square flex-col items-center justify-center rounded-lg text-xs font-semibold disabled:opacity-30"
-                        style={
-                          has
+        <p className="mb-3 text-xs text-[color:var(--muted)]">
+          Choisis un jour pour filtrer la liste {activeTab === 'seance' ? 'des séances' : activeTab === 'programme' ? 'des programmes' : 'des exos / blocs'}.
+        </p>
+        <div className="grid gap-3">
+          {weeks.length === 0 ? (
+            <p className="text-sm text-[color:var(--muted)]">
+              {activeTab === 'programme'
+                ? 'Aucun programme daté.'
+                : activeTab === 'seance'
+                  ? 'Aucune séance datée.'
+                  : 'Aucun exo / bloc daté.'}
+            </p>
+          ) : (
+            weeks.map((week) => (
+              <div key={week[0]} className="grid grid-cols-7 gap-1">
+                {week.map((day) => {
+                  const has = dayHasContent(day)
+                  const on = dayFilter === day
+                  const d = new Date(`${day}T12:00:00`)
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      disabled={!has}
+                      onClick={() => {
+                        setDayFilter(day)
+                        setCalOpen(false)
+                      }}
+                      className="relative flex aspect-square flex-col items-center justify-center rounded-lg text-xs font-semibold disabled:opacity-30"
+                      style={
+                        on
+                          ? { backgroundColor: primaryColor, color: brandFg }
+                          : has
                             ? { backgroundColor: `${primaryColor}28`, color: primaryColor }
                             : { color: 'var(--muted)' }
-                        }
-                      >
-                        {d.getDate()}
-                        {has ? (
-                          <span
-                            className="absolute bottom-1 h-1 w-1 rounded-full"
-                            style={{ backgroundColor: primaryColor }}
-                          />
-                        ) : null}
-                      </button>
-                    )
-                  })}
-                </div>
-              ))
-            )}
-          </div>
-        ) : (
-          <div className="grid gap-2">
-            <button
-              type="button"
-              className="text-left text-xs font-bold text-[color:var(--muted)]"
-              onClick={() => setSelectedDay(null)}
-            >
-              ← Semaines
-            </button>
-            <p className="text-sm font-semibold text-[color:var(--fg)]">
-              {new Date(`${selectedDay}T12:00:00`).toLocaleDateString('fr-FR', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-              })}
-            </p>
-
-            {activeTab === 'exo' ? (
-              selectedExo?.items.length ? (
-                <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--accent)]">
-                  {selectedExo.items.map((it) => (
-                    <li key={it.itemId}>
-                      <Link
-                        href={`/c/${slug}/historique/${it.itemId}`}
-                        className="flex items-center justify-between px-3 py-2.5 text-sm transition hover:bg-[var(--surface)]"
-                        onClick={() => setCalOpen(false)}
-                      >
-                        <span className="font-medium text-[color:var(--fg)]">{it.name}</span>
-                        <span className="text-[10px] font-bold uppercase text-[color:var(--muted)]">
-                          {it.kind === 'block' ? 'Bloc' : 'Exo'}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-[color:var(--muted)]">Rien ce jour-là.</p>
-              )
-            ) : null}
-
-            {activeTab === 'seance' ? (
-              selectedRuns.length ? (
-                <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--accent)]">
-                  {selectedRuns.map((r) => (
-                    <li key={r.id}>
-                      <Link
-                        href={`/c/${slug}/historique/seance/${r.id}`}
-                        className="flex items-center justify-between px-3 py-2.5 text-sm transition hover:bg-[var(--surface)]"
-                        onClick={() => setCalOpen(false)}
-                      >
-                        <span className="font-medium text-[color:var(--fg)]">
-                          {r.title?.trim() || 'Séance'}
-                        </span>
-                        <span className="text-[10px] font-bold uppercase text-[color:var(--muted)]">
-                          {r.source === 'libre' ? 'Perso' : 'Coach'}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-[color:var(--muted)]">Aucune séance ce jour-là.</p>
-              )
-            ) : null}
-
-            {activeTab === 'programme' ? (
-              selectedPlans.length ? (
-                <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--accent)]">
-                  {selectedPlans.map((plan) => (
-                    <li key={plan.id}>
-                      <Link
-                        href={`/c/${slug}/historique/programme/${plan.id}`}
-                        className="flex items-center justify-between px-3 py-2.5 text-sm transition hover:bg-[var(--surface)]"
-                        onClick={() => setCalOpen(false)}
-                      >
-                        <span className="min-w-0 truncate font-medium text-[color:var(--fg)]">
-                          {planProgramTitle(plan)}
-                        </span>
-                        <span className="shrink-0 text-[10px] font-bold uppercase text-[color:var(--muted)]">
-                          Programme
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-[color:var(--muted)]">
-                  Aucun programme démarré / terminé ce jour-là.
-                </p>
-              )
-            ) : null}
-          </div>
-        )}
+                      }
+                    >
+                      {d.getDate()}
+                      {has && !on ? (
+                        <span
+                          className="absolute bottom-1 h-1 w-1 rounded-full"
+                          style={{ backgroundColor: primaryColor }}
+                        />
+                      ) : null}
+                    </button>
+                  )
+                })}
+              </div>
+            ))
+          )}
+        </div>
       </Dialog>
     </div>
   )
