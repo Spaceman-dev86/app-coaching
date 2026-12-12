@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
+import { clientPortalLoginPath } from '../../../../lib/client-portal/loginPath'
 import { deliverPrestationContentOnPaid } from '../../../../lib/prestations/deliverContent'
 import { createClient } from '../../../../lib/supabase/server'
 import { createServiceRoleClient } from '../../../../lib/supabase/serviceRole'
@@ -120,7 +121,7 @@ export async function simulateShowroomPaymentAction(formData: FormData) {
   const accessInput = normalizeCode(clean(formData.get('access_code')))
   const promoInput = normalizeCode(clean(formData.get('promo_code')))
 
-  if (!slug || !prestationId) redirect('/login/client')
+  if (!slug || !prestationId) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const returnTo = `/c/${slug}/showroom/${prestationId}`
   const rejoindre = `/c/${slug}/rejoindre?presta=${encodeURIComponent(prestationId)}`

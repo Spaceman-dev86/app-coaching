@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 
+import { clientPortalLoginPath } from '../../lib/client-portal/loginPath'
 import { createClient } from '../../lib/supabase/client'
 
 export function ClientPortalSignOutButton({
@@ -21,7 +22,7 @@ export function ClientPortalSignOutButton({
     } catch {
       // continue — server signout fallback via navigation
     }
-    window.location.href = `/auth/signout?next=${encodeURIComponent(`/login/client?redirectTo=/c/${slug}/home`)}`
+    window.location.href = `/auth/signout?next=${encodeURIComponent(clientPortalLoginPath(slug, `/c/${slug}/home`))}`
   }
 
   return (

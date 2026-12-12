@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 
 import { InstallCoachAppClient } from '../../../../components/client-portal/InstallCoachAppClient'
+import { clientPortalLoginPath } from '../../../../lib/client-portal/loginPath'
 import { createClient } from '../../../../lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
@@ -21,7 +22,7 @@ export default async function ClientInstallPage({ params }: Props) {
 
   const { data: branding } = await supabase
     .from('coach_branding')
-    .select('coach_id, slug, app_name, logo_url, primary_color')
+    .select('coach_id, slug, app_name, logo_url, pwa_icon_url, primary_color')
     .eq('slug', slug)
     .maybeSingle()
 
@@ -32,7 +33,7 @@ export default async function ClientInstallPage({ params }: Props) {
   } = await supabase.auth.getUser()
 
   if (!user) {
-    redirect(`/login/client?redirectTo=${encodeURIComponent(`/c/${slug}/install`)}`)
+    redirect(clientPortalLoginPath(slug, `/c/${slug}/install`))
   }
 
   const { data: linked } = await supabase
@@ -70,7 +71,7 @@ export default async function ClientInstallPage({ params }: Props) {
     <InstallCoachAppClient
       slug={slug}
       appName={appName}
-      logoUrl={branding.logo_url}
+      logoUrl={branding.pwa_icon_url?.trim() || branding.logo_url}
       primaryColor={brand}
       canEnterPortal
     />

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
+import { clientPortalLoginPath } from '../../../../lib/client-portal/loginPath'
 import { listCoachOnboardingQuestions } from '../../../../lib/client-portal/onboarding'
 import { createClient } from '../../../../lib/supabase/server'
 
@@ -15,7 +16,7 @@ async function requireClient(slug: string) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect(`/login/client?redirectTo=${encodeURIComponent(portalBase(slug) + '/onboarding')}`)
+  if (!user) redirect(clientPortalLoginPath(slug, portalBase(slug) + '/onboarding'))
 
   const { data: branding } = await supabase
     .from('coach_branding')
@@ -44,7 +45,7 @@ export async function saveOnboardingAnswerAction(formData: FormData) {
   const rawValue = String(formData.get('value') ?? '').trim()
   const restart = String(formData.get('restart') ?? '') === '1'
 
-  if (!slug) redirect('/login/client')
+  if (!slug) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const { supabase, clientId, coachId } = await requireClient(slug)
 

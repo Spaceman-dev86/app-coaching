@@ -72,6 +72,7 @@
 - (libre)
 
 ## Done (hotfix)
+- Connexion client dans la DA du coach (`/c/{slug}/login`) · icône iPhone = logo coach (PNG même origine) · service worker sans re-fetch
 - Portail client : Séance et Accueil ne chargent plus tout le programme (semaine visible seulement) · auth portail en parallèle · Historique Séance/Programme sans JSON snapshot
 - Portail client : barre de chargement dès le clic (nav, onglets, semaine) — l’écran courant reste, plus d’attente figée
 - Portail client : cache session 20s · programme en 1 requête · listes sans 2e lecture exos · historique 40 dernières séances · profil en parallèle

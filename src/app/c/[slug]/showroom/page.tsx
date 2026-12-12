@@ -10,6 +10,7 @@ import { ShowroomTestimonialsCarousel } from '../../../../components/showroom/Sh
 import { ShowroomInterestCta } from '../../../../components/showroom/ShowroomInterestCta'
 import { ShowroomTrackedRef } from '../../../../components/showroom/ShowroomTrackedRef'
 import { ShowroomVideoEmbed } from '../../../../components/showroom/ShowroomVideoEmbed'
+import { clientPortalLoginPath } from '../../../../lib/client-portal/loginPath'
 import { parseAppShowroomFeatures } from '../../../../lib/coach/appShowroomFeatures'
 import { parseShowroomTestimonials } from '../../../../lib/coach/showroomTestimonials'
 import {
@@ -378,7 +379,7 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
             </div>
           </div>
           <Link
-            href={`/login/client?redirectTo=${encodeURIComponent(withRef(`/c/${slug}/showroom`, refCode))}`}
+            href={clientPortalLoginPath(slug, withRef(`/c/${slug}/showroom`, refCode))}
             className="shrink-0 rounded-lg border border-white/35 bg-white/15 px-3 py-2 text-sm font-bold text-white backdrop-blur-sm"
           >
             Connexion

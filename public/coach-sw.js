@@ -7,6 +7,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim())
 })
 
-self.addEventListener('fetch', (event) => {
-  event.respondWith(fetch(event.request))
+self.addEventListener('fetch', () => {
+  // Le handler doit exister pour l’installation Chrome.
+  // Pas de respondWith : sinon chaque page repasse par le worker et ralentit Safari.
 })

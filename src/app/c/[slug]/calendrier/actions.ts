@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
+import { clientPortalLoginPath } from '../../../../lib/client-portal/loginPath'
+
 import {
   formatRdvDuration,
   formatRdvWhen,
@@ -40,7 +42,7 @@ async function requirePortalClient(slug: string) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) {
-    redirect(`/login/client?redirectTo=${encodeURIComponent(portalBase(slug) + '/calendrier')}`)
+    redirect(clientPortalLoginPath(slug, portalBase(slug) + '/calendrier'))
   }
 
   const { data: branding } = await supabase
@@ -85,7 +87,7 @@ export async function requestRdvAction(formData: FormData) {
   const modality =
     modalityRaw === 'visio' || modalityRaw === 'physique' ? modalityRaw : null
 
-  if (!slug) redirect('/login/client')
+  if (!slug) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const ctx = await requirePortalClient(slug)
 
@@ -144,7 +146,7 @@ export async function respondRdvAction(formData: FormData) {
   const slug = String(formData.get('slug') ?? '').trim()
   const eventId = String(formData.get('event_id') ?? '').trim()
   const decision = String(formData.get('decision') ?? '').trim()
-  if (!slug || !eventId) redirect('/login/client')
+  if (!slug || !eventId) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   if (decision !== 'accepted' && decision !== 'refused') {
     redirect(rdvReturnTo(formData, slug, `error=${encodeURIComponent('Décision invalide')}`))
@@ -220,7 +222,7 @@ export async function respondRdvAction(formData: FormData) {
 export async function cancelClientRdvAction(formData: FormData) {
   const slug = String(formData.get('slug') ?? '').trim()
   const eventId = String(formData.get('event_id') ?? '').trim()
-  if (!slug || !eventId) redirect('/login/client')
+  if (!slug || !eventId) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const ctx = await requirePortalClient(slug)
   const db = chatDb(ctx.supabase)

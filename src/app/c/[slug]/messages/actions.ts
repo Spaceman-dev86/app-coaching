@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
+import { clientPortalLoginPath } from '../../../../lib/client-portal/loginPath'
+
 import {
   chatDb,
   ensureDmThreadId,
@@ -28,7 +30,7 @@ async function requirePortalClient(slug: string) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) {
-    redirect(`/login/client?redirectTo=${encodeURIComponent(portalBase(slug) + '/messages')}`)
+    redirect(clientPortalLoginPath(slug, portalBase(slug) + '/messages'))
   }
 
   const { data: branding } = await supabase
@@ -61,7 +63,7 @@ async function requirePortalClient(slug: string) {
 
 export async function startCoachDmAction(formData: FormData) {
   const slug = String(formData.get('slug') ?? '').trim()
-  if (!slug) redirect('/login/client')
+  if (!slug) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const ctx = await requirePortalClient(slug)
 
@@ -82,7 +84,7 @@ export async function clientSendMessageAction(formData: FormData) {
   const threadId = String(formData.get('thread_id') ?? '').trim()
   const body = String(formData.get('body') ?? '')
   const replyToId = String(formData.get('reply_to_id') ?? '').trim() || null
-  if (!slug || !threadId) redirect('/login/client')
+  if (!slug || !threadId) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const ctx = await requirePortalClient(slug)
 
@@ -105,7 +107,7 @@ export async function clientUploadChatMediaAction(formData: FormData) {
   const replyToId = String(formData.get('reply_to_id') ?? '').trim() || null
   const caption = String(formData.get('body') ?? '')
   const file = formData.get('file')
-  if (!slug || !threadId) redirect('/login/client')
+  if (!slug || !threadId) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
   if (!(file instanceof File) || !file.size) {
     redirect(`${portalBase(slug)}/messages/${threadId}?error=Fichier%20manquant`)
   }

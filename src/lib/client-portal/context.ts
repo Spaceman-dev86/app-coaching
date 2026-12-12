@@ -6,6 +6,7 @@ import type { createClient } from '../supabase/server'
 import { createServiceRoleClient } from '../supabase/serviceRole'
 import { tryClaimClientForCoach, tryClaimClientRowsByEmail } from './claimClient'
 import { clientNeedsOnboarding } from './onboarding'
+import { clientPortalLoginPath } from './loginPath'
 import { pickClientCoachIdForAuthUser, pickClientForAuthUser } from './pickClientForAuth'
 import {
   normalizeBgStyle,
@@ -148,7 +149,7 @@ export async function requireClientPortal(
   opts?: { skipOnboardingGate?: boolean; skipPasswordGate?: boolean; user?: User | null }
 ): Promise<ClientPortalContext> {
   if (!userId) {
-    redirect(`/login/client?redirectTo=${encodeURIComponent(`/c/${slug}/home`)}`)
+    redirect(clientPortalLoginPath(slug, `/c/${slug}/home`))
   }
 
   const cached = readPortalCache(userId, slug)
@@ -170,7 +171,7 @@ export async function requireClientPortal(
   }
 
   if (profile?.role === 'coach' || profile?.role === 'admin' || profile?.role === 'platform_admin') {
-    redirect(`/login/client?error=coach_session&redirectTo=${encodeURIComponent(`/c/${slug}/home`)}`)
+    redirect(clientPortalLoginPath(slug, `/c/${slug}/home`, 'coach_session'))
   }
 
   const authEmail = profile?.email ?? null

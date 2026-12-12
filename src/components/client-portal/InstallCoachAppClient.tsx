@@ -104,7 +104,7 @@ export function InstallCoachAppClient({
             {installed
               ? 'L’app est déjà sur ton écran d’accueil.'
               : ios
-                ? 'Sur iPhone, l’installation se fait via le menu Partager de Safari (pas de téléchargement App Store).'
+                ? 'Tu es encore dans Safari. L’icône n’est pas sur l’iPhone tant que tu ne l’ajoutes pas toi-même.'
                 : 'Ajoute l’app à ton écran d’accueil pour un accès rapide (PWA).'}
           </p>
         </div>
@@ -130,16 +130,16 @@ export function InstallCoachAppClient({
         {!installed && !deferred && ios ? (
           <div className="mt-5 rounded-xl border border-black/10 bg-black/[0.03] px-4 py-3 text-left text-sm text-black/65">
             <p className="font-semibold" style={{ color: brand }}>
-              Sur iPhone / iPad (Safari)
+              Pour avoir le logo {appName} sur l’écran d’accueil
             </p>
             <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs leading-relaxed">
-              <li>Appuie sur le bouton Partager (carré avec flèche)</li>
+              <li>En bas de Safari, appuie sur Partager (le carré avec la flèche, dans la barre grise)</li>
               <li>Choisis « Sur l’écran d’accueil »</li>
               <li>Valide « Ajouter »</li>
             </ol>
             <p className="mt-3 text-xs text-black/45">
-              Ensuite ouvre l’icône {appName} depuis l’écran d’accueil — ce n’est pas le bouton
-              ci-dessous.
+              Ferme Safari, puis ouvre l’icône {appName} sur l’écran d’accueil. Elle s’ouvre sans la
+              barre Safari. Le bouton « Continuer dans le navigateur » ne l’installe pas.
             </p>
           </div>
         ) : null}

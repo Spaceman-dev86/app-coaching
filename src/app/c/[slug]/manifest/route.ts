@@ -14,7 +14,7 @@ export async function GET(_req: Request, ctx: Ctx) {
 
   const { data: branding } = await supabase
     .from('coach_branding')
-    .select('slug, app_name, logo_url, pwa_icon_url, primary_color, updated_at')
+    .select('slug, app_name, primary_color')
     .eq('slug', slug)
     .maybeSingle()
 
@@ -24,19 +24,12 @@ export async function GET(_req: Request, ctx: Ctx) {
 
   const name = branding.app_name?.trim() || 'Mon coach'
   const color = branding.primary_color?.trim() || '#341c44'
-  const v = branding.updated_at ? encodeURIComponent(branding.updated_at) : String(Date.now())
-  const withBust = (url: string) => `${url}${url.includes('?') ? '&' : '?'}v=${v}`
-  const pwaIcon = branding.pwa_icon_url?.trim() || branding.logo_url?.trim()
-  const iconSvg = withBust(`/c/${slug}/pwa-icon`)
+  const icon = `/c/${slug}/apple-touch-icon`
 
   const icons = [
-    ...(pwaIcon
-      ? [
-          { src: withBust(pwaIcon), sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: withBust(pwaIcon), sizes: '512x512', type: 'image/png', purpose: 'any' },
-        ]
-      : []),
-    { src: iconSvg, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' },
+    { src: icon, sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: icon, sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: icon, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
   ]
 
   const manifest = {

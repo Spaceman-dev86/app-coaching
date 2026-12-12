@@ -1,11 +1,16 @@
 'use client'
 
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 
-import { createClient } from '../../../../lib/supabase/client'
 import { Button, Card, Container, Input } from '../../../../components/ui'
+import {
+  clientPortalBrandStyle,
+  contrastBrandFg,
+} from '../../../../lib/coach/clientBrandTheme'
+import { clientPortalLoginPath, type ClientLoginBranding } from '../../../../lib/client-portal/loginPath'
+import { createClient } from '../../../../lib/supabase/client'
 
 const AUTH_TIMEOUT_MS = 12_000
 
@@ -25,7 +30,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, label: string): Pro
   })
 }
 
-export default function ClientLoginClient() {
+export default function ClientLoginClient({ branding = null }: { branding?: ClientLoginBranding | null }) {
   const supabase = useMemo(() => createClient(), [])
   const searchParams = useSearchParams()
   const [email, setEmail] = useState('')
@@ -110,7 +115,9 @@ export default function ClientLoginClient() {
   }, [supabase, redirectTo])
 
   async function onSignOut() {
-    const next = '/login/client' + (redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : '')
+    const next = branding
+      ? clientPortalLoginPath(branding.slug, redirectTo)
+      : '/login/client' + (redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : '')
     window.location.href = `/auth/signout?next=${encodeURIComponent(next)}`
   }
 
@@ -162,7 +169,8 @@ export default function ClientLoginClient() {
       const home =
         fallbackPath && fallbackPath.startsWith('/c/')
           ? fallbackPath
-          : (await resolvePortalHome(data.user.id)) ?? '/login/client?error=no_portal'
+          : (await resolvePortalHome(data.user.id)) ??
+          (branding ? clientPortalLoginPath(branding.slug, null, 'no_portal') : '/login/client?error=no_portal')
 
       // Navigation pleine page — ne pas remettre loading à false avant (évite un flash)
       window.location.replace(home)
@@ -176,22 +184,56 @@ export default function ClientLoginClient() {
 
   const coachSessionBlocking = Boolean(userEmail && userRole === 'coach')
   const showLoginForm = sessionReady && (!userEmail || coachSessionBlocking)
+  const brandFg = branding ? contrastBrandFg(branding.primaryColor) : null
+  const brandButtonStyle: CSSProperties | undefined = branding
+    ? {
+        background: branding.primaryColor,
+        color: brandFg ?? '#ffffff',
+        backgroundImage: 'none',
+        boxShadow: 'none',
+      }
+    : undefined
+  const labelClass = branding
+    ? 'text-sm font-semibold text-[color:var(--fg)]'
+    : 'text-sm font-semibold text-[var(--brand)]'
 
-  return (
-    <main className="min-h-[calc(100vh-4rem)] bg-[var(--bg)] text-[color:var(--fg)]">
+  const frame = (
+    <main
+      className={
+        branding
+          ? 'relative z-[2] min-h-dvh text-[color:var(--fg)]'
+          : 'min-h-[calc(100vh-4rem)] bg-[var(--bg)] text-[color:var(--fg)]'
+      }
+    >
       <Container className="py-10 md:py-14">
         <div className="mx-auto max-w-xl">
           <Card className="overflow-hidden rounded-[var(--radius-lg)] ring-1 ring-[var(--border)]">
             <div className="bg-[var(--surface)] p-8 sm:p-10">
               <div className="grid gap-2">
-                <h1 className="text-2xl font-extrabold tracking-tight text-[var(--brand)]">Connexion client</h1>
+                {branding?.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={branding.logoUrl}
+                    alt=""
+                    className="mb-2 h-16 w-16 rounded-[18px] object-cover shadow-da-sm"
+                  />
+                ) : null}
+                <h1 className="text-2xl font-extrabold tracking-tight text-[color:var(--fg)]">
+                  {branding ? branding.appName : 'Connexion client'}
+                </h1>
                 <p className="text-sm text-[color:var(--muted)]">
-                  Email + mot de passe uniquement. Première fois : passe par le{' '}
-                  <strong>showroom / rejoindre</strong> de ton coach pour créer ton compte. Coaches :{' '}
-                  <Link href="/login" className="font-semibold underline">
-                    /login
-                  </Link>
-                  .
+                  {branding ? (
+                    'Entre l’email et le mot de passe de ton espace.'
+                  ) : (
+                    <>
+                      Email + mot de passe uniquement. Première fois : passe par le{' '}
+                      <strong>showroom / rejoindre</strong> de ton coach pour créer ton compte. Coaches :{' '}
+                      <Link href="/login" className="font-semibold underline">
+                        /login
+                      </Link>
+                      .
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -248,11 +290,27 @@ export default function ClientLoginClient() {
 
                   <div className="mt-4 flex flex-wrap gap-3">
                     {userRole === 'client' && portalHref ? (
-                      <Button href={portalHref} variant="primary" className="h-12 px-6 text-sm">
-                        Aller au portail
-                      </Button>
+                      branding ? (
+                        <Link
+                          href={portalHref}
+                          className="inline-flex h-12 items-center justify-center rounded-full px-6 text-sm font-semibold"
+                          style={brandButtonStyle}
+                        >
+                          Aller au portail
+                        </Link>
+                      ) : (
+                        <Button href={portalHref} variant="primary" className="h-12 px-6 text-sm">
+                          Aller au portail
+                        </Button>
+                      )
                     ) : null}
-                    <Button type="button" variant="primary" className="h-12 px-6 text-sm" onClick={onSignOut}>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      className="h-12 px-6 text-sm"
+                      style={brandButtonStyle}
+                      onClick={onSignOut}
+                    >
                       Se déconnecter
                     </Button>
                   </div>
@@ -267,7 +325,7 @@ export default function ClientLoginClient() {
                     </p>
                   ) : null}
                   <label className="grid gap-2">
-                    <span className="text-sm font-semibold text-[var(--brand)]">Email client</span>
+                    <span className={labelClass}>Email</span>
                     <Input
                       type="email"
                       value={email}
@@ -279,7 +337,7 @@ export default function ClientLoginClient() {
                   </label>
 
                   <label className="grid gap-2">
-                    <span className="text-sm font-semibold text-[var(--brand)]">Mot de passe</span>
+                    <span className={labelClass}>Mot de passe</span>
                     <Input
                       type="password"
                       value={password}
@@ -289,14 +347,19 @@ export default function ClientLoginClient() {
                     />
                   </label>
 
-                  <Button type="submit" disabled={loading} className="h-14 rounded-[var(--radius-md)]">
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="h-14 rounded-[var(--radius-md)]"
+                    style={brandButtonStyle}
+                  >
                     {loading ? 'Connexion…' : 'Se connecter'}
                   </Button>
 
                   <div className="text-sm text-[color:var(--muted)]">
                     <Link
                       href="/auth/forgot-password?audience=client"
-                      className="font-semibold text-[var(--brand)] underline underline-offset-2"
+                      className={`font-semibold underline underline-offset-2 ${branding ? 'text-[color:var(--fg)]' : 'text-[var(--brand)]'}`}
                     >
                       Mot de passe oublié ?
                     </Link>
@@ -311,8 +374,34 @@ export default function ClientLoginClient() {
               ) : null}
             </div>
           </Card>
+          {branding ? (
+            <p className="mt-6 text-center text-xs text-[color:var(--muted)]">
+              <Link href="/login" className="font-semibold underline underline-offset-2">
+                Espace coach
+              </Link>
+            </p>
+          ) : null}
         </div>
       </Container>
     </main>
+  )
+
+  if (!branding) return frame
+
+  return (
+    <div
+      data-theme={branding.themeMode}
+      className={`relative min-h-dvh text-[color:var(--fg)] ${
+        branding.bgStyle === 'solid' ? 'bg-[var(--page-bg)]' : 'bg-da-canvas'
+      }`}
+      style={
+        {
+          ...clientPortalBrandStyle(branding.primaryColor, branding.secondaryColor),
+          colorScheme: branding.themeMode,
+        } as CSSProperties
+      }
+    >
+      {frame}
+    </div>
   )
 }

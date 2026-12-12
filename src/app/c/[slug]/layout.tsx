@@ -15,17 +15,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const supabase = await createClient()
   const { data: branding } = await supabase
     .from('coach_branding')
-    .select('app_name, logo_url, pwa_icon_url, primary_color, updated_at')
+    .select('app_name, primary_color, updated_at')
     .eq('slug', slug)
     .maybeSingle()
 
   const name = branding?.app_name?.trim() || 'Mon coach'
   const color = branding?.primary_color?.trim() || '#341c44'
-  const v = branding?.updated_at ? encodeURIComponent(branding.updated_at) : String(Date.now())
+  const v = branding?.updated_at ? encodeURIComponent(branding.updated_at) : '1'
   const withV = (url: string) => `${url}${url.includes('?') ? '&' : '?'}v=${v}`
-  const icon = withV(
-    branding?.pwa_icon_url?.trim() || branding?.logo_url?.trim() || `/c/${slug}/pwa-icon`
-  )
+  const icon = `/c/${slug}/apple-touch-icon`
 
   return {
     title: name,
@@ -42,8 +40,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       'mobile-web-app-capable': 'yes',
     },
     icons: {
-      icon: [{ url: icon }],
-      apple: [{ url: icon }],
+      icon: [{ url: icon, type: 'image/png', sizes: '512x512' }],
+      apple: [{ url: icon, type: 'image/png', sizes: '180x180' }],
     },
   }
 }

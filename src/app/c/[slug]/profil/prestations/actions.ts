@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
+import { clientPortalLoginPath } from '../../../../../lib/client-portal/loginPath'
 import { safeInternalPath, withQueryParams } from '../../../../../lib/navigation/safeReturnTo'
 import { createClient } from '../../../../../lib/supabase/server'
 
@@ -33,7 +34,7 @@ export async function requestInvoiceAction(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) {
-    redirect(`/login/client?redirectTo=${encodeURIComponent(returnTo)}`)
+    redirect(clientPortalLoginPath(slug, returnTo))
   }
 
   const { data: branding } = await supabase

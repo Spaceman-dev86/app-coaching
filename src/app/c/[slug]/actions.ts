@@ -9,6 +9,7 @@ import {
   fetchProgramComposition,
   fetchProgramSchedule,
 } from '../../../lib/fetchProgramPreviewStructure'
+import { clientPortalLoginPath } from '../../../lib/client-portal/loginPath'
 import { safeInternalPath } from '../../../lib/navigation/safeReturnTo'
 import { createClient } from '../../../lib/supabase/server'
 
@@ -21,7 +22,7 @@ async function requireClientForPortal(slug: string) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect(`/login/client?redirectTo=${encodeURIComponent(portalBase(slug) + '/home')}`)
+  if (!user) redirect(clientPortalLoginPath(slug, portalBase(slug) + '/home'))
 
   const { data: branding } = await supabase
     .from('coach_branding')

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
+import { clientPortalLoginPath } from '../../../lib/client-portal/loginPath'
 import { createClient } from '../../../lib/supabase/server'
 
 function portalBase(slug: string) {
@@ -14,7 +15,7 @@ async function requireClientForPortal(slug: string) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect(`/login/client?redirectTo=${encodeURIComponent(portalBase(slug) + '/historique')}`)
+  if (!user) redirect(clientPortalLoginPath(slug, portalBase(slug) + '/historique'))
 
   const { data: branding } = await supabase
     .from('coach_branding')
@@ -48,7 +49,7 @@ export async function toggleFavoriteAction(formData: FormData) {
     !targetId ||
     (targetType !== 'exercise' && targetType !== 'block' && targetType !== 'session_run')
   ) {
-    redirect('/login/client')
+    redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
   }
 
   const { supabase, clientId, coachId } = await requireClientForPortal(slug)
@@ -102,7 +103,7 @@ export async function toggleFavoriteAction(formData: FormData) {
 export async function redoSessionRunAction(formData: FormData) {
   const slug = String(formData.get('slug') ?? '').trim()
   const runId = String(formData.get('run_id') ?? '').trim()
-  if (!slug || !runId) redirect('/login/client')
+  if (!slug || !runId) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const { supabase, clientId, coachId } = await requireClientForPortal(slug)
 
@@ -187,7 +188,7 @@ export async function redoSessionRunAction(formData: FormData) {
 export async function copyRunToMesSeancesAction(formData: FormData) {
   const slug = String(formData.get('slug') ?? '').trim()
   const runId = String(formData.get('run_id') ?? '').trim()
-  if (!slug || !runId) redirect('/login/client')
+  if (!slug || !runId) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const { supabase, clientId, coachId } = await requireClientForPortal(slug)
 

@@ -9,6 +9,7 @@ import {
   diyEmptyRealized,
   type DiyComposerItem,
 } from '../../../lib/client-portal/diySessions'
+import { clientPortalLoginPath } from '../../../lib/client-portal/loginPath'
 import { localTodayIso } from '../../../lib/client-portal/planSessions'
 import type { SessionRunSnapshot } from '../../../lib/client-portal/sessionRuns'
 import { createClient } from '../../../lib/supabase/server'
@@ -23,7 +24,7 @@ async function requirePortalClient(slug: string) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) {
-    redirect(`/login/client?redirectTo=${encodeURIComponent(portalBase(slug) + '/seance')}`)
+    redirect(clientPortalLoginPath(slug, portalBase(slug) + '/seance'))
   }
 
   const { data: branding } = await supabase
@@ -116,7 +117,7 @@ export async function saveDiyDraftAction(formData: FormData) {
   const slug = String(formData.get('slug') ?? '').trim()
   const title = String(formData.get('title') ?? '').trim() || 'Séance libre'
   const draftId = String(formData.get('draft_id') ?? '').trim()
-  if (!slug) redirect('/login/client')
+  if (!slug) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const ctx = await requirePortalClient(slug)
   const items = parseCompositionFromForm(formData)
@@ -165,7 +166,7 @@ export async function startDiySessionAction(formData: FormData) {
   const slug = String(formData.get('slug') ?? '').trim()
   const title = String(formData.get('title') ?? '').trim() || 'Séance libre'
   const draftId = String(formData.get('draft_id') ?? '').trim()
-  if (!slug) redirect('/login/client')
+  if (!slug) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const ctx = await requirePortalClient(slug)
   const db = chatDb(ctx.supabase)
@@ -265,7 +266,7 @@ export async function startDiySessionAction(formData: FormData) {
 export async function deleteDiyDraftAction(formData: FormData) {
   const slug = String(formData.get('slug') ?? '').trim()
   const draftId = String(formData.get('draft_id') ?? '').trim()
-  if (!slug || !draftId) redirect('/login/client')
+  if (!slug || !draftId) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const ctx = await requirePortalClient(slug)
   const db = chatDb(ctx.supabase)

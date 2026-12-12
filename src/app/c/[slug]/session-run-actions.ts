@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { resolvePlannedDateForSession } from '../../../lib/client-portal/calendarPlanTiming'
+import { clientPortalLoginPath } from '../../../lib/client-portal/loginPath'
 import { isActivePlanStatus } from '../../../lib/client-portal/fitnessPlans'
 import { localTodayIso } from '../../../lib/client-portal/planSessions'
 import {
@@ -31,7 +32,7 @@ async function requireClientForPortal(slug: string) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect(`/login/client?redirectTo=${encodeURIComponent(portalBase(slug) + '/home')}`)
+  if (!user) redirect(clientPortalLoginPath(slug, portalBase(slug) + '/home'))
 
   const { data: branding } = await supabase
     .from('coach_branding')
@@ -59,7 +60,7 @@ export async function startSessionRunAction(formData: FormData) {
   const sessionId = String(formData.get('session_id') ?? '').trim()
   const planId = String(formData.get('plan_id') ?? '').trim()
 
-  if (!slug || !sessionId || !planId) redirect('/login/client')
+  if (!slug || !sessionId || !planId) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const { supabase, clientId, coachId } = await requireClientForPortal(slug)
   const returnTo = sessionPath(slug, sessionId)
@@ -200,7 +201,7 @@ export async function markProgramSessionPasFaitAction(formData: FormData) {
   const sessionId = String(formData.get('session_id') ?? '').trim()
   const planId = String(formData.get('plan_id') ?? '').trim()
 
-  if (!slug || !sessionId || !planId) redirect('/login/client')
+  if (!slug || !sessionId || !planId) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const { supabase, clientId, coachId } = await requireClientForPortal(slug)
   const sessionReturn = sessionPath(slug, sessionId)
@@ -302,7 +303,7 @@ export async function saveSessionRunProgressAction(formData: FormData) {
   const stay = String(formData.get('stay') ?? '').trim() === '1'
   const returnPath = String(formData.get('return_to') ?? '').trim()
 
-  if (!slug || !runId) redirect('/login/client')
+  if (!slug || !runId) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const { supabase, clientId } = await requireClientForPortal(slug)
   const returnTo =
@@ -356,7 +357,7 @@ export async function finishSessionRunAction(formData: FormData) {
       ? Math.round(feedbackDifficultyNum)
       : null
 
-  if (!slug || !runId) redirect('/login/client')
+  if (!slug || !runId) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const { supabase, clientId } = await requireClientForPortal(slug)
   const returnTo =
@@ -481,7 +482,7 @@ export async function abandonSessionRunAsPasFaitAction(formData: FormData) {
   const realizedRaw = String(formData.get('realized') ?? '').trim()
   const returnPath = String(formData.get('return_to') ?? '').trim()
 
-  if (!slug || !runId) redirect('/login/client')
+  if (!slug || !runId) redirect(slug ? clientPortalLoginPath(slug) : '/login/client')
 
   const { supabase, clientId } = await requireClientForPortal(slug)
   const returnTo = returnPath || `${portalBase(slug)}/home`
