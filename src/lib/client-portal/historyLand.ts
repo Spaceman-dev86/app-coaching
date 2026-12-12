@@ -222,10 +222,19 @@ function setTonnage(set: RealizedSet): number {
 function formatSetPreview(set: RealizedSet): string {
   const w = parseLoadKg(set.load)
   const r = parseRepsNum(set.reps)
-  if (w != null && r != null) return `${w} kg × ${r}`
-  if (w != null) return `${w} kg`
-  if (r != null) return `${r} reps`
-  return [set.reps, set.load].filter(Boolean).join(' · ') || 'Série'
+  const extra =
+    set.extra?.value?.trim()
+      ? `${set.extra.short_label?.trim() || set.extra.label}: ${set.extra.value.trim()}`
+      : null
+  const core =
+    w != null && r != null
+      ? `${w} kg × ${r}`
+      : w != null
+        ? `${w} kg`
+        : r != null
+          ? `${r} reps`
+          : [set.reps, set.load].filter(Boolean).join(' · ') || null
+  return [core, extra].filter(Boolean).join(' · ') || 'Série'
 }
 
 /** Volume affiché : kg, ou tonnes si ≥ 1000 kg. */
