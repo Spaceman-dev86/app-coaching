@@ -10,6 +10,7 @@ import {
   SoftIconKettlebell,
   SoftIconReps,
 } from '@/src/components/design/clientPortalSoftIcons'
+import { contrastBrandFg } from '@/src/lib/coach/clientBrandTheme'
 import {
   BODY_ZONE_LABELS,
   type BodyZoneId,
@@ -183,6 +184,7 @@ function IconClock({ size = 12 }: { size?: number }) {
 }
 
 export function ClientQualitiesPageClient({ slug, primaryColor, data }: Props) {
+  const brandFg = contrastBrandFg(primaryColor)
   const [view, setView] = useState<'front' | 'back'>('front')
   const [selected, setSelected] = useState<Selection>(null)
 
@@ -225,7 +227,7 @@ export function ClientQualitiesPageClient({ slug, primaryColor, data }: Props) {
         >
           ← Historique
         </Link>
-        <h1 className="mt-2 text-2xl font-extrabold" style={neonText(primaryColor, true)}>
+        <h1 className="mt-2 text-2xl font-extrabold" style={{ color: primaryColor }}>
           Qualités physiques
         </h1>
         <p className="mt-1 text-sm text-[color:var(--muted)]">
@@ -266,15 +268,9 @@ export function ClientQualitiesPageClient({ slug, primaryColor, data }: Props) {
                   className="rounded-full px-3 py-1 text-[11px] font-extrabold transition"
                   style={
                     on
-                      ? {
-                          backgroundColor: 'transparent',
-                          color: primaryColor,
-                          border: `1px solid ${primaryColor}`,
-                          boxShadow: `0 0 10px ${primaryColor}55`,
-                          ...neonText(primaryColor, true),
-                        }
+                      ? { backgroundColor: primaryColor, color: brandFg }
                       : {
-                          backgroundColor: 'transparent',
+                          backgroundColor: 'var(--accent)',
                           color: 'var(--muted)',
                           border: '1px solid var(--border)',
                         }
@@ -333,10 +329,7 @@ export function ClientQualitiesPageClient({ slug, primaryColor, data }: Props) {
               </div>
             </>
           ) : (
-            <p
-              className="ml-2 px-1 py-4 text-center text-[11px] leading-snug"
-              style={neonText(`${primaryColor}aa`)}
-            >
+            <p className="ml-2 px-1 py-4 text-center text-[11px] leading-snug text-[color:var(--muted)]">
               Sélectionne un muscle ou le cœur pour la légende
             </p>
           )}
