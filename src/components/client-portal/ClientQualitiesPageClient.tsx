@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { type ReactNode, useMemo, useState } from 'react'
+import { type CSSProperties, type ReactNode, useMemo, useState } from 'react'
 
 import { NeonAnatomicalHeart } from '@/src/components/client-portal/NeonAnatomicalHeart'
 import { NeonBodyMap } from '@/src/components/client-portal/NeonBodyMap'
@@ -10,7 +10,6 @@ import {
   SoftIconKettlebell,
   SoftIconReps,
 } from '@/src/components/design/clientPortalSoftIcons'
-import { contrastBrandFg } from '@/src/lib/coach/clientBrandTheme'
 import {
   BODY_ZONE_LABELS,
   type BodyZoneId,
@@ -45,6 +44,15 @@ const ZONE_ANCHOR_Y: Record<BodyZoneId, number> = {
   tibialis: 84,
 }
 
+function neonText(color: string, strong = false): CSSProperties {
+  return {
+    color,
+    textShadow: strong
+      ? `0 0 6px ${color}, 0 0 14px ${color}88`
+      : `0 0 4px ${color}99, 0 0 10px ${color}55`,
+  }
+}
+
 function MetricTile({
   label,
   value,
@@ -76,24 +84,105 @@ function MetricTile({
   )
 }
 
-function VolumeBar({ percent, color }: { percent: number; color: string }) {
-  const w = Math.max(4, Math.min(100, percent))
+/** Ligne label / valeur — texte néon, pas de fond. */
+function NeonStatRow({
+  label,
+  value,
+  color,
+  icon,
+}: {
+  label: string
+  value: string
+  color: string
+  icon?: ReactNode
+}) {
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--accent)]">
-      <div
-        className="h-full rounded-full transition-[width]"
-        style={{
-          width: `${w}%`,
-          backgroundColor: color,
-          boxShadow: `0 0 10px ${color}66`,
-        }}
-      />
+    <div className="flex items-baseline justify-between gap-2">
+      <span className="flex min-w-0 items-center gap-1.5">
+        {icon}
+        <span className="text-[10px] font-bold uppercase tracking-wide" style={neonText(color)}>
+          {label}
+        </span>
+      </span>
+      <span
+        className="shrink-0 text-sm font-black tabular-nums"
+        style={neonText(color, true)}
+      >
+        {value}
+      </span>
     </div>
   )
 }
 
+function NeonMark({ color, children }: { color: string; children: ReactNode }) {
+  return (
+    <span
+      className="inline-flex shrink-0"
+      style={{ color, filter: `drop-shadow(0 0 3px ${color})` }}
+      aria-hidden
+    >
+      {children}
+    </span>
+  )
+}
+
+function IconBolt({ size = 12 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <path
+        d="M9 1 4 9h4l-1 6 5-8H8l1-6Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function IconLoop({ size = 12 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <path
+        d="M3 8a5 5 0 0 1 8.5-3.5M13 3v3h-3"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M13 8a5 5 0 0 1-8.5 3.5M3 13v-3h3"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function IconWeight({ size = 12 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <path
+        d="M3 6h2v4H3V6Zm8 0h2v4h-2V6ZM5 7.5h6M5 8.5h6"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+function IconClock({ size = 12 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M8 5v3.2L10 10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 export function ClientQualitiesPageClient({ slug, primaryColor, data }: Props) {
-  const brandFg = contrastBrandFg(primaryColor)
   const [view, setView] = useState<'front' | 'back'>('front')
   const [selected, setSelected] = useState<Selection>(null)
 
@@ -136,7 +225,7 @@ export function ClientQualitiesPageClient({ slug, primaryColor, data }: Props) {
         >
           ← Historique
         </Link>
-        <h1 className="mt-2 text-2xl font-extrabold" style={{ color: primaryColor }}>
+        <h1 className="mt-2 text-2xl font-extrabold" style={neonText(primaryColor, true)}>
           Qualités physiques
         </h1>
         <p className="mt-1 text-sm text-[color:var(--muted)]">
@@ -144,7 +233,6 @@ export function ClientQualitiesPageClient({ slug, primaryColor, data }: Props) {
         </p>
       </div>
 
-      {/* Mannequin gauche + légende droite reliés par un trait néon */}
       <div className="relative grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] items-stretch gap-0">
         <div className="relative min-w-0 pr-1">
           <div className="absolute right-1 top-0 z-10">
@@ -178,9 +266,15 @@ export function ClientQualitiesPageClient({ slug, primaryColor, data }: Props) {
                   className="rounded-full px-3 py-1 text-[11px] font-extrabold transition"
                   style={
                     on
-                      ? { backgroundColor: primaryColor, color: brandFg }
+                      ? {
+                          backgroundColor: 'transparent',
+                          color: primaryColor,
+                          border: `1px solid ${primaryColor}`,
+                          boxShadow: `0 0 10px ${primaryColor}55`,
+                          ...neonText(primaryColor, true),
+                        }
                       : {
-                          backgroundColor: 'var(--accent)',
+                          backgroundColor: 'transparent',
                           color: 'var(--muted)',
                           border: '1px solid var(--border)',
                         }
@@ -193,7 +287,6 @@ export function ClientQualitiesPageClient({ slug, primaryColor, data }: Props) {
           </div>
         </div>
 
-        {/* Trait + panneau légende */}
         <div className="relative flex min-h-[220px] min-w-0 flex-col justify-center pl-1">
           {selected ? (
             <>
@@ -222,14 +315,8 @@ export function ClientQualitiesPageClient({ slug, primaryColor, data }: Props) {
                 />
               </svg>
 
-              <div
-                className="relative ml-3 overflow-hidden rounded-2xl border shadow-da-md"
-                style={{
-                  borderColor: `${primaryColor}66`,
-                  background: `linear-gradient(155deg, ${primaryColor}28 0%, var(--surface) 48%)`,
-                  boxShadow: `0 0 18px ${primaryColor}22`,
-                }}
-              >
+              {/* Légende : pas de fond rempli — texte / traits néon uniquement */}
+              <div className="relative ml-3 py-1">
                 {selected.kind === 'muscle' ? (
                   <MuscleLegend
                     zoneId={selected.zoneId}
@@ -247,8 +334,8 @@ export function ClientQualitiesPageClient({ slug, primaryColor, data }: Props) {
             </>
           ) : (
             <p
-              className="ml-2 rounded-xl border border-dashed px-3 py-4 text-center text-[11px] leading-snug text-[color:var(--muted)]"
-              style={{ borderColor: `${primaryColor}44` }}
+              className="ml-2 px-1 py-4 text-center text-[11px] leading-snug"
+              style={neonText(`${primaryColor}aa`)}
             >
               Sélectionne un muscle ou le cœur pour la légende
             </p>
@@ -325,61 +412,81 @@ function MuscleLegend({
   primaryColor: string
 }) {
   return (
-    <div className="grid gap-2.5 p-3">
-      <div className="flex items-end justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[9px] font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
-            Légende
-          </p>
-          <h2 className="truncate text-base font-extrabold" style={{ color: primaryColor }}>
-            {BODY_ZONE_LABELS[zoneId]}
-          </h2>
-        </div>
-        {detail ? (
-          <div className="shrink-0 text-right">
-            <p className="text-xl font-black tabular-nums" style={{ color: primaryColor }}>
-              {detail.percent}%
-            </p>
-            <p className="text-[9px] font-bold uppercase text-[color:var(--muted)]">volume</p>
-          </div>
-        ) : null}
+    <div className="grid gap-3">
+      <div>
+        <p className="text-[9px] font-extrabold uppercase tracking-[0.14em]" style={neonText(primaryColor)}>
+          Légende
+        </p>
+        <h2 className="mt-0.5 truncate text-lg font-extrabold" style={neonText(primaryColor, true)}>
+          {BODY_ZONE_LABELS[zoneId]}
+        </h2>
       </div>
+
       {detail ? (
         <>
-          <VolumeBar percent={detail.percent} color={primaryColor} />
-          <div className="grid grid-cols-1 gap-1.5">
-            <MetricTile
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wide" style={neonText(primaryColor)}>
+              Volume
+            </span>
+            <span className="text-2xl font-black tabular-nums" style={neonText(primaryColor, true)}>
+              {detail.percent}%
+            </span>
+          </div>
+          <div
+            className="h-px w-full"
+            style={{
+              background: `linear-gradient(90deg, ${primaryColor}, transparent)`,
+              boxShadow: `0 0 6px ${primaryColor}`,
+            }}
+          />
+          <div className="grid gap-2">
+            <NeonStatRow
               label="Séries"
               value={String(detail.setsDone)}
-              icon={<SoftIconReps size={22} />}
+              color={primaryColor}
+              icon={
+                <NeonMark color={primaryColor}>
+                  <IconLoop />
+                </NeonMark>
+              }
             />
-            <MetricTile
+            <NeonStatRow
               label="Séances"
               value={String(detail.sessionCount)}
-              icon={<SoftIconDumbbell size={22} />}
+              color={primaryColor}
+              icon={
+                <NeonMark color={primaryColor}>
+                  <IconBolt />
+                </NeonMark>
+              }
             />
-            <MetricTile
+            <NeonStatRow
               label="Tonnage"
               value={detail.tonnageLabel}
-              icon={<SoftIconKettlebell size={22} />}
-              accent={primaryColor}
+              color={primaryColor}
+              icon={
+                <NeonMark color={primaryColor}>
+                  <IconWeight />
+                </NeonMark>
+              }
             />
           </div>
+
           {detail.topExercises.length ? (
-            <div>
-              <p className="mb-1.5 text-[9px] font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+            <div className="grid gap-1.5">
+              <p
+                className="text-[9px] font-extrabold uppercase tracking-[0.14em]"
+                style={neonText(primaryColor)}
+              >
                 Top exos
               </p>
               <ul className="grid gap-1">
                 {detail.topExercises.slice(0, 3).map((ex) => (
-                  <li
-                    key={ex.name}
-                    className="flex items-center justify-between gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--accent)] px-2 py-1.5"
-                  >
-                    <span className="min-w-0 truncate text-[11px] font-semibold text-[color:var(--fg)]">
+                  <li key={ex.name} className="flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 truncate text-[12px] font-semibold" style={neonText(primaryColor)}>
                       {ex.name}
                     </span>
-                    <span className="shrink-0 text-[10px] font-bold text-[color:var(--muted)]">
+                    <span className="shrink-0 text-[11px] font-bold tabular-nums" style={neonText(primaryColor)}>
                       {ex.setsDone}s
                       {ex.tonnageKg > 0
                         ? ` · ${ex.tonnageKg >= 1000 ? `${(ex.tonnageKg / 1000).toFixed(1)}t` : `${Math.round(ex.tonnageKg)}kg`}`
@@ -392,7 +499,9 @@ function MuscleLegend({
           ) : null}
         </>
       ) : (
-        <p className="text-xs text-[color:var(--muted)]">Pas encore de volume sur cette zone.</p>
+        <p className="text-xs" style={neonText(`${primaryColor}bb`)}>
+          Pas encore de volume sur cette zone.
+        </p>
       )}
     </div>
   )
@@ -408,35 +517,56 @@ function CardioLegend({
   histBase: string
 }) {
   return (
-    <div className="grid gap-2.5 p-3">
+    <div className="grid gap-3">
       <div>
-        <p className="text-[9px] font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+        <p className="text-[9px] font-extrabold uppercase tracking-[0.14em]" style={neonText(primaryColor)}>
           Légende
         </p>
-        <h2 className="text-base font-extrabold" style={{ color: primaryColor }}>
+        <h2 className="mt-0.5 text-lg font-extrabold" style={neonText(primaryColor, true)}>
           Cardio · Crossfit
         </h2>
       </div>
-      <div className="grid grid-cols-2 gap-1.5">
-        <MetricTile
+      <div
+        className="h-px w-full"
+        style={{
+          background: `linear-gradient(90deg, ${primaryColor}, transparent)`,
+          boxShadow: `0 0 6px ${primaryColor}`,
+        }}
+      />
+      <div className="grid gap-2">
+        <NeonStatRow
           label="Blocs"
           value={String(cardio.blockCount)}
-          icon={<SoftIconDumbbell size={22} />}
+          color={primaryColor}
+          icon={
+            <NeonMark color={primaryColor}>
+              <IconBolt />
+            </NeonMark>
+          }
         />
-        <MetricTile label="Durée" value={cardio.durationLabel ?? '—'} accent={primaryColor} />
+        <NeonStatRow
+          label="Durée"
+          value={cardio.durationLabel ?? '—'}
+          color={primaryColor}
+          icon={
+            <NeonMark color={primaryColor}>
+              <IconClock />
+            </NeonMark>
+          }
+        />
       </div>
       {cardio.recent.length ? (
-        <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--accent)]">
+        <ul className="grid gap-1.5">
           {cardio.recent.slice(0, 4).map((b, i) => (
             <li key={`${b.runId}-${i}`}>
               <Link
                 href={`${histBase}/seance/${b.runId}`}
-                className="flex items-center justify-between gap-1.5 px-2.5 py-2 text-[11px] transition hover:bg-[var(--surface)]"
+                className="flex items-baseline justify-between gap-2 text-[12px] transition hover:opacity-80"
               >
-                <span className="min-w-0 truncate font-semibold text-[color:var(--fg)]">
+                <span className="min-w-0 truncate font-semibold" style={neonText(primaryColor)}>
                   {b.title}
                 </span>
-                <span className="shrink-0 text-[color:var(--muted)]">
+                <span className="shrink-0 text-[11px] font-bold" style={neonText(primaryColor)}>
                   {[b.whenLabel, b.durationLabel].filter(Boolean).join(' · ')}
                 </span>
               </Link>
@@ -444,7 +574,7 @@ function CardioLegend({
           ))}
         </ul>
       ) : (
-        <p className="text-xs text-[color:var(--muted)]">
+        <p className="text-xs" style={neonText(`${primaryColor}bb`)}>
           Aucun bloc Crossfit dans ton historique récent.
         </p>
       )}
