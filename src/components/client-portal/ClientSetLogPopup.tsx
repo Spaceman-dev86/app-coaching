@@ -1,9 +1,25 @@
 'use client'
 
-import { useEffect, useId, useState, type CSSProperties, type FormEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import { createPortal } from 'react-dom'
 
-import { clientPortalBrandStyle } from '@/src/lib/coach/clientBrandTheme'
+import {
+  SoftIconFlame,
+  SoftIconHourglass,
+  SoftIconKettlebell,
+  SoftIconReps,
+} from '@/src/components/design/clientPortalSoftIcons'
+import {
+  clientPortalBrandStyle,
+  readableBrandInk,
+} from '@/src/lib/coach/clientBrandTheme'
 import type { RealizedSet, SnapshotExercise } from '../../lib/client-portal/sessionRuns'
 
 type Props = {
@@ -15,6 +31,23 @@ type Props = {
   restRunning?: boolean
   onConfirm: (set: RealizedSet) => void
   onCancel: () => void
+}
+
+function FieldLabel({
+  icon,
+  children,
+}: {
+  icon: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <span className="flex items-center gap-1.5 text-[13px] font-semibold text-[color:var(--fg)]">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center [&_svg]:max-h-5 [&_svg]:max-w-5">
+        {icon}
+      </span>
+      {children}
+    </span>
+  )
 }
 
 export function ClientSetLogPopup({
@@ -45,6 +78,7 @@ export function ClientSetLogPopup({
   const showLoad =
     Boolean(item.load) || Boolean(initial.load) || Boolean(item.tracks_external_load)
   const showRpe = item.rpe != null || Boolean(initial.rpe)
+  const titleColor = readableBrandInk(primaryColor)
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -61,16 +95,27 @@ export function ClientSetLogPopup({
 
   const themeAttr = document.querySelector('[data-theme]')?.getAttribute('data-theme')
   const fieldClass =
-    'h-11 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-[16px] font-semibold text-[color:var(--fg)] outline-none focus:border-[var(--brand)]'
-  const demanded = [
-    item.sets != null && item.sets !== '' ? `${item.sets} séries` : null,
-    item.reps != null && item.reps !== '' ? `${item.reps} reps` : null,
-    item.load ? String(item.load) : null,
-    item.rpe != null ? `RPE ${item.rpe}` : null,
-    item.rest_time ? `repos ${item.rest_time}` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ')
+    'h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--page-bg)] px-3 text-[15px] font-semibold text-[color:var(--fg)] outline-none focus:border-[var(--brand)]'
+
+  const demandChips: { icon: ReactNode; text: string }[] = []
+  if (item.sets != null && item.sets !== '') {
+    demandChips.push({ icon: <SoftIconReps size={18} />, text: `${item.sets} séries` })
+  }
+  if (item.reps != null && item.reps !== '') {
+    demandChips.push({ icon: <SoftIconReps size={18} />, text: `${item.reps} reps` })
+  }
+  if (item.load) {
+    demandChips.push({ icon: <SoftIconKettlebell size={18} />, text: String(item.load) })
+  }
+  if (item.rpe != null) {
+    demandChips.push({ icon: <SoftIconFlame size={18} />, text: `RPE ${item.rpe}` })
+  }
+  if (item.rest_time) {
+    demandChips.push({
+      icon: <SoftIconHourglass size={18} />,
+      text: `repos ${item.rest_time}`,
+    })
+  }
 
   return createPortal(
     <div
@@ -89,45 +134,68 @@ export function ClientSetLogPopup({
       />
       <form
         onSubmit={submit}
-        className="relative z-10 w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-da-md"
+        className="relative z-10 w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-da-md"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
               Série {setIndex + 1}
             </p>
-            <h3 id={titleId} className="text-lg font-extrabold text-[color:var(--fg)]">
+            <h3
+              id={titleId}
+              className="truncate text-base font-extrabold leading-tight"
+              style={{ color: titleColor }}
+            >
               {item.name}
             </h3>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-lg px-2 py-1 text-sm font-bold text-[color:var(--muted)] hover:bg-[var(--accent)]"
+            className="shrink-0 rounded-lg px-1.5 py-0.5 text-sm font-bold text-[color:var(--muted)] hover:bg-[var(--accent)]"
           >
             ✕
           </button>
         </div>
 
-        <div className="mt-4 grid gap-3">
-          <div className="rounded-xl bg-[var(--accent)]/50 px-3 py-2 text-xs text-[color:var(--muted)] ring-1 ring-[var(--border)]">
-            <p className="font-bold uppercase tracking-wide">Demandé</p>
-            <p className="mt-1 font-semibold text-[color:var(--fg)]">{demanded || '—'}</p>
+        <div className="mt-2.5 grid gap-2">
+          <div className="rounded-xl bg-[var(--accent)]/45 px-2.5 py-2 ring-1 ring-[var(--border)]">
+            <p className="text-[9px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
+              Demandé
+            </p>
+            {demandChips.length ? (
+              <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+                {demandChips.map((chip) => (
+                  <span
+                    key={chip.text}
+                    className="inline-flex items-center gap-1 text-[12px] font-semibold text-[color:var(--fg)]"
+                  >
+                    <span className="flex h-4 w-4 items-center justify-center [&_svg]:max-h-4 [&_svg]:max-w-4">
+                      {chip.icon}
+                    </span>
+                    {chip.text}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-1 text-[12px] font-semibold text-[color:var(--fg)]">—</p>
+            )}
           </div>
 
           {restRunning ? (
-            <p className="text-[11px] font-semibold text-[color:var(--muted)]">
-              Repos en cours en arrière-plan
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[color:var(--muted)]">
+              <SoftIconHourglass size={16} />
+              Repos en cours
             </p>
           ) : null}
 
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
+          <p className="text-[9px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
             Réalisé
           </p>
 
           {showReps ? (
-            <label className="grid gap-1 text-sm">
-              <span className="font-semibold text-[color:var(--fg)]">Reps</span>
+            <label className="grid gap-1">
+              <FieldLabel icon={<SoftIconReps size={20} />}>Reps</FieldLabel>
               <input
                 value={reps}
                 onChange={(e) => setReps(e.target.value)}
@@ -140,8 +208,8 @@ export function ClientSetLogPopup({
           ) : null}
 
           {showLoad ? (
-            <label className="grid gap-1 text-sm">
-              <span className="font-semibold text-[color:var(--fg)]">Charge</span>
+            <label className="grid gap-1">
+              <FieldLabel icon={<SoftIconKettlebell size={20} />}>Charge</FieldLabel>
               <input
                 value={load}
                 onChange={(e) => setLoad(e.target.value)}
@@ -155,8 +223,8 @@ export function ClientSetLogPopup({
           ) : null}
 
           {showRpe ? (
-            <label className="grid gap-1 text-sm">
-              <span className="font-semibold text-[color:var(--fg)]">RPE</span>
+            <label className="grid gap-1">
+              <FieldLabel icon={<SoftIconFlame size={20} />}>RPE</FieldLabel>
               <input
                 value={rpe}
                 onChange={(e) => setRpe(e.target.value)}
@@ -169,13 +237,13 @@ export function ClientSetLogPopup({
           ) : null}
 
           {!showReps && !showLoad && !showRpe ? (
-            <p className="text-sm text-[color:var(--muted)]">
-              Pas de champs série (exo vidéo / à suivre). Valide pour marquer la série.
+            <p className="text-[13px] text-[color:var(--muted)]">
+              Pas de champs série. Valide pour marquer la série.
             </p>
           ) : null}
 
-          <label className="grid gap-1 text-sm">
-            <span className="font-semibold text-[color:var(--fg)]">Note</span>
+          <label className="grid gap-1">
+            <span className="text-[13px] font-semibold text-[color:var(--fg)]">Note</span>
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -186,20 +254,20 @@ export function ClientSetLogPopup({
           </label>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-xl border border-[var(--border)] bg-[var(--accent)]/40 px-3 py-3 text-sm font-bold text-[color:var(--fg)]"
+            className="rounded-xl border border-[var(--border)] bg-[var(--accent)]/40 px-3 py-2.5 text-[13px] font-bold text-[color:var(--fg)]"
           >
             Annuler
           </button>
           <button
             type="submit"
-            className="rounded-xl px-3 py-3 text-sm font-bold on-brand shadow-da-sm"
+            className="rounded-xl px-3 py-2.5 text-[13px] font-bold on-brand shadow-da-sm"
             style={{ backgroundColor: primaryColor }}
           >
-            Valider la série
+            Valider
           </button>
         </div>
       </form>
