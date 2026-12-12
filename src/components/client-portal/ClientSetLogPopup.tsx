@@ -9,6 +9,8 @@ type Props = {
   setIndex: number
   initial: RealizedSet
   primaryColor: string
+  /** Affiche que le repos tourne déjà derrière (player). */
+  restRunning?: boolean
   onConfirm: (set: RealizedSet) => void
   onCancel: () => void
 }
@@ -18,6 +20,7 @@ export function ClientSetLogPopup({
   setIndex,
   initial,
   primaryColor,
+  restRunning: _restRunning = false,
   onConfirm,
   onCancel,
 }: Props) {

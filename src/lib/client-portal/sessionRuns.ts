@@ -14,6 +14,9 @@ import type {
   PreviewUnitRow,
   ProgramPreviewStructure,
 } from '../fetchProgramPreviewStructure'
+import type { SessionRunBlockResult } from '@/src/lib/sessions/runFeedback'
+
+export type { SessionRunBlockResult }
 
 export type SessionRunStyle = 'fait' | 'fait_edite' | 'libre' | 'pas_fait' | 'en_cours'
 export type SessionRunSource = 'plan' | 'libre' | 'adapted'
@@ -50,8 +53,13 @@ export type SnapshotExercise = {
   load: string | null
   tempo: string | null
   notes: string | null
+  /** Description fiche coach (exercise_library). */
+  description?: string | null
+  named_notes?: { title: string; body: string }[] | null
+  video_url?: string | null
   /** Lignes Rx multi-paliers (S1 · …) — source prescriptions jsonb. */
   rx_lines?: string[]
+  demo_media_path?: string | null
   demo_media_url?: string | null
   /** Fiche exo : client saisit la charge même sans Rx load. */
   tracks_external_load?: boolean | null
@@ -66,7 +74,11 @@ export type SnapshotBlockExercise = {
   load_text: string | null
   rest_seconds: number | null
   notes: string | null
+  description?: string | null
+  named_notes?: { title: string; body: string }[] | null
+  video_url?: string | null
   rx_lines?: string[]
+  demo_media_path?: string | null
   demo_media_url?: string | null
   tracks_external_load?: boolean | null
 }
@@ -79,6 +91,14 @@ export type SnapshotBlock = {
   notes: string | null
   /** Objectif métrique (temps|charge|reps|tonnage|…) — optionnel. */
   objective?: string | null
+  /** Unité à saisir en fin de bloc (si coach l’a demandée). */
+  expected_result_unit_id?: string | null
+  expected_result_unit_key?: string | null
+  expected_result_value_mode?: 'number' | 'time' | 'text' | 'list' | null
+  expected_result_list_options?: string[] | null
+  expected_result_short_label?: string | null
+  /** JSON BlockTimerConfig (countdown / circuit / stopwatch). */
+  timer_note?: string | null
   exercises: SnapshotBlockExercise[]
 }
 
@@ -107,13 +127,15 @@ export type SessionRunRealizedItem = {
   note?: string | null
   /** Séries loggées (exo) — absentes = ancien format status-only. */
   sets?: RealizedSet[]
-  /** Sous-items d’un bloc (exo id → status). */
-  blockExercises?: Record<string, { status: ItemRunStatus }>
+  /** Sous-items d’un bloc (exo id → status + charge optionnelle). */
+  blockExercises?: Record<string, { status: ItemRunStatus; load?: string | null }>
 }
 
 export type SessionRunRealized = {
   version: 1
   items: Record<string, SessionRunRealizedItem>
+  /** Résultats fin de bloc (unités demandées par le coach). */
+  block_results?: SessionRunBlockResult[]
 }
 
 export function parseSetsCount(sets: number | string | null | undefined): number {
@@ -432,6 +454,17 @@ export function emptyRealized(snapshot: SessionRunSnapshot): SessionRunRealized 
     }
   }
   return { version: 1, items }
+}
+
+export function upsertBlockResult(
+  realized: SessionRunRealized,
+  result: SessionRunBlockResult,
+): SessionRunRealized {
+  const rest = (realized.block_results ?? []).filter((r) => r.block_id !== result.block_id)
+  return {
+    ...realized,
+    block_results: [...rest, result],
+  }
 }
 
 /** Assure sets[] présents pour un exo (reprise anciennes runs). */

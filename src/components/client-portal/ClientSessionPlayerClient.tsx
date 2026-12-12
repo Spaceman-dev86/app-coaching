@@ -1,11 +1,15 @@
 'use client'
 
-import { useEffect, useMemo, useState, useTransition } from 'react'
+import { useEffect, useId, useMemo, useState, useTransition } from 'react'
+import { flushSync } from 'react-dom'
 
 import {
+  abandonSessionRunAsPasFaitAction,
+  cancelSessionRunAction,
   finishSessionRunAction,
   saveSessionRunProgressAction,
 } from '../../app/c/[slug]/session-run-actions'
+import { parseTimerConfig } from '../../lib/blocks/timerConfig'
 import {
   allSetsDone,
   ensureExerciseSets,
@@ -15,15 +19,29 @@ import {
   parseSetsCount,
   resolveExerciseStatusFromSets,
   someSetsDone,
+  upsertBlockResult,
   type ItemRunStatus,
   type RealizedSet,
   type SessionRunRealized,
   type SessionRunSnapshot,
   type SnapshotBlock,
+  type SnapshotBlockExercise,
   type SnapshotExercise,
   type SnapshotItem,
 } from '../../lib/client-portal/sessionRuns'
+import { contrastBrandFg } from '../../lib/coach/clientBrandTheme'
+import { ExerciseDemoThumb } from '../exercises/ExerciseDemoThumb'
+import { Dialog } from '../ui/Dialog'
+import { IconOpen } from '../ui/icons'
+import type { SessionRunFeedback } from '../../lib/sessions/runFeedback'
+import { ClientBlockResultPopup } from './ClientBlockResultPopup'
 import { ClientRestTimer } from './ClientRestTimer'
+import {
+  ClientSessionFeedbackPopup,
+  hasAnyFeedbackObjective,
+  type SessionFeedbackObjectives,
+} from './ClientSessionFeedbackPopup'
+import { ClientSetInlineRow } from './ClientSetInlineRow'
 import { ClientSetLogPopup } from './ClientSetLogPopup'
 
 type Props = {
@@ -35,6 +53,8 @@ type Props = {
   initialRealized: SessionRunRealized
   /** Override redirect after save/finish (ex. run libre). */
   returnTo?: string
+  /** Champs feedback coach (sessions.objective_*). Défaut : tous on. */
+  feedbackObjectives?: SessionFeedbackObjectives
 }
 
 type ActivePanel =
@@ -50,11 +70,18 @@ function statusLabel(status: ItemRunStatus) {
 }
 
 function statusClass(status: ItemRunStatus) {
-  if (status === 'fait') return 'bg-emerald-50 text-emerald-800 ring-emerald-100'
-  if (status === 'partiel') return 'bg-sky-50 text-sky-900 ring-sky-100'
-  if (status === 'non_fait') return 'bg-amber-50 text-amber-900 ring-amber-100'
-  return 'bg-black/5 text-black/50 ring-black/10'
+  if (status === 'fait') return 'bg-emerald-500/15 text-emerald-200 ring-emerald-500/30'
+  if (status === 'partiel') return 'bg-sky-500/15 text-sky-200 ring-sky-500/30'
+  if (status === 'non_fait') return 'bg-amber-500/15 text-amber-200 ring-amber-500/30'
+  return 'bg-[var(--accent)] text-[color:var(--muted)] ring-[var(--border)]'
 }
+
+const cardClass =
+  'rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-da-sm'
+const secondaryBtnClass =
+  'rounded-xl border border-[var(--border)] bg-[var(--accent)]/40 px-3 py-2.5 text-xs font-bold text-[color:var(--fg)] transition hover:border-[var(--brand)]/40 disabled:opacity-50'
+const primaryBtnClass =
+  'rounded-xl px-3 py-3 text-sm font-bold on-brand shadow-da-sm disabled:opacity-50'
 
 function metaLine(item: SnapshotItem) {
   if (item.kind === 'block') {
@@ -73,6 +100,52 @@ function metaLine(item: SnapshotItem) {
   return parts.join(' · ') || null
 }
 
+function blockExerciseMeta(ex: SnapshotBlockExercise): string | null {
+  if (ex.rx_lines?.length) return ex.rx_lines.join(' · ')
+  const hasSets = ex.sets != null && String(ex.sets).trim() !== '' && String(ex.sets) !== '0'
+  const hasReps = ex.reps != null && String(ex.reps).trim() !== '' && String(ex.reps) !== '0'
+  const parts = [
+    hasSets && hasReps
+      ? `${ex.sets}×${ex.reps}`
+      : hasReps
+        ? `${ex.reps} reps`
+        : hasSets
+          ? `${ex.sets} séries`
+          : null,
+    ex.load_text?.trim() || null,
+    ex.rest_seconds != null && ex.rest_seconds > 0
+      ? `repos ${formatRestLabel(ex.rest_seconds)}`
+      : null,
+  ].filter(Boolean)
+  return parts.length ? parts.join(' · ') : null
+}
+
+function blockTimerSeconds(block: SnapshotBlock): number | null {
+  const cfg = parseTimerConfig(block.timer_note)
+  if (!cfg) return null
+  if (cfg.kind === 'countdown') return cfg.duration_seconds > 0 ? cfg.duration_seconds : null
+  if (cfg.kind === 'circuit') {
+    const cycle = cfg.work_seconds + cfg.rest_seconds
+    const total = cfg.rounds * cycle
+    return total > 0 ? total : null
+  }
+  return null
+}
+
+function blockTimerLabel(block: SnapshotBlock): string {
+  const cfg = parseTimerConfig(block.timer_note)
+  if (!cfg) return 'Minuteur'
+  if (cfg.kind === 'countdown') return 'Minuteur'
+  if (cfg.kind === 'circuit') return `Circuit · ${cfg.rounds} tours`
+  return 'Timer'
+}
+
+const DEFAULT_FEEDBACK_OBJECTIVES: SessionFeedbackObjectives = {
+  ressenti: true,
+  note: true,
+  difficulty: true,
+}
+
 export function ClientSessionPlayerClient({
   slug,
   sessionId,
@@ -81,6 +154,7 @@ export function ClientSessionPlayerClient({
   snapshot,
   initialRealized,
   returnTo,
+  feedbackObjectives = DEFAULT_FEEDBACK_OBJECTIVES,
 }: Props) {
   const [realized, setRealized] = useState<SessionRunRealized>(() => {
     let next = initialRealized
@@ -91,9 +165,24 @@ export function ClientSessionPlayerClient({
   })
   const [pending, startTransition] = useTransition()
   const [active, setActive] = useState<ActivePanel>(null)
-  const [logSetIndex, setLogSetIndex] = useState<number | null>(null)
   const [restSeconds, setRestSeconds] = useState<number | null>(null)
+  const [restEpoch, setRestEpoch] = useState(0)
+  const [logSetIndex, setLogSetIndex] = useState<number | null>(null)
+  const [exerciseNoteOpen, setExerciseNoteOpen] = useState(false)
+  const [exerciseNoteDraft, setExerciseNoteDraft] = useState('')
   const [saveFlash, setSaveFlash] = useState(false)
+  const [statusMenuOpen, setStatusMenuOpen] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const [aboutExercise, setAboutExercise] = useState<
+    SnapshotBlockExercise | SnapshotExercise | null
+  >(null)
+  const [blockResultTarget, setBlockResultTarget] = useState<SnapshotBlock | null>(null)
+  const statusDialogTitleId = useId()
+  const aboutDialogTitleId = useId()
+  const exerciseNoteTitleId = useId()
+
+  const sessionReturnTo =
+    returnTo ?? `/c/${slug}/programme/seance/${sessionId}`
 
   const doneCount = useMemo(() => {
     return Object.values(realized.items).filter(
@@ -110,6 +199,11 @@ export function ClientSessionPlayerClient({
 
   const activeExercise = activeItem?.kind === 'exercise' ? activeItem : null
   const activeBlock = activeItem?.kind === 'block' ? activeItem : null
+
+  const activeBlockTimerSeconds = useMemo(() => {
+    if (!activeBlock) return null
+    return blockTimerSeconds(activeBlock)
+  }, [activeBlock])
 
   useEffect(() => {
     if (!saveFlash) return
@@ -133,8 +227,9 @@ export function ClientSessionPlayerClient({
   function openExercise(item: SnapshotExercise) {
     setRealized((prev) => ensureExerciseSets(prev, item))
     setActive({ kind: 'exercise', itemId: item.id })
-    setLogSetIndex(null)
     setRestSeconds(null)
+    setLogSetIndex(null)
+    setExerciseNoteOpen(false)
   }
 
   function openBlock(item: SnapshotBlock) {
@@ -144,28 +239,59 @@ export function ClientSessionPlayerClient({
 
   function closePanel() {
     setActive(null)
-    setLogSetIndex(null)
     setRestSeconds(null)
+    setLogSetIndex(null)
+    setExerciseNoteOpen(false)
   }
 
-  function markExerciseFait(itemId: string) {
+  /** Ouvre la popup série et lance le repos en fond tout de suite. */
+  function openSetLog(item: SnapshotExercise, setIndex: number) {
+    setLogSetIndex(setIndex)
+    const rest = parseRestSeconds(item.rest_time)
+    if (rest && rest > 0) {
+      setRestEpoch((n) => n + 1)
+      setRestSeconds(rest)
+    }
+  }
+
+  /** Revient à la liste déjà positionnée sur l’item (pas d’anim de scroll). */
+  function closePanelToItem(itemId: string) {
+    flushSync(() => {
+      closePanel()
+    })
+    const el = document.querySelector(`[data-run-item-id="${CSS.escape(itemId)}"]`)
+    if (!(el instanceof HTMLElement)) return
+    el.scrollIntoView({ block: 'center', behavior: 'auto' })
+  }
+
+  function markExerciseFait(itemId: string, note?: string | null) {
     const entry = realized.items[itemId]
     const nextStatus = resolveExerciseStatusFromSets(entry?.sets, 'fait')
     const next: SessionRunRealized = {
       ...realized,
       items: {
         ...realized.items,
-        [itemId]: { ...entry, status: nextStatus === 'pending' ? 'fait' : nextStatus },
+        [itemId]: {
+          ...entry,
+          status: nextStatus === 'pending' ? 'fait' : nextStatus,
+          note: note?.trim() || entry?.note || null,
+        },
       },
     }
     setRealized(next)
     autosave(next)
-    closePanel()
+    setExerciseNoteOpen(false)
+    closePanelToItem(itemId)
+  }
+
+  function requestFinishExercise(item: SnapshotExercise) {
+    setExerciseNoteDraft(realized.items[item.id]?.note ?? '')
+    setExerciseNoteOpen(true)
   }
 
   function markExerciseNonFait(itemId: string) {
     patchItem(itemId, { status: 'non_fait' })
-    closePanel()
+    closePanelToItem(itemId)
   }
 
   function confirmSet(item: SnapshotExercise, setIndex: number, setData: RealizedSet) {
@@ -194,15 +320,6 @@ export function ClientSessionPlayerClient({
     setRealized(next)
     autosave(next)
     setLogSetIndex(null)
-
-    const rest = parseRestSeconds(item.rest_time)
-    const setsCount = parseSetsCount(item.sets)
-    const isLast = setIndex >= setsCount - 1
-    if (rest && rest > 0 && !isLast) {
-      setRestSeconds(rest)
-    } else {
-      setRestSeconds(null)
-    }
   }
 
   function toggleBlockExercise(blockId: string, exoId: string) {
@@ -223,8 +340,12 @@ export function ClientSessionPlayerClient({
     autosave(next)
   }
 
-  function finishBlock(block: SnapshotBlock, as: 'fait' | 'non_fait' = 'fait') {
-    const entry = realized.items[block.id] ?? { status: 'pending' as const }
+  function applyFinishBlock(
+    block: SnapshotBlock,
+    as: 'fait' | 'non_fait',
+    base: SessionRunRealized = realized,
+  ) {
+    const entry = base.items[block.id] ?? { status: 'pending' as const }
     const map = { ...(entry.blockExercises ?? {}) }
     for (const ex of block.exercises) {
       if (!map[ex.id]) map[ex.id] = { status: 'pending' }
@@ -237,9 +358,9 @@ export function ClientSessionPlayerClient({
       block.exercises.every((ex) => map[ex.id]?.status === 'fait')
     const anyFait = Object.values(map).some((e) => e.status === 'fait')
     const next: SessionRunRealized = {
-      ...realized,
+      ...base,
       items: {
-        ...realized.items,
+        ...base.items,
         [block.id]: {
           ...entry,
           blockExercises: map,
@@ -249,10 +370,65 @@ export function ClientSessionPlayerClient({
     }
     setRealized(next)
     autosave(next)
-    closePanel()
+    closePanelToItem(block.id)
   }
 
-  function persist(action: 'save' | 'finish') {
+  function blockNeedsLoadCapture(block: SnapshotBlock): boolean {
+    return block.exercises.some((ex) => Boolean(ex.tracks_external_load) || Boolean(ex.load_text))
+  }
+
+  function finishBlock(block: SnapshotBlock, as: 'fait' | 'non_fait' = 'fait') {
+    if (as === 'fait' && (block.expected_result_unit_id || blockNeedsLoadCapture(block))) {
+      setBlockResultTarget(block)
+      return
+    }
+    applyFinishBlock(block, as)
+  }
+
+  function confirmBlockResult(
+    block: SnapshotBlock,
+    payload: {
+      value: string
+      note: string | null
+      loads: { exerciseId: string; load: string }[]
+    },
+  ) {
+    // Évite le jump viewport (clavier iOS / focus) au retour liste.
+    if (typeof document !== 'undefined') {
+      const el = document.activeElement
+      if (el instanceof HTMLElement) el.blur()
+    }
+    const entry = realized.items[block.id] ?? { status: 'pending' as const }
+    const map = { ...(entry.blockExercises ?? {}) }
+    for (const row of payload.loads) {
+      const prev = map[row.exerciseId] ?? { status: 'pending' as const }
+      map[row.exerciseId] = { ...prev, load: row.load }
+    }
+    let next: SessionRunRealized = {
+      ...realized,
+      items: {
+        ...realized.items,
+        [block.id]: {
+          ...entry,
+          blockExercises: map,
+          note: payload.note,
+        },
+      },
+    }
+    if (block.expected_result_unit_id) {
+      next = upsertBlockResult(next, {
+        block_id: block.id,
+        unit_id: block.expected_result_unit_id,
+        unit_key: block.expected_result_unit_key ?? null,
+        value: payload.value,
+        note: payload.note,
+      })
+    }
+    setBlockResultTarget(null)
+    applyFinishBlock(block, 'fait', next)
+  }
+
+  function persist(action: 'save' | 'finish', feedback?: SessionRunFeedback) {
     const fd = new FormData()
     fd.set('slug', slug)
     fd.set('session_id', sessionId)
@@ -260,6 +436,13 @@ export function ClientSessionPlayerClient({
     fd.set('realized', JSON.stringify(realized))
     if (returnTo) fd.set('return_to', returnTo)
     if (action === 'save') fd.set('stay', '1')
+    if (action === 'finish' && feedback) {
+      if (feedback.ressenti) fd.set('feedback_ressenti', feedback.ressenti)
+      if (feedback.note) fd.set('feedback_note', feedback.note)
+      if (feedback.difficulty != null) {
+        fd.set('feedback_difficulty', String(feedback.difficulty))
+      }
+    }
     startTransition(() => {
       if (action === 'save') {
         void saveSessionRunProgressAction(fd).then(() => setSaveFlash(true))
@@ -269,48 +452,138 @@ export function ClientSessionPlayerClient({
     })
   }
 
-  /** Autosave silencieux après validation série / fin exo. */
+  function requestFinish() {
+    if (hasAnyFeedbackObjective(feedbackObjectives)) {
+      setFeedbackOpen(true)
+      return
+    }
+    persist('finish')
+  }
+
+  /** Autosave silencieux (API) — pas de server action / refresh RSC. */
   function autosave(next: SessionRunRealized) {
-    const fd = new FormData()
-    fd.set('slug', slug)
-    fd.set('session_id', sessionId)
-    fd.set('run_id', runId)
-    fd.set('realized', JSON.stringify(next))
-    fd.set('stay', '1')
-    if (returnTo) fd.set('return_to', returnTo)
-    void saveSessionRunProgressAction(fd)
+    void fetch(`/api/c/${encodeURIComponent(slug)}/session-runs/${encodeURIComponent(runId)}/progress`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ realized: next }),
+      keepalive: true,
+    }).catch(() => {
+      /* silencieux — l’état local reste la source UI */
+    })
   }
 
   const exerciseSets = activeExercise
     ? realized.items[activeExercise.id]?.sets ?? []
     : []
-  const nextUndoneSetIndex = exerciseSets.findIndex((s) => !s.done)
+
+  function applyStatusChoice(choice: 'todo' | 'pas_fait') {
+    setStatusMenuOpen(false)
+    startTransition(async () => {
+      const fd = new FormData()
+      fd.set('slug', slug)
+      fd.set('run_id', runId)
+      fd.set('session_id', sessionId)
+      // Remettre / Non fait → Accueil (pas la fiche séance)
+      fd.set('return_to', `/c/${slug}/home`)
+      if (choice === 'todo') {
+        await cancelSessionRunAction(fd)
+        return
+      }
+      fd.set('realized', JSON.stringify(realized))
+      await abandonSessionRunAsPasFaitAction(fd)
+    })
+  }
 
   return (
     <div className="grid gap-4">
-      <div className="rounded-xl border border-black/10 bg-white px-4 py-3 shadow-sm">
+      <button
+        type="button"
+        onClick={() => setStatusMenuOpen(true)}
+        className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left shadow-da-sm transition hover:border-[var(--brand)]/40"
+        aria-haspopup="dialog"
+        aria-expanded={statusMenuOpen}
+      >
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-black/40">Mode run</p>
-            <p className="text-sm font-semibold text-[#1a1220]">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
+              Mode run
+            </p>
+            <p className="text-sm font-semibold text-[color:var(--fg)]">
               {doneCount}/{total} traité{doneCount > 1 ? 's' : ''}
             </p>
           </div>
           <span
-            className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white"
+            className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide on-brand"
             style={{ backgroundColor: primaryColor }}
           >
             En cours
           </span>
         </div>
-        <p className="mt-2 text-xs text-black/45">
-          Ordre libre — démarre un exo ou un bloc, loggue les séries, timer repos auto si renseigné.
+        <p className="mt-2 text-xs text-[color:var(--muted)]">
+          Touche pour changer le statut · Ordre libre — démarre un exo ou un bloc.
         </p>
-      </div>
+      </button>
 
-      {/* Liste items */}
-      {!active ? (
-        <ul className="grid gap-3">
+      <Dialog
+        open={statusMenuOpen}
+        title="Statut de la séance"
+        titleId={statusDialogTitleId}
+        onClose={() => setStatusMenuOpen(false)}
+        maxWidthClass="max-w-sm"
+        align="center"
+        brandColor={primaryColor}
+        brandFg={contrastBrandFg(primaryColor)}
+      >
+        <p className="text-sm text-[color:var(--muted)]">
+          La séance est <span className="font-semibold text-[color:var(--fg)]">en cours</span>. Tu
+          peux l’abandonner pour en démarrer une autre. Pour la marquer{' '}
+          <span className="font-semibold text-[color:var(--fg)]">faite</span>, utilise{' '}
+          <span className="font-semibold text-[color:var(--fg)]">Terminer la séance</span>.
+        </p>
+        <div className="mt-4 grid gap-2">
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => applyStatusChoice('todo')}
+            className="rounded-xl border border-[var(--border)] bg-[var(--accent)]/40 px-3.5 py-3 text-left transition hover:border-[var(--brand)]/50 disabled:opacity-50"
+          >
+            <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-[color:var(--fg)]">
+              Remettre
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ${statusClass('pending')}`}
+              >
+                {statusLabel('pending')}
+              </span>
+            </p>
+            <p className="mt-1 text-xs text-[color:var(--muted)]">
+              Annule cette ouverture. Tout ce qui a été saisi sera perdu. Tu pourras démarrer une
+              autre séance.
+            </p>
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => applyStatusChoice('pas_fait')}
+            className="rounded-xl border border-[var(--border)] bg-[var(--accent)]/40 px-3.5 py-3 text-left transition hover:border-[var(--brand)]/50 disabled:opacity-50"
+          >
+            <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-[color:var(--fg)]">
+              Marquer
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ${statusClass('non_fait')}`}
+              >
+                {statusLabel('non_fait')}
+              </span>
+            </p>
+            <p className="mt-1 text-xs text-[color:var(--muted)]">
+              Marque la séance en Non fait pour ton coach. Les séries déjà validées sont
+              gardées ; le reste passe en Non fait. Tu pourras la refaire plus tard.
+            </p>
+          </button>
+        </div>
+      </Dialog>
+
+      {/* Liste items — reste montée (hidden) pour éviter le jump / effet dropdown au closePanel */}
+      <ul className={`grid gap-3 ${active ? 'hidden' : ''}`}>
           {snapshot.items.map((item) => {
             const status = realized.items[item.id]?.status ?? 'pending'
             const meta = metaLine(item)
@@ -320,31 +593,82 @@ export function ClientSessionPlayerClient({
                 : 0
             const setsTotal =
               item.kind === 'exercise' ? parseSetsCount(item.sets) : 0
+            if (item.kind === 'exercise') {
+              return (
+                <li
+                  key={item.id}
+                  data-run-item-id={item.id}
+                  className={`${cardClass} p-3`}
+                >
+                  <div className="flex gap-3">
+                    <div className="relative h-[7.25rem] w-[7.25rem] shrink-0 overflow-hidden rounded-xl bg-[var(--accent)] ring-1 ring-[var(--border)]">
+                      <ExerciseDemoThumb
+                        url={item.demo_media_url}
+                        path={item.demo_media_path ?? item.demo_media_url}
+                        size="fill"
+                        fit="cover"
+                        zoom
+                        alt={item.name}
+                        className="!h-full !min-h-0 !rounded-none !ring-0"
+                      />
+                    </div>
+                    <div className="flex min-h-[7.25rem] min-w-0 flex-1 flex-col">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 font-semibold leading-snug text-[color:var(--fg)]">
+                          {item.name}
+                        </p>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ${statusClass(status)}`}
+                        >
+                          {statusLabel(status)}
+                        </span>
+                      </div>
+                      {meta ? (
+                        <p className="mt-1 text-xs leading-snug text-[color:var(--muted)]">
+                          {meta}
+                        </p>
+                      ) : null}
+                      {setsTotal > 0 ? (
+                        <p className="mt-0.5 text-[11px] text-[color:var(--muted)]">
+                          {setsDone}/{setsTotal} séries
+                        </p>
+                      ) : null}
+                      <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-2">
+                        {status !== 'fait' ? (
+                          <button
+                            type="button"
+                            onClick={() => patchItem(item.id, { status: 'non_fait' })}
+                            className={secondaryBtnClass}
+                          >
+                            Passer
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => openExercise(item)}
+                          className="rounded-lg px-3 py-2 text-xs font-bold on-brand"
+                          style={{ backgroundColor: primaryColor }}
+                        >
+                          {status === 'fait' ? 'Revoir' : 'Démarrer'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              )
+            }
 
             return (
-              <li key={item.id} className="rounded-xl border border-black/10 bg-white p-3 shadow-sm">
+              <li
+                key={item.id}
+                data-run-item-id={item.id}
+                className={`${cardClass} p-3.5`}
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-semibold text-[#1a1220]">
-                      {item.kind === 'block' ? item.title : item.name}
-                    </p>
-                    {meta ? <p className="mt-0.5 text-xs text-black/45">{meta}</p> : null}
-                    {item.kind === 'exercise' && setsTotal > 0 ? (
-                      <p className="mt-0.5 text-xs text-black/40">
-                        {setsDone}/{setsTotal} séries
-                      </p>
-                    ) : null}
-                    {item.kind === 'block' ? (
-                      <ul className="mt-2 space-y-1 border-t border-black/5 pt-2">
-                        {item.exercises.map((ex) => (
-                          <li key={ex.id} className="text-xs text-black/60">
-                            <span className="font-semibold text-[#1a1220]">{ex.name}</span>
-                            {ex.sets != null || ex.reps != null
-                              ? ` · ${ex.sets ?? '—'}×${ex.reps ?? '—'}`
-                              : ''}
-                          </li>
-                        ))}
-                      </ul>
+                    <p className="font-semibold text-[color:var(--fg)]">{item.title}</p>
+                    {meta ? (
+                      <p className="mt-0.5 text-xs text-[color:var(--muted)]">{meta}</p>
                     ) : null}
                   </div>
                   <span
@@ -353,70 +677,126 @@ export function ClientSessionPlayerClient({
                     {statusLabel(status)}
                   </span>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      item.kind === 'exercise' ? openExercise(item) : openBlock(item)
-                    }
-                    className="rounded-lg px-3 py-2 text-xs font-bold text-white"
-                    style={{ backgroundColor: primaryColor }}
-                  >
-                    {status === 'fait' ? 'Revoir' : 'Démarrer'}
-                  </button>
+                <ul className="mt-2 grid grid-cols-2 gap-2 border-t border-[var(--border)] pt-2">
+                  {item.exercises.map((ex) => {
+                    const hasSets =
+                      ex.sets != null && String(ex.sets).trim() !== '' && String(ex.sets) !== '0'
+                    const hasReps =
+                      ex.reps != null && String(ex.reps).trim() !== '' && String(ex.reps) !== '0'
+                    const flatParts = [
+                      hasSets && hasReps
+                        ? `${ex.sets}×${ex.reps}`
+                        : hasReps
+                          ? `${ex.reps} reps`
+                          : hasSets
+                            ? `${ex.sets} séries`
+                            : null,
+                      ex.load_text?.trim() || null,
+                    ].filter(Boolean)
+                    const exMeta =
+                      (ex.rx_lines?.length ? ex.rx_lines.join(' · ') : null) ||
+                      (flatParts.length ? flatParts.join(' · ') : null)
+                    return (
+                      <li
+                        key={ex.id}
+                        className="flex min-w-0 items-start gap-2 text-xs text-[color:var(--muted)]"
+                      >
+                        <ExerciseDemoThumb
+                          url={ex.demo_media_url}
+                          path={ex.demo_media_path ?? ex.demo_media_url}
+                          size="sm"
+                          alt={ex.name}
+                        />
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold text-[color:var(--fg)]">
+                            {ex.name}
+                          </span>
+                          {exMeta ? (
+                            <span className="mt-0.5 block line-clamp-2">{exMeta}</span>
+                          ) : null}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                   {status !== 'fait' ? (
                     <button
                       type="button"
                       onClick={() => patchItem(item.id, { status: 'non_fait' })}
-                      className="rounded-lg border border-black/15 px-3 py-2 text-xs font-bold text-black/55"
+                      className={secondaryBtnClass}
                     >
-                      Non fait
+                      Passer
                     </button>
                   ) : null}
+                  <button
+                    type="button"
+                    onClick={() => openBlock(item)}
+                    className="rounded-lg px-3 py-2 text-xs font-bold on-brand"
+                    style={{ backgroundColor: primaryColor }}
+                  >
+                    {status === 'fait' ? 'Revoir' : 'Démarrer'}
+                  </button>
                 </div>
               </li>
             )
           })}
         </ul>
-      ) : null}
 
       {!snapshot.items.length ? (
-        <p className="text-sm text-black/50">
+        <p className="text-sm text-[color:var(--muted)]">
           Snapshot vide — ajoute des exercices dans l’éditeur coach puis redémarre une séance.
         </p>
       ) : null}
 
       {/* Panel exercice */}
       {activeExercise ? (
-        <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
+        <section className={`${cardClass} p-4`}>
           <button
             type="button"
-            onClick={closePanel}
-            className="text-xs font-bold text-black/45 hover:text-black/65"
+            onClick={() => closePanelToItem(activeExercise.id)}
+            className="text-xs font-bold text-[color:var(--muted)] hover:text-[color:var(--fg)]"
           >
             ← Liste
           </button>
-          <h2 className="mt-2 text-xl font-extrabold" style={{ color: primaryColor }}>
-            {activeExercise.name}
-          </h2>
+          <div className="mt-2 flex items-center gap-2">
+            <h2 className="min-w-0 text-xl font-extrabold text-[color:var(--fg)]">
+              {activeExercise.name}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setAboutExercise(activeExercise)}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[color:var(--muted)]"
+              aria-label={`Fiche ${activeExercise.name}`}
+            >
+              <IconOpen size={16} />
+            </button>
+          </div>
           {metaLine(activeExercise) ? (
-            <p className="mt-1 text-sm text-black/50">{metaLine(activeExercise)}</p>
+            <p className="mt-1 text-sm text-[color:var(--muted)]">{metaLine(activeExercise)}</p>
           ) : null}
           {activeExercise.notes ? (
-            <p className="mt-2 text-sm text-black/60">{activeExercise.notes}</p>
+            <p className="mt-2 text-sm text-[color:var(--muted)]">{activeExercise.notes}</p>
           ) : null}
-          {activeExercise.demo_media_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={activeExercise.demo_media_url}
-              alt=""
-              className="mt-3 max-h-48 w-full rounded-xl object-contain bg-black/5"
-            />
+          {activeExercise.demo_media_path || activeExercise.demo_media_url ? (
+            <div className="mt-3 overflow-hidden rounded-xl bg-[var(--accent)]/40 ring-1 ring-[var(--border)]">
+              <ExerciseDemoThumb
+                url={activeExercise.demo_media_url}
+                path={activeExercise.demo_media_path ?? activeExercise.demo_media_url}
+                size="lg"
+                fit="cover"
+                zoom
+                alt={activeExercise.name}
+                eager
+                className="!ring-0"
+              />
+            </div>
           ) : null}
 
           {restSeconds != null ? (
             <div className="mt-4">
               <ClientRestTimer
+                key={restEpoch}
                 seconds={restSeconds}
                 primaryColor={primaryColor}
                 onDone={() => setRestSeconds(null)}
@@ -428,85 +808,42 @@ export function ClientSessionPlayerClient({
           {hasPrescriptionFields(activeExercise) || exerciseSets.length > 0 ? (
             <ul className="mt-4 grid gap-2">
               {exerciseSets.map((set, idx) => (
-                <li key={idx}>
-                  <button
-                    type="button"
-                    disabled={restSeconds != null}
-                    onClick={() => setLogSetIndex(idx)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left text-sm transition ${
-                      set.done
-                        ? 'border-emerald-200 bg-emerald-50'
-                        : 'border-black/10 bg-[#fafafa] hover:bg-white'
-                    } disabled:opacity-50`}
-                  >
-                    <span className="font-semibold text-[#1a1220]">
-                      Série {idx + 1}
-                      {set.done
-                        ? ` · ${[set.reps && `${set.reps} reps`, set.load, set.rpe && `RPE ${set.rpe}`]
-                            .filter(Boolean)
-                            .join(' · ')}`
-                        : ''}
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ${
-                        set.done
-                          ? 'bg-emerald-100 text-emerald-800 ring-emerald-200'
-                          : 'bg-white text-black/45 ring-black/10'
-                      }`}
-                    >
-                      {set.done ? 'OK' : 'À faire'}
-                    </span>
-                  </button>
-                </li>
+                <ClientSetInlineRow
+                  key={idx}
+                  item={activeExercise}
+                  setIndex={idx}
+                  initial={set}
+                  primaryColor={primaryColor}
+                  disabled={logSetIndex != null}
+                  onValidate={() => openSetLog(activeExercise, idx)}
+                />
               ))}
             </ul>
           ) : (
-            <p className="mt-4 text-sm text-black/50">
+            <p className="mt-4 text-sm text-[color:var(--muted)]">
               Exo sans séries (vidéo / à suivre) — marque Fait quand c’est bon.
             </p>
           )}
 
-          {activeExercise.rest_time && restSeconds == null ? (
+          <div className="mt-4 flex gap-2">
             <button
               type="button"
-              onClick={() => {
-                const s = parseRestSeconds(activeExercise.rest_time)
-                if (s) setRestSeconds(s)
-              }}
-              className="mt-3 text-xs font-bold text-sky-700 underline"
+              onClick={() => markExerciseNonFait(activeExercise.id)}
+              className={`min-w-0 flex-1 ${secondaryBtnClass}`}
             >
-              Lancer un timer ({formatRestLabel(parseRestSeconds(activeExercise.rest_time) ?? 0)})
+              Marquer Non fait
             </button>
-          ) : null}
-
-          <div className="mt-4 grid gap-2">
-            {nextUndoneSetIndex >= 0 && restSeconds == null ? (
-              <button
-                type="button"
-                onClick={() => setLogSetIndex(nextUndoneSetIndex)}
-                className="rounded-xl px-3 py-3 text-sm font-bold text-white"
-                style={{ backgroundColor: primaryColor }}
-              >
-                Logger série {nextUndoneSetIndex + 1}
-              </button>
-            ) : null}
             <button
               type="button"
-              onClick={() => markExerciseFait(activeExercise.id)}
-              className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm font-bold text-emerald-900"
+              onClick={() => requestFinishExercise(activeExercise)}
+              className={`min-w-0 flex-1 ${primaryBtnClass}`}
+              style={{ backgroundColor: primaryColor }}
             >
               {exerciseSets.length > 0 &&
               someSetsDone(exerciseSets) &&
               !allSetsDone(exerciseSets)
-                ? 'Finir l’exercice (Partiel)'
-                : 'Finir l’exercice (Fait)'}
-            </button>
-            <button
-              type="button"
-              onClick={() => markExerciseNonFait(activeExercise.id)}
-              className="rounded-xl border border-black/15 px-3 py-2.5 text-xs font-bold text-black/55"
-            >
-              Marquer Non fait
+                ? 'Finir (Partiel)'
+                : 'Finir l’exercice'}
             </button>
           </div>
         </section>
@@ -514,19 +851,53 @@ export function ClientSessionPlayerClient({
 
       {/* Panel bloc */}
       {activeBlock ? (
-        <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
+        <section className={`${cardClass} p-4`}>
           <button
             type="button"
-            onClick={closePanel}
-            className="text-xs font-bold text-black/45 hover:text-black/65"
+            onClick={() => closePanelToItem(activeBlock.id)}
+            className="text-xs font-bold text-[color:var(--muted)] hover:text-[color:var(--fg)]"
           >
             ← Liste
           </button>
-          <h2 className="mt-2 text-xl font-extrabold" style={{ color: primaryColor }}>
+          <h2 className="mt-2 text-xl font-extrabold text-[color:var(--fg)]">
             {activeBlock.title}
           </h2>
+          {activeBlock.objective || activeBlock.expected_result_unit_id ? (
+            <p className="mt-1 text-sm font-semibold text-[color:var(--fg)]">
+              {activeBlock.expected_result_unit_key === 'completed'
+                ? 'À valider : Effectué'
+                : activeBlock.expected_result_unit_key === 'note'
+                  ? 'Note à saisir'
+                  : 'Résultat à saisir'}
+              {activeBlock.expected_result_unit_key !== 'completed' &&
+              activeBlock.expected_result_unit_key !== 'note' ? (
+                <>
+                  {' : '}
+                  <span className="text-[color:var(--muted)]">
+                    {activeBlock.objective?.trim() ||
+                      activeBlock.expected_result_short_label?.trim() ||
+                      'valeur'}
+                  </span>
+                </>
+              ) : null}
+              {(() => {
+                const saved = realized.block_results?.find((r) => r.block_id === activeBlock.id)
+                if (!saved?.value) return null
+                const shown =
+                  saved.unit_key === 'completed'
+                    ? 'OK'
+                    : saved.value
+                return (
+                  <span className="ml-2 text-emerald-200">
+                    · {shown}
+                    {saved.note && saved.unit_key !== 'note' ? ` · ${saved.note}` : null}
+                  </span>
+                )
+              })()}
+            </p>
+          ) : null}
           {activeBlock.notes ? (
-            <p className="mt-1 text-sm text-black/55">{activeBlock.notes}</p>
+            <p className="mt-1 text-sm text-[color:var(--muted)]">{activeBlock.notes}</p>
           ) : null}
 
           {restSeconds != null ? (
@@ -534,46 +905,86 @@ export function ClientSessionPlayerClient({
               <ClientRestTimer
                 seconds={restSeconds}
                 primaryColor={primaryColor}
+                label={blockTimerLabel(activeBlock)}
                 onDone={() => setRestSeconds(null)}
                 onSkip={() => setRestSeconds(null)}
               />
             </div>
-          ) : (
+          ) : activeBlockTimerSeconds != null ? (
             <button
               type="button"
-              onClick={() => setRestSeconds(60)}
-              className="mt-3 text-xs font-bold text-sky-700 underline"
+              onClick={() => setRestSeconds(activeBlockTimerSeconds)}
+              className="mt-3 w-full rounded-xl border border-[var(--border)] bg-[var(--accent)]/40 px-3 py-3 text-sm font-bold transition hover:border-[var(--brand)]/40"
+              style={{ color: primaryColor }}
             >
-              Lancer un timer (60s)
+              Lancer le minuteur ({formatRestLabel(activeBlockTimerSeconds)})
             </button>
+          ) : (
+            <p className="mt-3 text-xs text-[color:var(--muted)]">
+              Aucun minuteur programmé par ton coach pour ce bloc.
+            </p>
           )}
 
           <ul className="mt-4 grid gap-2">
             {activeBlock.exercises.map((ex) => {
               const st =
                 realized.items[activeBlock.id]?.blockExercises?.[ex.id]?.status ?? 'pending'
+              const meta = blockExerciseMeta(ex)
               return (
-                <li key={ex.id}>
-                  <button
-                    type="button"
-                    onClick={() => toggleBlockExercise(activeBlock.id, ex.id)}
-                    className="flex w-full items-center justify-between gap-2 rounded-xl border border-black/10 bg-[#fafafa] px-3 py-3 text-left text-sm"
-                  >
-                    <span>
-                      <span className="font-semibold text-[#1a1220]">{ex.name}</span>
-                      {(ex.sets != null || ex.reps != null) && (
-                        <span className="mt-0.5 block text-xs text-black/45">
-                          {ex.sets ?? '—'}×{ex.reps ?? '—'}
-                          {ex.load_text ? ` · ${ex.load_text}` : ''}
-                        </span>
-                      )}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ${statusClass(st)}`}
-                    >
-                      {statusLabel(st)}
-                    </span>
-                  </button>
+                <li
+                  key={ex.id}
+                  className="rounded-xl border border-[var(--border)] bg-[var(--accent)]/30 px-3 py-3"
+                >
+                  <div className="flex items-start gap-2">
+                    <div className="shrink-0">
+                      <ExerciseDemoThumb
+                        url={ex.demo_media_url}
+                        path={ex.demo_media_path ?? ex.demo_media_url}
+                        size="md"
+                        alt={ex.name}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => toggleBlockExercise(activeBlock.id, ex.id)}
+                            className="min-w-0 text-left font-semibold text-[color:var(--fg)]"
+                          >
+                            {ex.name}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAboutExercise(ex)}
+                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[color:var(--muted)]"
+                            aria-label={`Fiche ${ex.name}`}
+                          >
+                            <IconOpen size={14} />
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => toggleBlockExercise(activeBlock.id, ex.id)}
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ${statusClass(st)}`}
+                        >
+                          {statusLabel(st)}
+                        </button>
+                      </div>
+                      {meta ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleBlockExercise(activeBlock.id, ex.id)}
+                          className="mt-0.5 block w-full text-left text-xs text-[color:var(--muted)]"
+                        >
+                          {meta}
+                        </button>
+                      ) : null}
+                      {ex.notes ? (
+                        <p className="mt-1 text-xs text-[color:var(--muted)]">{ex.notes}</p>
+                      ) : null}
+                    </div>
+                  </div>
                 </li>
               )
             })}
@@ -583,7 +994,7 @@ export function ClientSessionPlayerClient({
             <button
               type="button"
               onClick={() => finishBlock(activeBlock, 'fait')}
-              className="w-full rounded-xl px-3 py-3 text-sm font-bold text-white"
+              className={`w-full ${primaryBtnClass}`}
               style={{ backgroundColor: primaryColor }}
             >
               Finir le bloc (Fait)
@@ -591,53 +1002,234 @@ export function ClientSessionPlayerClient({
             <button
               type="button"
               onClick={() => finishBlock(activeBlock, 'non_fait')}
-              className="w-full rounded-xl border border-black/15 px-3 py-2.5 text-xs font-bold text-black/55"
+              className={`w-full ${secondaryBtnClass}`}
             >
               Marquer Non fait
             </button>
-            <p className="text-center text-[11px] text-black/40">
+            <p className="text-center text-[11px] text-[color:var(--muted)]">
               Finir = les exos non tapés passent en Fait. Tape un exo pour le marquer individuellement.
             </p>
           </div>
         </section>
       ) : null}
 
-      {/* Pop-up série */}
+      <Dialog
+        open={Boolean(aboutExercise)}
+        title={aboutExercise?.name ?? 'Exercice'}
+        titleId={aboutDialogTitleId}
+        brandColor={primaryColor}
+        brandFg={contrastBrandFg(primaryColor)}
+        onClose={() => setAboutExercise(null)}
+        maxWidthClass="max-w-sm"
+        align="center"
+      >
+        {aboutExercise ? (
+          <div className="grid gap-3">
+            {(aboutExercise.demo_media_path || aboutExercise.demo_media_url) && (
+              <div className="overflow-hidden rounded-xl bg-[var(--accent)] ring-1 ring-[var(--border)]">
+                <ExerciseDemoThumb
+                  url={aboutExercise.demo_media_url}
+                  path={aboutExercise.demo_media_path ?? aboutExercise.demo_media_url}
+                  size="lg"
+                  alt={aboutExercise.name}
+                  className="!ring-0"
+                />
+              </div>
+            )}
+            {'kind' in aboutExercise && aboutExercise.kind === 'exercise'
+              ? metaLine(aboutExercise)
+                ? (
+                    <p className="text-sm font-medium text-[color:var(--fg)]">
+                      {metaLine(aboutExercise)}
+                    </p>
+                  )
+                : null
+              : blockExerciseMeta(aboutExercise as SnapshotBlockExercise)
+                ? (
+                    <p className="text-sm font-medium text-[color:var(--fg)]">
+                      {blockExerciseMeta(aboutExercise as SnapshotBlockExercise)}
+                    </p>
+                  )
+                : null}
+            {aboutExercise.video_url?.trim() ? (
+              <a
+                href={aboutExercise.video_url.trim()}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-xl px-3 py-2.5 text-sm font-semibold ring-1 ring-[var(--border)]"
+                style={{ color: primaryColor }}
+              >
+                Ouvrir la vidéo
+              </a>
+            ) : null}
+            {aboutExercise.description?.trim() ? (
+              <div className="rounded-xl bg-[var(--accent)]/40 px-3 py-2.5 ring-1 ring-[var(--border)]">
+                <p className="text-[10px] font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+                  Consignes
+                </p>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-[color:var(--fg)]">
+                  {aboutExercise.description.trim()}
+                </p>
+              </div>
+            ) : null}
+            {aboutExercise.named_notes?.length
+              ? aboutExercise.named_notes.map((note, i) => (
+                  <div
+                    key={`${note.title}-${i}`}
+                    className="rounded-xl bg-[var(--accent)]/40 px-3 py-2.5 ring-1 ring-[var(--border)]"
+                  >
+                    <p className="text-[10px] font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+                      {note.title?.trim() || 'Note'}
+                    </p>
+                    {note.body?.trim() ? (
+                      <p className="mt-1 whitespace-pre-wrap text-sm text-[color:var(--fg)]">
+                        {note.body.trim()}
+                      </p>
+                    ) : null}
+                  </div>
+                ))
+              : null}
+            {aboutExercise.notes?.trim() ? (
+              <div className="rounded-xl bg-[var(--accent)]/40 px-3 py-2.5 ring-1 ring-[var(--border)]">
+                <p className="text-[10px] font-extrabold uppercase tracking-wide text-[color:var(--muted)]">
+                  Note séance
+                </p>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-[color:var(--fg)]">
+                  {aboutExercise.notes.trim()}
+                </p>
+              </div>
+            ) : null}
+            {!(
+              ('kind' in aboutExercise && aboutExercise.kind === 'exercise'
+                ? metaLine(aboutExercise)
+                : blockExerciseMeta(aboutExercise as SnapshotBlockExercise)) ||
+              aboutExercise.video_url?.trim() ||
+              aboutExercise.description?.trim() ||
+              aboutExercise.named_notes?.length ||
+              aboutExercise.notes?.trim() ||
+              aboutExercise.demo_media_path ||
+              aboutExercise.demo_media_url
+            ) ? (
+              <p className="text-sm text-[color:var(--muted)]">Pas de consigne supplémentaire.</p>
+            ) : null}
+          </div>
+        ) : null}
+      </Dialog>
+
       {activeExercise && logSetIndex != null && exerciseSets[logSetIndex] ? (
         <ClientSetLogPopup
           item={activeExercise}
           setIndex={logSetIndex}
           initial={exerciseSets[logSetIndex]}
           primaryColor={primaryColor}
+          restRunning={restSeconds != null}
           onCancel={() => setLogSetIndex(null)}
           onConfirm={(set) => confirmSet(activeExercise, logSetIndex, set)}
         />
       ) : null}
 
-      <div className="sticky bottom-20 grid gap-2 rounded-2xl border border-black/10 bg-white/95 p-3 shadow-lg backdrop-blur">
-        {saveFlash ? (
-          <p className="text-center text-xs font-semibold text-emerald-700">Progression enregistrée</p>
+      <Dialog
+        open={exerciseNoteOpen && Boolean(activeExercise)}
+        title="Finir l’exercice"
+        titleId={exerciseNoteTitleId}
+        onClose={() => setExerciseNoteOpen(false)}
+        maxWidthClass="max-w-sm"
+        align="center"
+        brandColor={primaryColor}
+        brandFg={contrastBrandFg(primaryColor)}
+      >
+        {activeExercise ? (
+          <div className="grid gap-3">
+            <p className="text-sm text-[color:var(--muted)]">
+              Ajoute une note si tu veux — c’est optionnel.
+            </p>
+            <label className="grid gap-1 text-sm">
+              <span className="font-semibold text-[color:var(--fg)]">
+                Note <span className="font-normal text-[color:var(--muted)]">(optionnel)</span>
+              </span>
+              <textarea
+                value={exerciseNoteDraft}
+                onChange={(e) => setExerciseNoteDraft(e.target.value)}
+                rows={3}
+                placeholder="Optionnel"
+                className="w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[16px] font-medium text-[color:var(--fg)] outline-none focus:border-[var(--brand)]"
+                style={{ caretColor: primaryColor }}
+                autoFocus
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setExerciseNoteOpen(false)}
+                className={secondaryBtnClass}
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => markExerciseFait(activeExercise.id, exerciseNoteDraft)}
+                className={primaryBtnClass}
+                style={{ backgroundColor: primaryColor }}
+              >
+                Valider
+              </button>
+            </div>
+          </div>
         ) : null}
+      </Dialog>
+
+      {blockResultTarget ? (
+        <ClientBlockResultPopup
+          block={blockResultTarget}
+          initialValue={
+            realized.block_results?.find((r) => r.block_id === blockResultTarget.id)?.value ??
+            null
+          }
+          initialNote={
+            realized.block_results?.find((r) => r.block_id === blockResultTarget.id)?.note ??
+            null
+          }
+          initialLoads={Object.fromEntries(
+            Object.entries(realized.items[blockResultTarget.id]?.blockExercises ?? {}).map(
+              ([id, row]) => [id, row.load ?? null],
+            ),
+          )}
+          primaryColor={primaryColor}
+          onCancel={() => setBlockResultTarget(null)}
+          onConfirm={(payload) => confirmBlockResult(blockResultTarget, payload)}
+        />
+      ) : null}
+
+      <ClientSessionFeedbackPopup
+        open={feedbackOpen}
+        objectives={feedbackObjectives}
+        primaryColor={primaryColor}
+        pending={pending}
+        onCancel={() => setFeedbackOpen(false)}
+        onConfirm={(feedback) => {
+          setFeedbackOpen(false)
+          persist('finish', feedback)
+        }}
+      />
+
+      <div className="flex items-center gap-3 pt-1">
         <button
           type="button"
           disabled={pending}
           onClick={() => persist('save')}
-          className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm font-bold text-black/65 disabled:opacity-50"
+          className="shrink-0 px-1 py-2 text-sm font-semibold text-[color:var(--muted)] underline-offset-2 transition hover:text-[color:var(--fg)] hover:underline disabled:opacity-50"
         >
-          {pending ? 'Enregistrement…' : 'Enregistrer la progression'}
+          {pending ? 'Pause…' : saveFlash ? 'En pause' : 'Mettre en pause'}
         </button>
         <button
           type="button"
           disabled={pending}
-          onClick={() => persist('finish')}
-          className="w-full rounded-lg px-3 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+          onClick={requestFinish}
+          className={`min-w-0 flex-1 ${primaryBtnClass} !py-3`}
           style={{ backgroundColor: primaryColor }}
         >
           Terminer la séance
         </button>
-        <p className="text-center text-[11px] text-black/40">
-          Terminer = items non marqués → « Non fait ».
-        </p>
       </div>
     </div>
   )
