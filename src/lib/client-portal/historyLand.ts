@@ -44,6 +44,15 @@ export type WeeklyBucket = {
   tonnage: number
 }
 
+/** Point chronologique pour la courbe best set / 1RM estimé. */
+export type EvolutionPoint = {
+  at: string
+  estimated1Rm: number | null
+  bestLoad: number | null
+  tonnage: number
+  preview: string
+}
+
 export type ExerciseItemHistory = {
   kind: 'exercise'
   itemId: string
@@ -59,6 +68,7 @@ export type ExerciseItemHistory = {
   maxSessionTonnage: number | null
   maxSetsPerWeek: number | null
   weekly: WeeklyBucket[]
+  evolution: EvolutionPoint[]
   aboutMediaUrl: string | null
 }
 
@@ -66,6 +76,18 @@ export type BlockChildExercise = {
   itemId: string | null
   name: string
   exerciseLibraryId: string | null
+  /** Aperçu Rx (ex. 3×10 · 60 kg). */
+  rxPreview: string | null
+  notes: string | null
+}
+
+/** Point chronologique pour la courbe résultat coach (bloc). */
+export type BlockResultPoint = {
+  at: string
+  /** Valeur affichée telle quelle (ex. 4:32). */
+  display: string
+  /** Valeur numérique pour la courbe (secondes / nombre). null = non plottable. */
+  numeric: number | null
 }
 
 export type BlockItemHistory = {
@@ -75,10 +97,23 @@ export type BlockItemHistory = {
   name: string
   type: string
   notes: string | null
+  /** JSON BlockTimerConfig (ou null). */
+  timerNote: string | null
+  /** Label résultat demandé par le coach (objectif / unité). */
   objective: string | null
+  /** Unité coach (time, rounds…) — null si pas de résultat attendu. */
+  resultUnitKey: string | null
+  /** true si on peut tracer une courbe numérique sur le résultat. */
+  hasNumericResults: boolean
   occurrences: ItemOccurrence[]
+  /** Chrono ancien → récent (résultats saisis). */
+  resultEvolution: BlockResultPoint[]
+  bestResultPreview: string | null
+  lastResultPreview: string | null
+  /** Écart premier → meilleur (ex. « −48 s », « +3 »). */
+  progressionPreview: string | null
+  timesCompleted: number
   completionRate: number | null
-  maxSessionTonnage: number | null
   maxCompletionsPerWeek: number | null
   weekly: WeeklyBucket[]
   children: BlockChildExercise[]
@@ -185,7 +220,86 @@ function setTonnage(set: RealizedSet): number {
 }
 
 function formatSetPreview(set: RealizedSet): string {
-  return [set.reps && `${set.reps} reps`, set.load].filter(Boolean).join(' · ') || 'Série'
+  const w = parseLoadKg(set.load)
+  const r = parseRepsNum(set.reps)
+  if (w != null && r != null) return `${w} kg × ${r}`
+  if (w != null) return `${w} kg`
+  if (r != null) return `${r} reps`
+  return [set.reps, set.load].filter(Boolean).join(' · ') || 'Série'
+}
+
+/** Volume affiché : kg, ou tonnes si ≥ 1000 kg. */
+export function formatVolumeKgOrT(kg: number): string {
+  if (!(kg > 0)) return '0 kg'
+  if (kg >= 1000) {
+    const t = Math.round((kg / 1000) * 10) / 10
+    return `${t} t`
+  }
+  return `${Math.round(kg)} kg`
+}
+
+/** Parse un résultat bloc pour la courbe (temps → secondes, sinon nombre). */
+export function parseBlockResultNumeric(
+  value: string,
+  unitKey: string | null | undefined,
+  valueMode?: string | null
+): number | null {
+  const raw = String(value ?? '').trim()
+  if (!raw) return null
+  const key = String(unitKey ?? '').trim().toLowerCase()
+  if (key === 'completed' || key === 'note') return null
+  const mode = String(valueMode ?? '').trim().toLowerCase()
+  const asTime =
+    mode === 'time' ||
+    key === 'time' ||
+    key === 'time_min' ||
+    key === 'time_s' ||
+    key === 'rest_s' ||
+    /^\d+\s*:\s*\d{1,2}$/.test(raw)
+
+  if (asTime) {
+    const mmss = raw.match(/^(\d+)\s*:\s*(\d{1,2})$/)
+    if (mmss) return Number(mmss[1]) * 60 + Number(mmss[2])
+    const secs = parseRepsNum(raw)
+    return secs
+  }
+
+  if (mode === 'text' || mode === 'list') return null
+  return parseRepsNum(raw.replace(',', '.'))
+}
+
+/** Pour le « meilleur » : temps → plus bas ; sinon plus haut. */
+function blockResultLowerIsBetter(unitKey: string | null | undefined): boolean {
+  const key = String(unitKey ?? '').trim().toLowerCase()
+  return key === 'time' || key === 'time_min' || key === 'time_s' || key === 'rest_s'
+}
+
+function formatBlockProgression(
+  first: number,
+  best: number,
+  unitKey: string | null
+): string | null {
+  const delta = best - first
+  if (Math.abs(delta) < 0.0001) return '0'
+  const lowerBetter = blockResultLowerIsBetter(unitKey)
+  const improved = lowerBetter ? delta < 0 : delta > 0
+  const abs = Math.abs(delta)
+  const key = String(unitKey ?? '').trim().toLowerCase()
+  const isTime = key === 'time' || key === 'time_min' || key === 'time_s' || key === 'rest_s'
+  let body: string
+  if (isTime) {
+    const s = Math.round(abs)
+    if (s >= 60) {
+      const m = Math.floor(s / 60)
+      const r = s % 60
+      body = r ? `${m}:${String(r).padStart(2, '0')}` : `${m} min`
+    } else {
+      body = `${s} s`
+    }
+  } else {
+    body = String(Math.round(abs * 10) / 10)
+  }
+  return `${improved ? '−' : '+'}${body}`
 }
 
 function weekKeyFromIso(iso: string): string {
@@ -214,7 +328,11 @@ export function buildFavoriteSet(
 ): FavSet {
   const s = new Set<string>()
   for (const f of favorites) {
-    if (f.target_type === 'exercise' || f.target_type === 'block') {
+    if (
+      f.target_type === 'exercise' ||
+      f.target_type === 'block' ||
+      f.target_type === 'session_run'
+    ) {
       s.add(favSetKey(f.target_type, f.target_id))
     }
   }
@@ -273,6 +391,31 @@ function blockPreviewFromRealized(
   if (entry?.status === 'non_fait') return 'Non fait'
   const n = item.exercises.length
   return n ? `${n} exo${n > 1 ? 's' : ''}` : 'Bloc'
+}
+
+function blockChildRxPreview(ex: {
+  sets?: number | string | null
+  reps?: number | string | null
+  load_text?: string | null
+  rx_lines?: string[] | null
+}): string | null {
+  if (ex.rx_lines?.length) return ex.rx_lines.filter(Boolean).join(' · ') || null
+  const parts = [
+    ex.sets != null && ex.sets !== '' ? `${ex.sets}×` : null,
+    ex.reps != null && ex.reps !== '' ? String(ex.reps) : null,
+    ex.load_text?.trim() || null,
+  ].filter(Boolean)
+  return parts.length ? parts.join(' ') : null
+}
+
+function mapBlockChildren(item: SnapshotBlock): BlockChildExercise[] {
+  return item.exercises.map((ex) => ({
+    itemId: encodeItemId('exercise', exerciseTargetId(ex.exercise_id, ex.id)),
+    name: ex.name,
+    exerciseLibraryId: ex.exercise_id,
+    rxPreview: blockChildRxPreview(ex),
+    notes: ex.notes?.trim() || null,
+  }))
 }
 
 function wasDone(status: string | undefined): boolean {
@@ -338,13 +481,7 @@ export function buildHistoryLandRows(
         const key = favSetKey('block', targetId)
         const existing = map.get(key) as AccBlock | undefined
         const preview = blockPreviewFromRealized(item, realized)
-        const children: BlockChildExercise[] = item.exercises.map((ex) => ({
-          itemId: ex.exercise_id
-            ? encodeItemId('exercise', ex.exercise_id)
-            : encodeItemId('exercise', exerciseTargetId(null, ex.id)),
-          name: ex.name,
-          exerciseLibraryId: ex.exercise_id,
-        }))
+        const children = mapBlockChildren(item)
         if (!existing) {
           map.set(key, {
             kind: 'block',
@@ -389,9 +526,11 @@ export function buildHistoryLandRows(
     })
   }
 
-  rows.sort(
-    (a, b) => new Date(b.lastActivityAt).getTime() - new Date(a.lastActivityAt).getTime()
-  )
+  // Favoris d’abord, puis dernière activité (récent en haut).
+  rows.sort((a, b) => {
+    if (a.isFavorite !== b.isFavorite) return a.isFavorite ? -1 : 1
+    return new Date(b.lastActivityAt).getTime() - new Date(a.lastActivityAt).getTime()
+  })
   return rows
 }
 
@@ -514,12 +653,14 @@ function buildExerciseHistory(
   runs: SessionRunRow[]
 ): ExerciseItemHistory | null {
   const occurrences: ItemOccurrence[] = []
+  const evolution: EvolutionPoint[] = []
   const weeklyMap = new Map<string, WeeklyBucket>()
   let name = 'Exercice'
   let notes: string | null = null
   let libraryId: string | null = null
   let media: string | null = null
   let bestSet: RealizedSet | null = null
+  let bestSet1Rm = 0
   let best1Rm: number | null = null
   let maxLoad: number | null = null
   let maxReps: number | null = null
@@ -542,6 +683,10 @@ function buildExerciseHistory(
     const at = runActivityAt(run)
     let sessionTonnage = 0
     let setsCount = 0
+    let sessionBest1Rm: number | null = null
+    let sessionBestLoad: number | null = null
+    let sessionBestPreview = ''
+
     for (const s of hit.sets) {
       setsCount += 1
       sessionTonnage += setTonnage(s)
@@ -549,18 +694,20 @@ function buildExerciseHistory(
       const r = parseRepsNum(s.reps)
       if (w != null && (maxLoad == null || w > maxLoad)) maxLoad = w
       if (r != null && (maxReps == null || r > maxReps)) maxReps = r
+      if (w != null && (sessionBestLoad == null || w > sessionBestLoad)) sessionBestLoad = w
       if (w != null && r != null) {
         const e = estimate1Rm(w, r)
         if (e != null && (best1Rm == null || e > best1Rm)) best1Rm = e
-        if (
-          !bestSet ||
-          (e != null &&
-            estimate1Rm(parseLoadKg(bestSet.load) ?? 0, parseRepsNum(bestSet.reps) ?? 0) != null &&
-            e >
-              (estimate1Rm(parseLoadKg(bestSet.load) ?? 0, parseRepsNum(bestSet.reps) ?? 0) ?? 0))
-        ) {
+        if (e != null && (sessionBest1Rm == null || e > sessionBest1Rm)) {
+          sessionBest1Rm = e
+          sessionBestPreview = formatSetPreview(s)
+        }
+        if (e != null && e >= bestSet1Rm) {
+          bestSet1Rm = e
           bestSet = s
         }
+      } else if (!bestSet && (w != null || r != null)) {
+        bestSet = s
       }
     }
     if (maxSessionTonnage == null || sessionTonnage > maxSessionTonnage) {
@@ -574,22 +721,35 @@ function buildExerciseHistory(
       setsCount: 0,
       tonnage: 0,
     }
-    bucket.setsCount += setsCount || (wasDone(hit.status) ? 1 : 0)
+    // Ne pas inventer une série si aucun set loggé (exo dans un bloc = status only).
+    bucket.setsCount += setsCount
     bucket.tonnage += sessionTonnage
     weeklyMap.set(wk, bucket)
+
+    const preview =
+      hit.sets.length > 0
+        ? hit.sets.map(formatSetPreview).join(' · ')
+        : hit.status === 'fait'
+          ? 'Fait'
+          : hit.status
 
     occurrences.push({
       runId: run.id,
       runTitle: run.title,
       at,
       status: hit.status,
-      preview:
-        hit.sets.length > 0
-          ? hit.sets.map(formatSetPreview).join(' · ')
-          : hit.status === 'fait'
-            ? 'Fait'
-            : hit.status,
+      preview,
     })
+
+    if (sessionBest1Rm != null || sessionBestLoad != null || sessionTonnage > 0) {
+      evolution.push({
+        at,
+        estimated1Rm: sessionBest1Rm,
+        bestLoad: sessionBestLoad,
+        tonnage: sessionTonnage,
+        preview: sessionBestPreview || preview,
+      })
+    }
   }
 
   if (!occurrences.length) return null
@@ -598,6 +758,8 @@ function buildExerciseHistory(
     b.weekKey.localeCompare(a.weekKey)
   )
   const maxSetsPerWeek = weekly.reduce((m, w) => Math.max(m, w.setsCount), 0) || null
+  // Courbe chronologique (ancien → récent)
+  evolution.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
 
   return {
     kind: 'exercise',
@@ -614,6 +776,7 @@ function buildExerciseHistory(
     maxSessionTonnage: maxSessionTonnage && maxSessionTonnage > 0 ? maxSessionTonnage : null,
     maxSetsPerWeek,
     weekly,
+    evolution,
     aboutMediaUrl: media,
   }
 }
@@ -624,15 +787,18 @@ function buildBlockHistory(
   runs: SessionRunRow[]
 ): BlockItemHistory | null {
   const occurrences: ItemOccurrence[] = []
+  const resultEvolution: BlockResultPoint[] = []
   const weeklyMap = new Map<string, WeeklyBucket>()
   let name = 'Bloc'
   let type = 'circuit'
   let notes: string | null = null
+  let timerNote: string | null = null
   let objective: string | null = null
+  let resultUnitKey: string | null = null
+  let resultValueMode: string | null = null
   let children: BlockChildExercise[] = []
   let doneCount = 0
   let totalCount = 0
-  let maxSessionTonnage: number | null = null
 
   const sorted = [...runs].sort(
     (a, b) => new Date(runActivityAt(b)).getTime() - new Date(runActivityAt(a)).getTime()
@@ -656,18 +822,15 @@ function buildBlockHistory(
       name = item.title
       type = item.type
       notes = item.notes
-      objective = item.objective ?? objective
-      children = item.exercises.map((ex) => ({
-        itemId: encodeItemId('exercise', exerciseTargetId(ex.exercise_id, ex.id)),
-        name: ex.name,
-        exerciseLibraryId: ex.exercise_id,
-      }))
-
-      // Approx tonnage from nested — no sets V1 → 0
-      const sessionTonnage = 0
-      if (maxSessionTonnage == null || sessionTonnage > maxSessionTonnage) {
-        maxSessionTonnage = sessionTonnage
-      }
+      if (item.timer_note?.trim()) timerNote = item.timer_note
+      const objLabel =
+        item.objective?.trim() ||
+        item.expected_result_short_label?.trim() ||
+        null
+      if (objLabel) objective = objLabel
+      if (item.expected_result_unit_key) resultUnitKey = item.expected_result_unit_key
+      if (item.expected_result_value_mode) resultValueMode = item.expected_result_value_mode
+      children = mapBlockChildren(item)
 
       const at = runActivityAt(run)
       const wk = weekKeyFromIso(at)
@@ -680,12 +843,33 @@ function buildBlockHistory(
       if (isComplete) bucket.setsCount += 1
       weeklyMap.set(wk, bucket)
 
+      const saved = (realized?.block_results ?? []).find((r) => r.block_id === item.id)
+      const resultDisplay =
+        saved?.value &&
+        String(saved.unit_key ?? resultUnitKey ?? '').toLowerCase() !== 'completed'
+          ? saved.value.trim()
+          : null
+      const unitKey = saved?.unit_key ?? item.expected_result_unit_key ?? resultUnitKey
+      if (resultDisplay) {
+        resultEvolution.push({
+          at,
+          display: resultDisplay,
+          numeric: parseBlockResultNumeric(
+            resultDisplay,
+            unitKey,
+            item.expected_result_value_mode ?? resultValueMode
+          ),
+        })
+      }
+
       occurrences.push({
         runId: run.id,
         runTitle: run.title,
         at,
         status: entry?.status ?? 'pending',
-        preview: blockPreviewFromRealized(item, realized),
+        preview:
+          resultDisplay ||
+          (isComplete ? 'Bloc fait' : blockPreviewFromRealized(item, realized)),
       })
     }
   }
@@ -697,6 +881,41 @@ function buildBlockHistory(
   )
   const maxCompletionsPerWeek = weekly.reduce((m, w) => Math.max(m, w.setsCount), 0) || null
 
+  // Courbe chronologique (ancien → récent)
+  resultEvolution.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
+  const numericPoints = resultEvolution.filter((p) => p.numeric != null) as Array<
+    BlockResultPoint & { numeric: number }
+  >
+  const hasNumericResults = numericPoints.length > 0
+  const lowerBetter = blockResultLowerIsBetter(resultUnitKey)
+
+  let bestResultPreview: string | null = null
+  let bestNumeric: number | null = null
+  for (const p of numericPoints) {
+    if (
+      bestNumeric == null ||
+      (lowerBetter ? p.numeric < bestNumeric : p.numeric > bestNumeric)
+    ) {
+      bestNumeric = p.numeric
+      bestResultPreview = p.display
+    }
+  }
+  // Sans numérique plottable : dernier display textuel si présent
+  if (!bestResultPreview && resultEvolution.length) {
+    bestResultPreview = resultEvolution[resultEvolution.length - 1]?.display ?? null
+  }
+
+  const lastResultPreview =
+    resultEvolution.length > 0
+      ? resultEvolution[resultEvolution.length - 1]!.display
+      : null
+
+  let progressionPreview: string | null = null
+  if (numericPoints.length >= 2 && bestNumeric != null) {
+    const first = numericPoints[0]!.numeric
+    progressionPreview = formatBlockProgression(first, bestNumeric, resultUnitKey)
+  }
+
   return {
     kind: 'block',
     itemId,
@@ -704,10 +923,17 @@ function buildBlockHistory(
     name,
     type,
     notes,
+    timerNote,
     objective,
+    resultUnitKey,
+    hasNumericResults,
     occurrences,
+    resultEvolution,
+    bestResultPreview,
+    lastResultPreview,
+    progressionPreview,
+    timesCompleted: doneCount,
     completionRate: totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : null,
-    maxSessionTonnage: maxSessionTonnage && maxSessionTonnage > 0 ? maxSessionTonnage : null,
     maxCompletionsPerWeek,
     weekly,
     children,

@@ -263,8 +263,25 @@ export function ClientSetLogPopup({
             </label>
           ) : null}
 
+          {!showReps && !showLoad && !showRpe && !extraUnits.length ? (
+            <p className="text-[13px] text-[color:var(--muted)]">
+              Pas de champs série. Valide pour marquer la série.
+            </p>
+          ) : null}
+
+          <label className="grid gap-1">
+            <span className="text-[13px] font-semibold text-[color:var(--fg)]">Note</span>
+            <input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Optionnel"
+              className={fieldClass}
+              style={{ caretColor: primaryColor }}
+            />
+          </label>
+
           {extraUnits.length ? (
-            <div className="grid gap-1.5 rounded-xl bg-[var(--accent)]/30 px-2.5 py-2 ring-1 ring-[var(--border)]">
+            <div className="grid gap-1.5">
               <FieldLabel icon={<SoftIconScale size={20} />}>Autre unité</FieldLabel>
               <select
                 value={extraUnitId}
@@ -304,23 +321,6 @@ export function ClientSetLogPopup({
               ) : null}
             </div>
           ) : null}
-
-          {!showReps && !showLoad && !showRpe && !extraUnits.length ? (
-            <p className="text-[13px] text-[color:var(--muted)]">
-              Pas de champs série. Valide pour marquer la série.
-            </p>
-          ) : null}
-
-          <label className="grid gap-1">
-            <span className="text-[13px] font-semibold text-[color:var(--fg)]">Note</span>
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Optionnel"
-              className={fieldClass}
-              style={{ caretColor: primaryColor }}
-            />
-          </label>
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-2">
