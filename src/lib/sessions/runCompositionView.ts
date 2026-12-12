@@ -1,4 +1,5 @@
 import {
+  formatLoadLabel,
   type ItemRunStatus,
   type SessionRunRealized,
   type SessionRunSnapshot,
@@ -155,7 +156,7 @@ function formatSetMetric(s: {
       : null
   const parts = [
     s.reps ? `${s.reps} reps` : null,
-    s.load || null,
+    formatLoadLabel(s.load),
     s.rpe ? `RPE ${s.rpe}` : null,
     extra,
   ].filter(Boolean)

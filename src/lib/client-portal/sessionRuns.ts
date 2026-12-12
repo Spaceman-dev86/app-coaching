@@ -590,12 +590,26 @@ export function summarizeRun(
   }
 }
 
+/** Affiche la charge avec unité kg si le client n’a saisi qu’un nombre. */
+export function formatLoadLabel(load: string | null | undefined): string | null {
+  const raw = String(load ?? '').trim()
+  if (!raw) return null
+  if (/(kg|lbs?|%|rpe|sec|s\b|min|m\b|cal)/i.test(raw)) return raw
+  if (/^\d+([.,]\d+)?$/.test(raw)) return `${raw.replace(',', '.')} kg`
+  return raw
+}
+
 export function formatSetLine(set: RealizedSet): string {
   const extra =
     set.extra?.value?.trim()
       ? `${set.extra.short_label?.trim() || set.extra.label}: ${set.extra.value.trim()}`
       : null
-  return [set.reps && `${set.reps} reps`, set.load, set.rpe && `RPE ${set.rpe}`, extra]
+  return [
+    set.reps && `${set.reps} reps`,
+    formatLoadLabel(set.load),
+    set.rpe && `RPE ${set.rpe}`,
+    extra,
+  ]
     .filter(Boolean)
     .join(' · ')
 }

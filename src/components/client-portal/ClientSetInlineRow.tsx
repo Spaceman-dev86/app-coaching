@@ -1,7 +1,11 @@
 'use client'
 
 import type { RealizedSet, SnapshotExercise } from '../../lib/client-portal/sessionRuns'
-import { formatRestLabel, parseRestSeconds } from '../../lib/client-portal/sessionRuns'
+import {
+  formatLoadLabel,
+  formatRestLabel,
+  parseRestSeconds,
+} from '../../lib/client-portal/sessionRuns'
 
 type Props = {
   item: SnapshotExercise
@@ -17,7 +21,7 @@ function prescribedLine(item: SnapshotExercise, set: RealizedSet): string {
     set.reps || (item.reps != null && String(item.reps).trim() !== '' ? String(item.reps) : null)
       ? `${set.reps || item.reps} reps`
       : null,
-    set.load || item.load ? String(set.load || item.load) : null,
+    formatLoadLabel(set.load || item.load),
     set.rpe || item.rpe != null ? `RPE ${set.rpe || item.rpe}` : null,
     item.rest_time
       ? `repos ${formatRestLabel(parseRestSeconds(item.rest_time) ?? 0)}`
@@ -61,7 +65,7 @@ export function ClientSetInlineRow({
           {initial.done
             ? [
                 initial.reps ? `${initial.reps} reps` : null,
-                initial.load,
+                formatLoadLabel(initial.load),
                 initial.rpe ? `RPE ${initial.rpe}` : null,
                 initial.extra?.value?.trim()
                   ? `${initial.extra.short_label?.trim() || initial.extra.label}: ${initial.extra.value.trim()}`
