@@ -33,6 +33,7 @@ import { contrastBrandFg } from '../../lib/coach/clientBrandTheme'
 import { ExerciseDemoThumb } from '../exercises/ExerciseDemoThumb'
 import { Dialog } from '../ui/Dialog'
 import { IconOpen } from '../ui/icons'
+import type { ClientUnitOption } from '../../lib/client-portal/loadClientUnits'
 import type { SessionRunFeedback } from '../../lib/sessions/runFeedback'
 import { ClientBlockResultPopup } from './ClientBlockResultPopup'
 import { ClientRestTimer } from './ClientRestTimer'
@@ -51,6 +52,8 @@ type Props = {
   primaryColor: string
   snapshot: SessionRunSnapshot
   initialRealized: SessionRunRealized
+  /** Unités coach + plateforme pour « autre unité » en validation série. */
+  units?: ClientUnitOption[]
   /** Override redirect after save/finish (ex. run libre). */
   returnTo?: string
   /** Champs feedback coach (sessions.objective_*). Défaut : tous on. */
@@ -153,6 +156,7 @@ export function ClientSessionPlayerClient({
   primaryColor,
   snapshot,
   initialRealized,
+  units = [],
   returnTo,
   feedbackObjectives = DEFAULT_FEEDBACK_OBJECTIVES,
 }: Props) {
@@ -1122,6 +1126,7 @@ export function ClientSessionPlayerClient({
           setIndex={logSetIndex}
           initial={exerciseSets[logSetIndex]}
           primaryColor={primaryColor}
+          units={units}
           restRunning={restSeconds != null}
           onCancel={() => setLogSetIndex(null)}
           onConfirm={(set) => confirmSet(activeExercise, logSetIndex, set)}

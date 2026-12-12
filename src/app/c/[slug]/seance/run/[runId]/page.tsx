@@ -5,6 +5,7 @@ import { ClientPortalShell } from '../../../../../../components/client-portal/Cl
 import { ClientSessionPlayerClient } from '../../../../../../components/client-portal/ClientSessionPlayerClient'
 import { portalShellProps, requireClientPortal } from '../../../../../../lib/client-portal/context'
 import { enrichSnapshotTracksExternalLoad } from '../../../../../../lib/client-portal/enrichTracksExternalLoad'
+import { loadClientCoachUnits } from '../../../../../../lib/client-portal/loadClientUnits'
 import {
   emptyRealized,
   type SessionRunRealized,
@@ -65,6 +66,7 @@ export default async function ClientLibreRunPage({ params, searchParams }: Props
   const snapshot = await enrichSnapshotTracksExternalLoad(supabase, snapshotRaw)
   const realized =
     (run.realized as SessionRunRealized | null) ?? emptyRealized(snapshot)
+  const units = await loadClientCoachUnits(supabase, ctx.coachId)
   const returnTo = `/c/${ctx.slug}/seance/run/${run.id}`
 
   return (
@@ -100,6 +102,7 @@ export default async function ClientLibreRunPage({ params, searchParams }: Props
           primaryColor={ctx.primaryColor}
           snapshot={snapshot}
           initialRealized={realized}
+          units={units}
           returnTo={returnTo}
         />
       </div>

@@ -11,6 +11,7 @@ import {
   type ClientFitnessPlanRow,
 } from '../../../../../../lib/client-portal/fitnessPlans'
 import { enrichSnapshotTracksExternalLoad } from '../../../../../../lib/client-portal/enrichTracksExternalLoad'
+import { loadClientCoachUnits } from '../../../../../../lib/client-portal/loadClientUnits'
 import {
   emptyRealized,
   RUN_STYLE_LABELS,
@@ -110,6 +111,10 @@ export default async function ClientProgramSessionPage({ params, searchParams }:
     : null
   const realized = (activeRun?.realized as SessionRunRealized | null) ??
     (snapshot ? emptyRealized(snapshot) : null)
+  const units =
+    activeRun && snapshot && activeRun.style === 'en_cours'
+      ? await loadClientCoachUnits(supabase, ctx.coachId)
+      : []
 
   return (
     <ClientPortalShell {...portalShellProps(ctx)}>
@@ -184,6 +189,7 @@ export default async function ClientProgramSessionPage({ params, searchParams }:
             primaryColor={ctx.primaryColor}
             snapshot={snapshot}
             initialRealized={realized}
+            units={units}
           />
         ) : completedRun ? (
           <div className="grid gap-3">

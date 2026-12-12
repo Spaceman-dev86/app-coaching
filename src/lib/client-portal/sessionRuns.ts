@@ -113,6 +113,15 @@ export type SessionRunSnapshot = {
 
 export type ItemRunStatus = 'pending' | 'fait' | 'partiel' | 'non_fait'
 
+/** Unité libre saisie par le client en plus des champs série. */
+export type RealizedSetExtra = {
+  unit_id: string
+  unit_key: string
+  label: string
+  short_label?: string | null
+  value: string
+}
+
 /** Une série réalisée (préremplie depuis les consignes coach). */
 export type RealizedSet = {
   reps: string | null
@@ -120,6 +129,8 @@ export type RealizedSet = {
   rpe: string | null
   note: string | null
   done: boolean
+  /** Unité coach au choix (hors reps / charge / RPE). */
+  extra?: RealizedSetExtra | null
 }
 
 export type SessionRunRealizedItem = {
@@ -580,7 +591,11 @@ export function summarizeRun(
 }
 
 export function formatSetLine(set: RealizedSet): string {
-  return [set.reps && `${set.reps} reps`, set.load, set.rpe && `RPE ${set.rpe}`]
+  const extra =
+    set.extra?.value?.trim()
+      ? `${set.extra.short_label?.trim() || set.extra.label}: ${set.extra.value.trim()}`
+      : null
+  return [set.reps && `${set.reps} reps`, set.load, set.rpe && `RPE ${set.rpe}`, extra]
     .filter(Boolean)
     .join(' · ')
 }

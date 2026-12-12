@@ -3,6 +3,7 @@
 import {
   useEffect,
   useId,
+  useMemo,
   useState,
   type CSSProperties,
   type FormEvent,
@@ -15,11 +16,16 @@ import {
   SoftIconHourglass,
   SoftIconKettlebell,
   SoftIconReps,
+  SoftIconScale,
 } from '@/src/components/design/clientPortalSoftIcons'
 import {
   clientPortalBrandStyle,
   readableBrandInk,
 } from '@/src/lib/coach/clientBrandTheme'
+import {
+  filterExtraSetUnits,
+  type ClientUnitOption,
+} from '@/src/lib/client-portal/loadClientUnits'
 import type { RealizedSet, SnapshotExercise } from '../../lib/client-portal/sessionRuns'
 
 type Props = {
@@ -27,6 +33,8 @@ type Props = {
   setIndex: number
   initial: RealizedSet
   primaryColor: string
+  /** Unités coach + plateforme (filtre hors reps/charge/RPE). */
+  units?: ClientUnitOption[]
   /** Affiche que le repos tourne déjà derrière (player). */
   restRunning?: boolean
   onConfirm: (set: RealizedSet) => void
@@ -55,21 +63,27 @@ export function ClientSetLogPopup({
   setIndex,
   initial,
   primaryColor,
+  units = [],
   restRunning = false,
   onConfirm,
   onCancel,
 }: Props) {
   const titleId = useId()
+  const extraUnits = useMemo(() => filterExtraSetUnits(units), [units])
   const [reps, setReps] = useState(initial.reps ?? '')
   const [load, setLoad] = useState(initial.load ?? '')
   const [rpe, setRpe] = useState(initial.rpe ?? '')
   const [note, setNote] = useState(initial.note ?? '')
+  const [extraUnitId, setExtraUnitId] = useState(initial.extra?.unit_id ?? '')
+  const [extraValue, setExtraValue] = useState(initial.extra?.value ?? '')
 
   useEffect(() => {
     setReps(initial.reps ?? '')
     setLoad(initial.load ?? '')
     setRpe(initial.rpe ?? '')
     setNote(initial.note ?? '')
+    setExtraUnitId(initial.extra?.unit_id ?? '')
+    setExtraValue(initial.extra?.value ?? '')
   }, [initial, setIndex])
 
   const showReps =
@@ -79,15 +93,28 @@ export function ClientSetLogPopup({
     Boolean(item.load) || Boolean(initial.load) || Boolean(item.tracks_external_load)
   const showRpe = item.rpe != null || Boolean(initial.rpe)
   const titleColor = readableBrandInk(primaryColor)
+  const selectedExtra = extraUnits.find((u) => u.id === extraUnitId) ?? null
+  const showExtraValue = Boolean(extraUnitId)
 
   function submit(e: FormEvent) {
     e.preventDefault()
+    const extra =
+      selectedExtra && extraValue.trim()
+        ? {
+            unit_id: selectedExtra.id,
+            unit_key: selectedExtra.key,
+            label: selectedExtra.label,
+            short_label: selectedExtra.shortLabel,
+            value: extraValue.trim(),
+          }
+        : null
     onConfirm({
       reps: showReps ? reps.trim() || null : null,
       load: showLoad ? load.trim() || null : null,
       rpe: showRpe ? rpe.trim() || null : null,
       note: note.trim() || null,
       done: true,
+      extra,
     })
   }
 
@@ -134,7 +161,7 @@ export function ClientSetLogPopup({
       />
       <form
         onSubmit={submit}
-        className="relative z-10 w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-da-md"
+        className="no-scrollbar relative z-10 max-h-[min(78dvh,34rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-da-md"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -236,7 +263,49 @@ export function ClientSetLogPopup({
             </label>
           ) : null}
 
-          {!showReps && !showLoad && !showRpe ? (
+          {extraUnits.length ? (
+            <div className="grid gap-1.5 rounded-xl bg-[var(--accent)]/30 px-2.5 py-2 ring-1 ring-[var(--border)]">
+              <FieldLabel icon={<SoftIconScale size={20} />}>Autre unité</FieldLabel>
+              <select
+                value={extraUnitId}
+                onChange={(e) => {
+                  setExtraUnitId(e.target.value)
+                  if (!e.target.value) setExtraValue('')
+                }}
+                className={fieldClass}
+              >
+                <option value="">Aucune (optionnel)</option>
+                {extraUnits.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.label}
+                    {u.shortLabel && u.shortLabel !== u.label ? ` (${u.shortLabel})` : ''}
+                  </option>
+                ))}
+              </select>
+              {showExtraValue ? (
+                <input
+                  value={extraValue}
+                  onChange={(e) => setExtraValue(e.target.value)}
+                  inputMode={
+                    selectedExtra?.valueMode === 'time'
+                      ? 'text'
+                      : selectedExtra?.valueMode === 'text'
+                        ? 'text'
+                        : 'decimal'
+                  }
+                  placeholder={
+                    selectedExtra?.shortLabel
+                      ? `Valeur (${selectedExtra.shortLabel})`
+                      : 'Valeur'
+                  }
+                  className={fieldClass}
+                  style={{ caretColor: primaryColor }}
+                />
+              ) : null}
+            </div>
+          ) : null}
+
+          {!showReps && !showLoad && !showRpe && !extraUnits.length ? (
             <p className="text-[13px] text-[color:var(--muted)]">
               Pas de champs série. Valide pour marquer la série.
             </p>
