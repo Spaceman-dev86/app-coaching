@@ -10,8 +10,7 @@ import {
   RDV_STATUS_LABELS,
   type CalendarEventRow,
 } from '../../../../lib/calendar/rdv'
-import { portalShellProps, requireClientPortal } from '../../../../lib/client-portal/context'
-import { createClient } from '../../../../lib/supabase/server'
+import { portalShellProps, openClientPortal } from '../../../../lib/client-portal/context'
 import { cancelClientRdvAction, requestRdvAction, respondRdvAction } from './actions'
 
 export const dynamic = 'force-dynamic'
@@ -122,12 +121,7 @@ function RdvRow({
 export default async function ClientCalendrierPage({ params, searchParams }: Props) {
   const { slug } = await Promise.resolve(params)
   const q = await Promise.resolve(searchParams ?? {})
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
 
   let events: CalendarEventRow[] = []
   let loadError: string | null = null

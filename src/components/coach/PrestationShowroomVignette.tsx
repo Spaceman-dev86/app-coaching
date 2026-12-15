@@ -16,6 +16,8 @@ import {
 import { ShowroomTag } from '@/src/components/showroom/ShowroomTag'
 import { ShowroomWeekPreviewBlock } from '@/src/components/showroom/ShowroomWeekPreviewBlock'
 import {
+  clientCanvasClassName,
+  clientThemeVars,
   contrastBrandFg,
   deriveSecondaryColor,
   normalizeThemeMode,
@@ -184,7 +186,9 @@ export function PrestationShowroomVignette({
     background: `linear-gradient(145deg, ${brand} 0%, ${secondary} 55%, #1a1220 100%)`,
   }
 
+  const canvasClass = clientCanvasClassName(themeMode, 'solid')
   const brandVars = {
+    ...clientThemeVars(themeMode),
     ['--brand']: brand,
     ['--brand-secondary']: secondary,
     ['--brand-fg']: brandFg,
@@ -208,7 +212,7 @@ export function PrestationShowroomVignette({
       data-theme={themeMode}
       className={
         phone
-          ? 'pointer-events-auto absolute inset-0 z-30 flex flex-col overflow-hidden bg-[var(--page-bg)] text-[color:var(--fg)]'
+          ? `client-app-canvas pointer-events-auto absolute inset-0 z-30 flex flex-col overflow-hidden text-[color:var(--fg)] ${canvasClass}`
           : 'fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto p-4 sm:p-8'
       }
       style={brandVars}
@@ -228,9 +232,8 @@ export function PrestationShowroomVignette({
         data-theme={themeMode}
         className={
           phone
-            ? // Fond uni (pas bg-da-canvas) : évite le flou light devant la cover photo.
-              'relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[var(--page-bg)] text-[color:var(--fg)]'
-            : `relative z-10 my-4 flex max-h-[min(92vh,880px)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-[var(--page-bg)] text-[color:var(--fg)] shadow-da-md ring-1 ring-[var(--border)]`
+            ? `client-app-canvas relative flex h-full min-h-0 w-full flex-col overflow-hidden text-[color:var(--fg)] ${canvasClass}`
+            : `client-app-canvas relative z-10 my-4 flex max-h-[min(92vh,880px)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl text-[color:var(--fg)] shadow-da-md ring-1 ring-[var(--border)] ${canvasClass}`
         }
         style={brandVars}
       >

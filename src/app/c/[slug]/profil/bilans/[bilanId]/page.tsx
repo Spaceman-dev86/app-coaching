@@ -10,8 +10,7 @@ import {
 } from '../../../../../../lib/bilans/bilans'
 import { chatDb } from '../../../../../../lib/chat/chat'
 import { contrastBrandFg } from '../../../../../../lib/coach/clientBrandTheme'
-import { portalShellProps, requireClientPortal } from '../../../../../../lib/client-portal/context'
-import { createClient } from '../../../../../../lib/supabase/server'
+import { portalShellProps, openClientPortal } from '../../../../../../lib/client-portal/context'
 import { createServiceRoleClient } from '../../../../../../lib/supabase/serviceRole'
 import { submitBilanAction } from '../actions'
 
@@ -25,12 +24,7 @@ type Props = {
 export default async function ClientBilanDetailPage({ params, searchParams }: Props) {
   const { slug, bilanId } = await Promise.resolve(params)
   const q = await Promise.resolve(searchParams ?? {})
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
   const instance = await getInstance(supabase, bilanId)
 
   if (!instance || instance.client_id !== ctx.client.id) {

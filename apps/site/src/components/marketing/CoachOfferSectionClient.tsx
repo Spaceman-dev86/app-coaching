@@ -153,7 +153,7 @@ type Props = {
 
 export default function CoachOfferSectionClient({ icons }: Props) {
   return (
-    <section className="bg-[var(--bg)]">
+    <section className="relative z-20 bg-[var(--bg)]">
       <div className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-6 md:py-16">
         <div className="mx-auto max-w-4xl text-center">
           <h2 className="text-4xl font-extrabold tracking-tight text-[#9b6bb8] sm:text-5xl md:text-[3.25rem] md:leading-tight">

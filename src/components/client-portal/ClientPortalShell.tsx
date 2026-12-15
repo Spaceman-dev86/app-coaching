@@ -13,7 +13,10 @@ import {
 } from 'react'
 
 import {
+  clientAppChromeStyle,
+  clientCanvasClassName,
   clientPortalBrandStyle,
+  clientThemeVars,
   contrastBrandFg,
   deriveSecondaryColor,
   type ClientBgStyle,
@@ -143,24 +146,28 @@ export function ClientPortalShell({
     }
   }, [slug, pathname])
 
+  const surfaceBg = themeMode === 'dark' ? '#161618' : '#ffffff'
   const shellStyle = {
+    ...(chatLayout
+      ? {
+          ...clientThemeVars(themeMode),
+          backgroundColor: surfaceBg,
+          backgroundImage: 'none',
+        }
+      : clientAppChromeStyle(themeMode, bgStyle)),
     ...clientPortalBrandStyle(primaryColor, secondary),
     ['--brand-fg']: brandFg,
     ['--icon-solid-fg']: brandFg,
-  } as CSSProperties
+  } as unknown as CSSProperties
 
   const mutedNav = themeMode === 'dark' ? 'rgba(236,236,240,0.45)' : 'rgba(0,0,0,0.4)'
 
-  const pageBg = chatLayout
-    ? 'bg-[var(--surface)]'
-    : bgStyle !== 'carbon'
-      ? 'bg-[var(--page-bg)]'
-      : 'bg-da-canvas'
+  const pageBg = chatLayout ? '' : clientCanvasClassName(themeMode, bgStyle)
 
   return (
     <div
       data-theme={themeMode}
-      className={`flex min-w-0 flex-col overflow-x-hidden text-[color:var(--fg)] ${pageBg} ${
+      className={`client-app-canvas flex min-w-0 flex-col overflow-x-hidden text-[color:var(--fg)] ${pageBg} ${
         chatLayout ? 'h-dvh max-h-dvh overflow-hidden' : 'min-h-dvh'
       }`}
       style={shellStyle}

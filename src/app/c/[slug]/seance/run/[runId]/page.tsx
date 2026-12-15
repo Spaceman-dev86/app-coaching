@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { ClientPortalShell } from '../../../../../../components/client-portal/ClientPortalShell'
 import { ClientSessionPlayerClient } from '../../../../../../components/client-portal/ClientSessionPlayerClient'
-import { portalShellProps, requireClientPortal } from '../../../../../../lib/client-portal/context'
+import { portalShellProps, openClientPortal } from '../../../../../../lib/client-portal/context'
 import { enrichSnapshotTracksExternalLoad } from '../../../../../../lib/client-portal/enrichTracksExternalLoad'
 import { loadClientCoachUnits } from '../../../../../../lib/client-portal/loadClientUnits'
 import {
@@ -12,7 +12,6 @@ import {
   type SessionRunRow,
   type SessionRunSnapshot,
 } from '../../../../../../lib/client-portal/sessionRuns'
-import { createClient } from '../../../../../../lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,11 +23,7 @@ type Props = {
 export default async function ClientLibreRunPage({ params, searchParams }: Props) {
   const { slug, runId } = await Promise.resolve(params)
   const q = await Promise.resolve(searchParams ?? {})
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
 
   const { data: runRaw } = await supabase
     .from('session_runs')

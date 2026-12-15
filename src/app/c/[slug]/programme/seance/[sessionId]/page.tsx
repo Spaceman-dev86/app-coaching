@@ -5,7 +5,7 @@ import { ClientPortalShell } from '../../../../../../components/client-portal/Cl
 import { ClientSessionPlayerClient } from '../../../../../../components/client-portal/ClientSessionPlayerClient'
 import { ClientSessionPreviewClient } from '../../../../../../components/client-portal/ClientSessionPreviewClient'
 import { startSessionRunAction } from '../../../session-run-actions'
-import { portalShellProps, requireClientPortal } from '../../../../../../lib/client-portal/context'
+import { portalShellProps, openClientPortal } from '../../../../../../lib/client-portal/context'
 import {
   isActivePlanStatus,
   type ClientFitnessPlanRow,
@@ -21,7 +21,6 @@ import {
   type SessionRunStyle,
 } from '../../../../../../lib/client-portal/sessionRuns'
 import { fetchProgramPreviewStructure } from '../../../../../../lib/fetchProgramPreviewStructure'
-import { createClient } from '../../../../../../lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,12 +44,7 @@ type Props = {
 export default async function ClientProgramSessionPage({ params, searchParams }: Props) {
   const { slug, sessionId } = await Promise.resolve(params)
   const q = await Promise.resolve(searchParams ?? {})
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
 
   const { data: session } = await supabase
     .from('sessions')

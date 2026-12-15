@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { resolvePlannedDateForSession } from '../../../lib/client-portal/calendarPlanTiming'
+import { requirePortalActor } from '../../../lib/client-portal/context'
 import { clientPortalLoginPath } from '../../../lib/client-portal/loginPath'
 import { isActivePlanStatus } from '../../../lib/client-portal/fitnessPlans'
 import { localTodayIso } from '../../../lib/client-portal/planSessions'
@@ -16,7 +17,6 @@ import {
 } from '../../../lib/client-portal/sessionRuns'
 import { resolveLibreFinishStyle } from '../../../lib/client-portal/diySessions'
 import { fetchProgramPreviewStructure } from '../../../lib/fetchProgramPreviewStructure'
-import { createClient } from '../../../lib/supabase/server'
 import { chatDb } from '../../../lib/chat/chat'
 
 function portalBase(slug: string) {
@@ -28,31 +28,13 @@ function sessionPath(slug: string, sessionId: string) {
 }
 
 async function requireClientForPortal(slug: string) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) redirect(clientPortalLoginPath(slug, portalBase(slug) + '/home'))
-
-  const { data: branding } = await supabase
-    .from('coach_branding')
-    .select('coach_id')
-    .eq('slug', slug)
-    .maybeSingle()
-
-  if (!branding) redirect('/')
-
-  const { data: client } = await supabase
-    .from('clients')
-    .select('id, coach_id')
-    .eq('coach_id', branding.coach_id)
-    .eq('user_id', user.id)
-    .is('deleted_at', null)
-    .maybeSingle()
-
-  if (!client) redirect(`${portalBase(slug)}?error=not_your_coach`)
-
-  return { supabase, clientId: client.id, coachId: client.coach_id, slug }
+  const actor = await requirePortalActor(slug, { loginNext: `${portalBase(slug)}/home` })
+  return {
+    supabase: actor.supabase,
+    clientId: actor.clientId,
+    coachId: actor.coachId,
+    slug: actor.slug,
+  }
 }
 
 export async function startSessionRunAction(formData: FormData) {

@@ -3,39 +3,26 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
+import { requirePortalActor } from '../../../../lib/client-portal/context'
 import { clientPortalLoginPath } from '../../../../lib/client-portal/loginPath'
 import { listCoachOnboardingQuestions } from '../../../../lib/client-portal/onboarding'
-import { createClient } from '../../../../lib/supabase/server'
 
 function portalBase(slug: string) {
   return `/c/${slug}`
 }
 
 async function requireClient(slug: string) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) redirect(clientPortalLoginPath(slug, portalBase(slug) + '/onboarding'))
-
-  const { data: branding } = await supabase
-    .from('coach_branding')
-    .select('coach_id')
-    .eq('slug', slug)
-    .maybeSingle()
-  if (!branding) redirect('/')
-
-  const { data: client } = await supabase
-    .from('clients')
-    .select('id, onboarding_completed_at')
-    .eq('coach_id', branding.coach_id)
-    .eq('user_id', user.id)
-    .is('deleted_at', null)
-    .maybeSingle()
-
-  if (!client) redirect(`${portalBase(slug)}/showroom?error=not_your_coach`)
-
-  return { supabase, clientId: client.id, coachId: branding.coach_id, slug, completedAt: client.onboarding_completed_at }
+  const actor = await requirePortalActor(slug, {
+    loginNext: `${portalBase(slug)}/onboarding`,
+    unlinkedTo: `${portalBase(slug)}/showroom?error=not_your_coach`,
+  })
+  return {
+    supabase: actor.supabase,
+    clientId: actor.clientId,
+    coachId: actor.coachId,
+    slug: actor.slug,
+    completedAt: actor.onboardingCompletedAt,
+  }
 }
 
 export async function saveOnboardingAnswerAction(formData: FormData) {

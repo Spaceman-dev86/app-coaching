@@ -11,9 +11,9 @@ export function kridLogoSiteUrl() {
   return `${base}/home_page/${encodeURIComponent('Logo')}/${encodeURIComponent('logo site.png')}`
 }
 
-/** Favicon site = logo app couleur. */
-export function kridLogoAppUrl() {
+/** Mark blanc, posé dans la pastille dégradé (favicon + vignette header). */
+export function kridLogoMarkBlancUrl() {
   const base = publicBase()
   if (!base) return null
-  return `${base}/home_page/${encodeURIComponent('Logo')}/${encodeURIComponent('logo app.png')}`
+  return `${base}/home_page/${encodeURIComponent('Logo')}/${encodeURIComponent('miniature-krid-blanc.png')}`
 }

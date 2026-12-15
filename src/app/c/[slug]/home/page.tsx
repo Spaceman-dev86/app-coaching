@@ -15,7 +15,7 @@ import {
   listClientEvents,
   rdvDateIso,
 } from '../../../../lib/calendar/rdv'
-import { hasPortalModule, portalShellProps, requireClientPortal } from '../../../../lib/client-portal/context'
+import { hasPortalModule, portalShellProps, openClientPortal } from '../../../../lib/client-portal/context'
 import {
   isActivePlanStatus,
   pickActiveFitnessPlan,
@@ -53,8 +53,6 @@ import {
   mealDisplayTitle,
   pickActiveNutritionPlan,
 } from '../../../../lib/nutrition/plans'
-import { createClient } from '../../../../lib/supabase/server'
-
 export const dynamic = 'force-dynamic'
 
 type Props = {
@@ -83,12 +81,7 @@ type Props = {
 export default async function ClientHomePage({ params, searchParams }: Props) {
   const { slug } = await Promise.resolve(params)
   const q = await Promise.resolve(searchParams ?? {})
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const ctx = await requireClientPortal(supabase, slug, user?.id, { user })
+  const { supabase, user, ctx } = await openClientPortal(slug)
 
   const displayEmail = user?.email ?? ctx.client.email
   const returnTo = `/c/${ctx.slug}/home`

@@ -15,10 +15,9 @@ import {
   type SessionRunSnapshot,
 } from '@/src/lib/client-portal/sessionRuns'
 import {
-  requireClientPortal,
+  openClientPortal,
   type ClientPortalContext,
 } from '@/src/lib/client-portal/context'
-import { createClient } from '@/src/lib/supabase/server'
 
 export type HistoryRunPageData = {
   ctx: ClientPortalContext
@@ -35,11 +34,7 @@ export async function loadHistoryRunPage(
   slug: string,
   runId: string
 ): Promise<HistoryRunPageData> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
 
   const [{ data: runRaw }, favRaw, { data: clientBody }] = await Promise.all([
     supabase

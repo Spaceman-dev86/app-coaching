@@ -4,6 +4,8 @@ import type { CSSProperties } from 'react'
 
 import { ShowroomTrackedRef } from '../../../../../../components/showroom/ShowroomTrackedRef'
 import {
+  clientAppChromeStyle,
+  clientCanvasClassName,
   contrastBrandFg,
   normalizeBgStyle,
   normalizeThemeMode,
@@ -71,10 +73,11 @@ export default async function PrestaInterestPage({ params, searchParams }: Props
   const brandFg = contrastBrandFg(brand)
   const themeMode = normalizeThemeMode(branding.theme_mode)
   const bgStyle = normalizeBgStyle(branding.bg_style)
-  const pageBg = bgStyle === 'carbon' ? 'bg-da-canvas' : 'bg-[var(--page-bg)]'
+  const pageBg = clientCanvasClassName(themeMode, bgStyle)
   const appName = branding.app_name?.trim() || 'Krid'
   const backPopup = withRef(`/c/${slug}/showroom?open=${encodeURIComponent(prestaId)}`, refCode)
   const shellStyle = {
+    ...clientAppChromeStyle(themeMode, bgStyle),
     ['--brand']: brand,
     ['--brand-fg']: brandFg,
   } as CSSProperties
@@ -82,7 +85,7 @@ export default async function PrestaInterestPage({ params, searchParams }: Props
   return (
     <main
       data-theme={themeMode}
-      className={`min-h-screen text-[color:var(--fg)] ${pageBg}`}
+      className={`client-app-canvas min-h-screen text-[color:var(--fg)] ${pageBg}`}
       style={shellStyle}
     >
       <ShowroomTrackedRef coachId={branding.coach_id} refCode={refCode} brand={brand} />

@@ -9,6 +9,8 @@ import { hasPasswordSet } from '../../../../../lib/auth/password'
 import { ShowroomTag } from '../../../../../components/showroom/ShowroomTag'
 import { ShowroomWeekPreviewBlock } from '../../../../../components/showroom/ShowroomWeekPreviewBlock'
 import {
+  clientAppChromeStyle,
+  clientCanvasClassName,
   contrastBrandFg,
   normalizeBgStyle,
   normalizeThemeMode,
@@ -277,7 +279,7 @@ export default async function ShowroomPrestationPage({ params, searchParams }: P
   const secondary = branding.secondary_color?.trim() || undefined
   const themeMode = normalizeThemeMode(branding.theme_mode)
   const bgStyle = normalizeBgStyle(branding.bg_style)
-  const pageBg = bgStyle === 'carbon' ? 'bg-da-canvas' : 'bg-[var(--page-bg)]'
+  const pageBg = clientCanvasClassName(themeMode, bgStyle)
   const appName = branding.app_name?.trim() || 'Krid'
   const coachName = publicProfile?.public_name?.trim() || appName
   const coachPhoto = publicProfile?.photo_url?.trim() || null
@@ -292,6 +294,7 @@ export default async function ShowroomPrestationPage({ params, searchParams }: P
   /** Prospect = pas encore client lié app — CTA intérêt possible. */
   const isProspect = !canEnterPortal
   const shellStyle = {
+    ...clientAppChromeStyle(themeMode, bgStyle),
     ['--brand']: brand,
     ['--brand-fg']: brandFg,
   } as CSSProperties
@@ -584,7 +587,7 @@ export default async function ShowroomPrestationPage({ params, searchParams }: P
   return (
     <main
       data-theme={themeMode}
-      className={`min-h-screen text-[color:var(--fg)] ${pageBg}`}
+      className={`client-app-canvas min-h-screen text-[color:var(--fg)] ${pageBg}`}
       style={shellStyle}
     >
       <ShowroomTrackedRef coachId={branding.coach_id} refCode={effectiveRef} brand={brand} />

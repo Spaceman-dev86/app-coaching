@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 import { DEFAULT_CLIENT_PRIMARY_COLOR } from './defaultClientPrimaryColor'
 
 export type ClientThemeMode = 'dark' | 'light'
@@ -196,6 +198,81 @@ export function readClientPortalBrandStyleFromDom(): Partial<ClientPortalBrandCs
 
 export function normalizeThemeMode(raw: string | null | undefined): ClientThemeMode {
   return raw === 'light' ? 'light' : 'dark'
+}
+
+/**
+ * Hero showroom (mockup + page live), sans cover.
+ * Light = dégradé brand → blanc. Dark = brand → quasi-noir.
+ */
+export function showroomHeroGradient(brand: string, theme: ClientThemeMode): string {
+  const end = theme === 'light' ? '#ffffff' : '#121218'
+  return `linear-gradient(160deg, ${brand} 0%, ${end} 70%)`
+}
+
+/** Encre du hero : le nom est en bas, là où le dégradé a déjà atteint le blanc ou le noir. */
+export function showroomHeroInk(theme: ClientThemeMode): {
+  color: string
+  muted: string
+  ringClass: string
+} {
+  if (theme === 'light') {
+    return {
+      color: '#1a1a1e',
+      muted: 'rgba(26, 26, 30, 0.72)',
+      ringClass: 'ring-black/15',
+    }
+  }
+  return {
+    color: '#ffffff',
+    muted: 'rgba(255, 255, 255, 0.85)',
+    ringClass: 'ring-white/90',
+  }
+}
+
+/** Tokens de la DA app — inline, pour ne pas hériter du White/Black du coach. */
+export function clientThemeVars(theme: ClientThemeMode): CSSProperties {
+  if (theme === 'light') {
+    return {
+      colorScheme: 'light',
+      ['--bg']: '#ffffff',
+      ['--page-bg']: '#f3f3f5',
+      ['--surface']: '#ffffff',
+      ['--accent']: '#f4f4f5',
+      ['--shell']: '#f5f5f7',
+      ['--fg']: '#111827',
+      ['--text']: '#111827',
+      ['--muted']: 'rgba(17, 24, 39, 0.72)',
+      ['--border']: 'rgba(17, 24, 39, 0.12)',
+    } as CSSProperties
+  }
+  return {
+    colorScheme: 'dark',
+    ['--bg']: '#0c0c0d',
+    ['--page-bg']: '#0c0c0d',
+    ['--surface']: '#161618',
+    ['--accent']: '#1f1f22',
+    ['--shell']: '#0c0c0e',
+    ['--fg']: '#f4f4f5',
+    ['--text']: '#f4f4f5',
+    ['--muted']: 'rgba(244, 244, 245, 0.72)',
+    ['--border']: 'rgba(255, 255, 255, 0.12)',
+  } as CSSProperties
+}
+
+/**
+ * Fond de l’app (carbon ou uni). Classe CSS, pas une image inline :
+ * le rail `.bg-da-canvas` du dashboard White ne s’y accroche pas.
+ */
+export function clientCanvasClassName(theme: ClientThemeMode, bg: ClientBgStyle): string {
+  if (bg === 'solid') {
+    return theme === 'light' ? 'client-canvas-solid-light' : 'client-canvas-solid-dark'
+  }
+  return theme === 'light' ? 'client-canvas-carbon-light' : 'client-canvas-carbon-dark'
+}
+
+/** Tokens de couleur de l’app. Le fond est `clientCanvasClassName`, pas ce style. */
+export function clientAppChromeStyle(theme: ClientThemeMode, _bg: ClientBgStyle): CSSProperties {
+  return clientThemeVars(theme)
 }
 
 export function normalizeBgStyle(raw: string | null | undefined): ClientBgStyle {

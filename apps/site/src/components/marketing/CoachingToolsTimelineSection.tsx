@@ -15,9 +15,9 @@ export default async function CoachingToolsTimelineSection() {
   const supabase = await createClient()
   const bucketPath = (path: string) => publicUrl(supabase, path)
 
-  const laptopProgUrl = bucketPath('2-page_app/mock up ordi prog.png')
+  const laptopProgUrl = bucketPath('2-page_app/mockup_laptop_pbb.png')
   const laptopNutriUrl = bucketPath('2-page_app/mock up ordi nutri.png')
-  const laptopGestionUrl = bucketPath('2-page_app/mock up ordi gestion.png')
+  const laptopGestionUrl = bucketPath('2-page_app/mockup_client_noir.png')
 
   const coachTools: CoachingToolItem[] = [
     {
@@ -33,7 +33,7 @@ export default async function CoachingToolsTimelineSection() {
       mockupUrl: laptopNutriUrl,
     },
     {
-      title: 'Gestion de planning',
+      title: 'Gestion client',
       side: 'left',
       device: 'laptop',
       mockupUrl: laptopGestionUrl,

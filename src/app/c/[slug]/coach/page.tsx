@@ -9,10 +9,9 @@ import { toCoachRdvEvent } from '../../../../lib/client-portal/coachRdv'
 import {
   hasPortalModule,
   portalShellProps,
-  requireClientPortal,
+  openClientPortal,
 } from '../../../../lib/client-portal/context'
 import { startOfWeekMonday, toIsoDate } from '../../../../lib/client-portal/weekCalendar'
-import { createClient } from '../../../../lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,12 +21,7 @@ type Props = {
 
 export default async function ClientCoachPage({ params }: Props) {
   const { slug } = await Promise.resolve(params)
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
   const brandFg = contrastBrandFg(ctx.primaryColor)
 
   const { data: publicProfile } = await supabase

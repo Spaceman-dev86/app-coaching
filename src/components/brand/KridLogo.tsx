@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { useId } from 'react'
 
-import { kridLogoAppNoirUrl } from '@/src/lib/brand/kridAssets'
+import { kridLogoMarkBlancUrl } from '@/src/lib/brand/kridAssets'
 import { cn } from '@/src/lib/cn'
 
 type MarkSize = 'sm' | 'md' | 'lg'
@@ -15,7 +15,8 @@ const SIZE: Record<MarkSize, string> = {
 }
 
 /**
- * Marque KRID — pastille dégradé brand + logo app noir (storage).
+ * Marque KRID — pastille dégradé fixe + logo blanc.
+ * Le dégradé ne suit pas le mode Black/White, pour que le logo reste lisible.
  */
 export function KridMark({
   className,
@@ -27,7 +28,7 @@ export function KridMark({
   const uid = useId().replace(/:/g, '')
   const gradId = `krid-g-${uid}`
   const shineId = `krid-s-${uid}`
-  const logoUrl = kridLogoAppNoirUrl()
+  const logoUrl = kridLogoMarkBlancUrl()
 
   return (
     <span
@@ -41,9 +42,9 @@ export function KridMark({
       <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" role="img">
         <defs>
           <linearGradient id={gradId} x1="6" y1="4" x2="36" y2="38" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="var(--brand-soft)" />
-            <stop offset="42%" stopColor="var(--brand)" />
-            <stop offset="100%" stopColor="var(--brand-mid)" />
+            <stop offset="0%" stopColor="#d6c4e8" />
+            <stop offset="46%" stopColor="#9b6bb8" />
+            <stop offset="100%" stopColor="#6b3f86" />
           </linearGradient>
           <linearGradient id={shineId} x1="8" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#fff" stopOpacity="0.28" />

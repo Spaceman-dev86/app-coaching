@@ -101,7 +101,7 @@ export function MonAppFeaturesMenuDesktop() {
             <div>
               <div className="text-sm font-extrabold text-[#341c44]">Tout ce que fait Mon app</div>
               <p className="mt-0.5 text-xs text-black/50">
-                Une page par fonctionnalité · explore le catalogue
+                Seules les pages déjà en ligne sont cliquables
               </p>
             </div>
             <Link
@@ -120,18 +120,28 @@ export function MonAppFeaturesMenuDesktop() {
                   {group.label}
                 </div>
                 <ul className="mt-2 grid gap-0.5">
-                  {group.features.map((feature) => (
-                    <li key={feature.slug}>
-                      <Link
-                        href={resolveFeatureHref(feature)}
-                        className="block rounded-xl px-2 py-1.5 transition hover:bg-[#f8f6fa]"
-                        onClick={() => setOpen(false)}
-                      >
-                        <div className="text-sm font-semibold text-[#341c44]">{feature.title}</div>
-                        <div className="text-[11px] leading-snug text-black/50">{feature.blurb}</div>
-                      </Link>
-                    </li>
-                  ))}
+                  {group.features.map((feature) => {
+                    const href = resolveFeatureHref(feature)
+                    return (
+                      <li key={feature.slug}>
+                        {href ? (
+                          <Link
+                            href={href}
+                            className="block rounded-xl px-2 py-1.5 transition hover:bg-[#f8f6fa]"
+                            onClick={() => setOpen(false)}
+                          >
+                            <div className="text-sm font-semibold text-[#341c44]">{feature.title}</div>
+                            <div className="text-[11px] leading-snug text-black/50">{feature.blurb}</div>
+                          </Link>
+                        ) : (
+                          <div className="rounded-xl px-2 py-1.5">
+                            <div className="text-sm font-semibold text-[#341c44]/70">{feature.title}</div>
+                            <div className="text-[11px] leading-snug text-black/40">{feature.blurb}</div>
+                          </div>
+                        )}
+                      </li>
+                    )
+                  })}
                 </ul>
               </div>
             ))}
@@ -172,17 +182,24 @@ export function MonAppFeaturesMenuMobile({ onNavigate }: { onNavigate?: () => vo
                 {group.label}
               </div>
               <ul className="mt-1">
-                {group.features.map((feature) => (
-                  <li key={feature.slug}>
-                    <Link
-                      href={resolveFeatureHref(feature)}
-                      className="block rounded-xl px-2 py-1.5 text-sm text-black/75 hover:bg-[#f5f5f5]"
-                      onClick={onNavigate}
-                    >
-                      {feature.title}
-                    </Link>
-                  </li>
-                ))}
+                {group.features.map((feature) => {
+                  const href = resolveFeatureHref(feature)
+                  return (
+                    <li key={feature.slug}>
+                      {href ? (
+                        <Link
+                          href={href}
+                          className="block rounded-xl px-2 py-1.5 text-sm text-black/75 hover:bg-[#f5f5f5]"
+                          onClick={onNavigate}
+                        >
+                          {feature.title}
+                        </Link>
+                      ) : (
+                        <div className="rounded-xl px-2 py-1.5 text-sm text-black/40">{feature.title}</div>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
             </div>
           ))}

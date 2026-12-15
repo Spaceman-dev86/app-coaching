@@ -3,9 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
-import { clientPortalLoginPath } from '../../../../../lib/client-portal/loginPath'
+import { requirePortalActor } from '../../../../../lib/client-portal/context'
 import { safeInternalPath, withQueryParams } from '../../../../../lib/navigation/safeReturnTo'
-import { createClient } from '../../../../../lib/supabase/server'
 
 function portalBase(slug: string) {
   return `/c/${slug}`
@@ -29,29 +28,13 @@ export async function requestInvoiceAction(formData: FormData) {
     )
   }
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) {
-    redirect(clientPortalLoginPath(slug, returnTo))
-  }
-
-  const { data: branding } = await supabase
-    .from('coach_branding')
-    .select('coach_id')
-    .eq('slug', slug)
-    .maybeSingle()
-  if (!branding) redirect('/')
-
-  const { data: client } = await supabase
-    .from('clients')
-    .select('id')
-    .eq('coach_id', branding.coach_id)
-    .eq('user_id', user.id)
-    .is('deleted_at', null)
-    .maybeSingle()
-  if (!client) redirect(`${portalBase(slug)}/showroom?error=not_your_coach`)
+  const actor = await requirePortalActor(slug, {
+    loginNext: returnTo,
+    unlinkedTo: `${portalBase(slug)}/showroom?error=not_your_coach`,
+  })
+  const supabase = actor.supabase
+  const client = { id: actor.clientId }
+  const branding = { coach_id: actor.coachId }
 
   const { data: payment } = await supabase
     .from('payment_ledger')

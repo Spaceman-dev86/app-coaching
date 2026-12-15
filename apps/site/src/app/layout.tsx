@@ -15,19 +15,12 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 })
 
-const logoApp =
-  (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '') +
-  '/storage/v1/object/public/home_page/Logo/logo%20app.png'
-
 export const metadata: Metadata = {
   title: {
     default: 'Krid',
     template: '%s · Krid',
   },
   description: 'L’app de coaching pour coachs sportifs indépendants.',
-  icons: process.env.NEXT_PUBLIC_SUPABASE_URL
-    ? { icon: [{ url: logoApp, type: 'image/png' }], apple: [{ url: logoApp }] }
-    : undefined,
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -11,6 +11,12 @@ import {
   saveCoachPublicMediaAction,
 } from '@/src/app/profile/actions'
 import { toEditableObjectUrl } from '@/src/lib/client/cropImage'
+import {
+  contrastBrandFg,
+  normalizeThemeMode,
+  showroomHeroGradient,
+  showroomHeroInk,
+} from '@/src/lib/coach/clientBrandTheme'
 import type { ShowroomTestimonial } from '@/src/lib/coach/showroomTestimonials'
 import type { MediaLibraryCover } from '@/src/lib/mediaLibrary'
 import { CoachCustomRequestBanner } from './CoachCustomRequestBanner'
@@ -197,6 +203,10 @@ export function CoachShowroomPresentationEditor({
     void openCropSource('cover', item.publicUrl)
   }
 
+  const appTheme = normalizeThemeMode(themeMode)
+  const heroInk = showroomHeroInk(appTheme)
+  const heroRing = appTheme === 'light' ? 'border-black/15' : 'border-white'
+
   return (
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-da-sm sm:p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -241,23 +251,15 @@ export function CoachShowroomPresentationEditor({
         <form id="coach-showroom-presentation-form" className="grid gap-2.5 content-start">
           <input type="hidden" name="return_to" value="/profile" />
 
-          {/* Médias : cover en fond + photo coach par-dessus */}
+          {/* Médias : même dégradé que le hero showroom */}
           <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-da-sm">
             <div className="relative min-h-[140px] sm:min-h-[160px]">
-              {cover ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={cover}
-                  alt=""
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_12%]"
-                />
-              ) : (
-                <div
-                  className="pointer-events-none absolute inset-0"
-                  style={{ background: primaryColor }}
-                />
-              )}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/15" />
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background: showroomHeroGradient(primaryColor, normalizeThemeMode(themeMode)),
+                }}
+              />
 
               <div className="relative z-10 flex min-h-[140px] items-end gap-3 px-3 pb-3 pt-10 sm:min-h-[160px]">
                 <div className="relative h-16 w-16 shrink-0">
@@ -266,12 +268,12 @@ export function CoachShowroomPresentationEditor({
                     <img
                       src={photo}
                       alt=""
-                      className="h-16 w-16 rounded-full border-[3px] border-white object-cover object-[center_8%] shadow-md"
+                      className={`h-16 w-16 rounded-full border-[3px] object-cover object-[center_8%] shadow-md ${heroRing}`}
                     />
                   ) : (
                     <div
-                      className="flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-white text-lg font-bold text-white shadow-md"
-                      style={{ background: primaryColor }}
+                      className={`flex h-16 w-16 items-center justify-center rounded-full border-[3px] text-lg font-bold shadow-md ${heroRing}`}
+                      style={{ background: primaryColor, color: contrastBrandFg(primaryColor) }}
                     >
                       {(publicName.trim() || appName).slice(0, 1).toUpperCase()}
                     </div>
@@ -285,14 +287,18 @@ export function CoachShowroomPresentationEditor({
                     Photo
                   </button>
                 </div>
-                <div className="min-w-0 flex-1 pb-0.5 text-white">
-                  <p className="truncate text-sm font-extrabold drop-shadow-sm">
+                <div className="min-w-0 flex-1 pb-0.5" style={{ color: heroInk.color }}>
+                  <p className="truncate text-sm font-extrabold">
                     {publicName.trim() || 'Nom public'}
                   </p>
                   {tagline.trim() ? (
-                    <p className="truncate text-[11px] text-white/85">{tagline}</p>
+                    <p className="truncate text-[11px]" style={{ color: heroInk.muted }}>
+                      {tagline}
+                    </p>
                   ) : (
-                    <p className="text-[11px] text-white/50">Accroche…</p>
+                    <p className="text-[11px]" style={{ color: heroInk.muted }}>
+                      Accroche…
+                    </p>
                   )}
                   <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
                     {photo ? (
@@ -300,7 +306,8 @@ export function CoachShowroomPresentationEditor({
                         type="button"
                         disabled={pending}
                         onClick={() => removeMedia('photo')}
-                        className="text-[10px] font-semibold text-white/80 underline hover:text-white disabled:opacity-50"
+                        className="text-[10px] font-semibold underline disabled:opacity-50"
+                        style={{ color: heroInk.muted }}
                       >
                         Retirer photo
                       </button>
@@ -310,7 +317,8 @@ export function CoachShowroomPresentationEditor({
                         type="button"
                         disabled={pending}
                         onClick={() => removeMedia('cover')}
-                        className="text-[10px] font-semibold text-white/80 underline hover:text-white disabled:opacity-50"
+                        className="text-[10px] font-semibold underline disabled:opacity-50"
+                        style={{ color: heroInk.muted }}
                       >
                         Retirer cover
                       </button>

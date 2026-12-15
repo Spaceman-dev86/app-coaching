@@ -7,6 +7,8 @@ import { IosStatusBar } from '../client-portal/IosStatusBar'
 import { ShowroomTag } from '../showroom/ShowroomTag'
 import type { OnboardingQuestion } from '../../lib/client-portal/onboarding'
 import {
+  clientAppChromeStyle,
+  clientCanvasClassName,
   contrastBrandFg,
   deriveSecondaryColor,
   normalizeBgStyle,
@@ -385,11 +387,10 @@ function ClientPortalPreview({
   return (
     <div
       data-theme={themeMode}
-      className={`flex h-full min-h-0 flex-1 flex-col text-[color:var(--fg)] ${
-        bgStyle === 'carbon' ? 'bg-da-canvas' : 'bg-[var(--page-bg)]'
-      }`}
+      className={`client-app-canvas flex h-full min-h-0 flex-1 flex-col text-[color:var(--fg)] ${clientCanvasClassName(themeMode, bgStyle)}`}
       style={
         {
+          ...clientAppChromeStyle(themeMode, bgStyle),
           ['--brand']: brand,
           ['--brand-secondary']: secondary,
           ['--brand-fg']: brandFg,
@@ -484,12 +485,18 @@ function OnboardingPreview({
   onContinue: () => void
 }) {
   const brandFg = contrastBrandFg(brand)
-  const pageBg = bgStyle === 'carbon' ? 'bg-da-canvas' : 'bg-[var(--page-bg)]'
+  const pageBg = clientCanvasClassName(themeMode, bgStyle)
   return (
     <div
       data-theme={themeMode}
-      className={`flex min-h-full flex-col px-4 py-5 text-[color:var(--fg)] ${pageBg}`}
-      style={{ ['--brand']: brand, ['--brand-fg']: brandFg } as CSSProperties}
+      className={`client-app-canvas flex min-h-full flex-col px-4 py-5 text-[color:var(--fg)] ${pageBg}`}
+      style={
+        {
+          ...clientAppChromeStyle(themeMode, bgStyle),
+          ['--brand']: brand,
+          ['--brand-fg']: brandFg,
+        } as CSSProperties
+      }
     >
       <h2 className="text-lg font-extrabold" style={{ color: brand }}>
         Bienvenue
@@ -576,7 +583,7 @@ function PrestaPreview({
   presta: HydratedShowroomOffer
   onBack: () => void
 }) {
-  const pageBg = bgStyle === 'carbon' ? 'bg-da-canvas' : 'bg-[var(--page-bg)]'
+  const pageBg = clientCanvasClassName(themeMode, bgStyle)
   const blurb = presta.showroom_description?.trim() || presta.description?.trim() || null
   const tags = presta.showroom_popup_tags.length
     ? presta.showroom_popup_tags
@@ -584,8 +591,14 @@ function PrestaPreview({
   return (
     <div
       data-theme={themeMode}
-      className={`relative z-[2] flex min-h-full flex-col overflow-y-auto px-4 py-4 text-[color:var(--fg)] ${pageBg}`}
-      style={{ ['--brand']: brand, ['--brand-fg']: brandFg } as CSSProperties}
+      className={`client-app-canvas relative z-[2] flex min-h-full flex-col overflow-y-auto px-4 py-4 text-[color:var(--fg)] ${pageBg}`}
+      style={
+        {
+          ...clientAppChromeStyle(themeMode, bgStyle),
+          ['--brand']: brand,
+          ['--brand-fg']: brandFg,
+        } as CSSProperties
+      }
     >
       <button
         type="button"

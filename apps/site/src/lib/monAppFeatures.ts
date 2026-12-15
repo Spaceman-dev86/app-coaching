@@ -2,7 +2,7 @@ export type MonAppFeature = {
   slug: string
   title: string
   blurb: string
-  /** Si défini, remplace `/fonctionnalites/[slug]` (pages marketing déjà live). */
+  /** Page marketing déjà en ligne. Sans href, l’entrée n’est pas cliquable. */
   href?: string
 }
 
@@ -12,13 +12,9 @@ export type MonAppFeatureGroup = {
   features: MonAppFeature[]
 }
 
-/** Hub marketing — une page par feature plus tard (`/fonctionnalites/[slug]`). */
-export function featureHref(slug: string): string {
-  return `/fonctionnalites/${slug}`
-}
-
-export function resolveFeatureHref(feature: MonAppFeature): string {
-  return feature.href ?? featureHref(feature.slug)
+/** `null` tant qu’aucune page marketing n’existe pour cette fonctionnalité. */
+export function resolveFeatureHref(feature: MonAppFeature): string | null {
+  return feature.href ?? null
 }
 
 export const MON_APP_FEATURE_GROUPS: MonAppFeatureGroup[] = [

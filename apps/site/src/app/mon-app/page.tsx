@@ -3,6 +3,7 @@ import { Container, ImagePlaceholder, SectionHeading } from '../../components/ma
 import { Button } from '../../components/ui'
 import AppProcessSection from '../../components/marketing/AppProcessSection'
 import CoachingToolsTimelineSection from '../../components/marketing/CoachingToolsTimelineSection'
+import OwnershipLoyaltySection from '../../components/marketing/OwnershipLoyaltySection'
 import { createClient } from '../../lib/supabase/server'
 
 function readPublicUrl(data: unknown): string | null {
@@ -47,6 +48,8 @@ export default async function MonAppPage() {
           </div>
         </Container>
       </section>
+
+      <OwnershipLoyaltySection />
 
       <CoachingToolsTimelineSection />
 

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
-import { kridLogoSiteUrl } from '@/lib/kridBrand'
+import { kridLogoMarkBlancUrl, kridLogoSiteUrl } from '@/lib/kridBrand'
 import { appUrl } from '@/lib/urls'
 import { MonAppFeaturesMenuDesktop, MonAppFeaturesMenuMobile } from './MonAppFeaturesMenu'
 
@@ -13,6 +13,24 @@ const tryFreeButtonClass =
   'inline-flex h-11 items-center justify-center rounded-full bg-gradient-to-r from-[#d6c4e8] to-[#341c44] px-5 text-sm font-extrabold text-white shadow-[0_8px_24px_rgba(52,28,68,0.28)] transition hover:opacity-95'
 
 const linkClass = 'rounded-full px-3 py-2 text-sm font-semibold text-black/80 hover:bg-[#f5f5f5]'
+
+function SiteMark() {
+  const src = kridLogoMarkBlancUrl()
+  return (
+    <span
+      className="relative inline-flex h-10 w-10 shrink-0 overflow-hidden rounded-[10px] shadow-[0_6px_16px_rgba(107,63,134,0.35)] sm:h-11 sm:w-11"
+      aria-hidden
+    >
+      <span className="absolute inset-0 bg-[linear-gradient(135deg,#d6c4e8_0%,#9b6bb8_46%,#6b3f86_100%)]" />
+      <span className="pointer-events-none absolute inset-x-0 top-0 h-[42%] bg-[linear-gradient(180deg,rgba(255,255,255,0.28),transparent)]" />
+      {src ? (
+        <span className="absolute inset-[18%]">
+          <Image src={src} alt="" fill className="object-contain" sizes="44px" unoptimized />
+        </span>
+      ) : null}
+    </span>
+  )
+}
 
 function MessageIcon({ className }: { className?: string }) {
   return (
@@ -81,8 +99,9 @@ export default function SiteHeader() {
             <Link
               href="/"
               aria-label="Krid — accueil"
-              className="inline-flex shrink-0 items-center"
+              className="inline-flex shrink-0 items-center gap-2"
             >
+              <SiteMark />
               {kridLogoSiteUrl() ? (
                 <span className="relative h-11 w-[7.5rem] sm:h-12 sm:w-36">
                   <Image

@@ -21,11 +21,14 @@
 - Bloc depuis séance : Ajouter = usage (`hub_visible=false`) · → Ma biblio = modèle (slice 103) · **pas** de → Brouillon depuis le parent
 
 ## Now
-- Poser `NEXT_PUBLIC_BOOKING_URL` (Calendly/Cal.com) pour l’embed RDV contact
 - Remplacer les placeholders image/vidéo de la page Bibliothèque (assets coaches)
 - Code d’accès coach admin + garde signup (étape suivante)
 
 ## Done (récent)
+- Nos offres : ambassadeur de retour · Conseils business sur Liens trackés (hors menu) · photo `marketing/site.jpg` sur le profil public
+- Bibliothèque : section spécialités — vidéo en fond, moitié gauche floue avec le texte dessus
+- Site contact : calendrier démo (jour + créneau) → e-mail remi.sarro@gmail.com via Resend
+- Coach : Réseau et Nutrition floutés « Bientôt disponible » · accès conservé pour remi.sarro@gmail.com
 - Fluidité coach P0/P1 : listes soft-nav + `SoftNavLink` · Nutrition pending/anti-`?saved=` · Drive `beginNav` · fiche nav soft · chat sans loading thread · submits pending CRM
 - Fluidité coach P0/P1 : listes soft-nav (`useSoftHubNav` / `SoftNavLink`) · Nutrition pending + anti-`?saved=` · Drive `beginNav` · fiche nav soft · tags/liens/presta redirects silencieux
 - Soft hub nav : `useSoftHubNav` sur Subnav/ZoneBar/PrimaryNav · pas de `loading.tsx` hubs · doc `/admin/design` + rules fluidity / skill coach-ux · P3 cleanup flash/types/exports
@@ -72,6 +75,15 @@
 - (libre)
 
 ## Done (hotfix)
+- Apparence : le carbon de l’app (aperçu Mon app, showroom, portail) suit `theme_mode`, plus le rail White du dashboard
+- Compte btrvacance (Studio KRID) : Mon app light + carbon · principale `#9b6bb8` (White) · secondaire `#d6c4e8` (Black)
+- Showroom : hero sans cover, dégradé brand → blanc si Mon app est light, → noir si dark (mockup, page, bandeau photo/cover)
+- Compte btrvacance : nom public **Coach KRID** · avatar = photo de profil déjà enregistrée (`Remi_coach.jpg`)
+- `remi.sarro@gmail.com` : Mon app + showroom alignés sur la démo (Studio KRID, light/carbon, Coach KRID) · slug `studio-remi` inchangé
+- Accueil site : iPhone 3D (GLB) · écran et châssis apparaissent ensemble · cartes violet clair · cercle blanc · face à l’écran au survol · suivi depuis le centre · fiche reliée
+- Site : même favicon que l’app (pastille dégradé + logo blanc) · vignette à gauche du logo dans le header
+- Site `/mon-app` : bande « Ta fidélité est récompensée » — courbe d’investissement, sortie Studio (détacher de Krid)
+- Portail : une porte d’identité (`openClientPortal` / `requirePortalActor`) — session et marque en parallèle, boutons réutilisent le cache 20s
 - Connexion client dans la DA du coach (`/c/{slug}/login`) · icône iPhone = logo coach (PNG même origine) · service worker sans re-fetch
 - Portail client : Séance et Accueil ne chargent plus tout le programme (semaine visible seulement) · auth portail en parallèle · Historique Séance/Programme sans JSON snapshot
 - Portail client : barre de chargement dès le clic (nav, onglets, semaine) — l’écran courant reste, plus d’attente figée

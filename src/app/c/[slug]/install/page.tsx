@@ -20,17 +20,17 @@ export default async function ClientInstallPage({ params }: Props) {
   const { slug } = await Promise.resolve(params)
   const supabase = await createClient()
 
-  const { data: branding } = await supabase
-    .from('coach_branding')
-    .select('coach_id, slug, app_name, logo_url, pwa_icon_url, primary_color')
-    .eq('slug', slug)
-    .maybeSingle()
+  const [{ data: branding }, { data: userData }] = await Promise.all([
+    supabase
+      .from('coach_branding')
+      .select('coach_id, slug, app_name, logo_url, pwa_icon_url, primary_color')
+      .eq('slug', slug)
+      .maybeSingle(),
+    supabase.auth.getUser(),
+  ])
+  const user = userData.user
 
   if (!branding) redirect('/')
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
 
   if (!user) {
     redirect(clientPortalLoginPath(slug, `/c/${slug}/install`))

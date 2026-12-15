@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 
+import { PortalDocumentTheme } from '../../../components/client-portal/PortalDocumentTheme'
+import { normalizeThemeMode } from '../../../lib/coach/clientBrandTheme'
 import { createClient } from '../../../lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
@@ -46,6 +48,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default function CoachSlugLayout({ children }: Props) {
-  return children
+export default async function CoachSlugLayout({ children, params }: Props) {
+  const { slug } = await Promise.resolve(params)
+  const supabase = await createClient()
+  const { data: branding } = await supabase
+    .from('coach_branding')
+    .select('theme_mode')
+    .eq('slug', slug)
+    .maybeSingle()
+
+  return (
+    <>
+      <PortalDocumentTheme theme={normalizeThemeMode(branding?.theme_mode)} />
+      {children}
+    </>
+  )
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 
+import { lookupPortalActor } from '@/src/lib/client-portal/context'
 import type { SessionRunRealized } from '@/src/lib/client-portal/sessionRuns'
-import { createClient } from '@/src/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,31 +16,12 @@ export async function PATCH(req: Request, ctx: Ctx) {
     return NextResponse.json({ ok: false, error: 'bad_request' }, { status: 400 })
   }
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 })
-
-  const { data: branding } = await supabase
-    .from('coach_branding')
-    .select('coach_id')
-    .eq('slug', slug)
-    .maybeSingle()
-  if (!branding?.coach_id) {
-    return NextResponse.json({ ok: false, error: 'not_found' }, { status: 404 })
+  const found = await lookupPortalActor(slug)
+  if (!found.ok) {
+    const status = found.reason === 'unauthorized' ? 401 : found.reason === 'not_found' ? 404 : 403
+    return NextResponse.json({ ok: false, error: found.reason }, { status })
   }
-
-  const { data: client } = await supabase
-    .from('clients')
-    .select('id')
-    .eq('coach_id', branding.coach_id)
-    .eq('user_id', user.id)
-    .is('deleted_at', null)
-    .maybeSingle()
-  if (!client?.id) {
-    return NextResponse.json({ ok: false, error: 'forbidden' }, { status: 403 })
-  }
+  const { supabase, clientId } = found.actor
 
   let realized: SessionRunRealized
   try {
@@ -58,7 +39,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
       updated_at: new Date().toISOString(),
     })
     .eq('id', runId)
-    .eq('client_id', client.id)
+    .eq('client_id', clientId)
     .eq('style', 'en_cours')
 
   if (error) {

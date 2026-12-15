@@ -4,11 +4,10 @@ import { notFound } from 'next/navigation'
 import { ClientDiyDraftActions } from '../../../../../../components/client-portal/ClientDiyDraftActions'
 import { ClientPortalShell } from '../../../../../../components/client-portal/ClientPortalShell'
 import { ClientSnapshotPreview } from '../../../../../../components/client-portal/ClientSnapshotPreview'
-import { portalShellProps, requireClientPortal } from '../../../../../../lib/client-portal/context'
+import { portalShellProps, openClientPortal } from '../../../../../../lib/client-portal/context'
 import { countDiySnapshotParts } from '../../../../../../lib/client-portal/diySessions'
 import type { SessionRunSnapshot } from '../../../../../../lib/client-portal/sessionRuns'
 import { chatDb } from '../../../../../../lib/chat/chat'
-import { createClient } from '../../../../../../lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,11 +19,7 @@ type Props = {
 export default async function ClientDiyDraftPage({ params, searchParams }: Props) {
   const { slug, draftId } = await Promise.resolve(params)
   const q = await Promise.resolve(searchParams ?? {})
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
 
   const db = chatDb(supabase)
   const { data: draft } = await db

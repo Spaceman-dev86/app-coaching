@@ -23,9 +23,9 @@ export const metadata: Metadata = {
 
 export default async function PlanMarketingCoachingPage() {
   const supabase = await createClient()
-  const ctaImageUrl = supabase.storage
-    .from('home_page')
-    .getPublicUrl('exercice/noir_blanc.jpg').data.publicUrl
+  const bucket = supabase.storage.from('home_page')
+  const ctaImageUrl = bucket.getPublicUrl('exercice/noir_blanc.jpg').data.publicUrl
+  const siteImageUrl = bucket.getPublicUrl('marketing/site.jpg').data.publicUrl
 
   return (
     <main className="bg-white">
@@ -107,12 +107,15 @@ export default async function PlanMarketingCoachingPage() {
       <section>
         <Container className="py-12 md:py-16">
           <div className="grid items-center gap-10 lg:grid-cols-2">
-            <div className="order-2 lg:order-1">
-              <MediaSlot
-                kind="image"
-                label="Image · site coach — vitrine d’activité"
-                className="min-h-[16rem] lg:min-h-[20rem]"
-              />
+            <div className="order-2 flex justify-center lg:order-1">
+              <div className="w-full max-w-[17.5rem] overflow-hidden rounded-[1.75rem] bg-[#f0ebf5] shadow-[0_16px_40px_rgba(52,28,68,0.14)] ring-1 ring-black/10">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={siteImageUrl}
+                  alt="Site coach — vitrine d’activité"
+                  className="h-auto w-full"
+                />
+              </div>
             </div>
             <div className="order-1 lg:order-2">
               <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#341c44]">

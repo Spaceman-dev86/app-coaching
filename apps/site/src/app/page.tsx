@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 
 import { Button, Container } from '../components/ui'
 import CoachOfferSection from '../components/marketing/CoachOfferSection'
+import HeroPhoneMock from '../components/marketing/HeroPhoneMock'
 import ReadyModulesSection from '../components/marketing/ReadyModulesSection'
 import { createClient } from '../lib/supabase/server'
 
@@ -23,11 +24,7 @@ function ImagePlaceholder({ label, className }: { label: string; className?: str
 }
 
 export default async function HomePage() {
-  const HERO_IMAGE_ZOOM = 1.0
-
   const supabase = await createClient()
-
-  const duoPhoneUrl = supabase.storage.from('home_page').getPublicUrl('duo_phone.png').data.publicUrl
 
   const { data: webDesignerImage } = supabase.storage
     .from('home_page')
@@ -36,14 +33,19 @@ export default async function HomePage() {
 
   return (
     <main className="bg-[var(--bg)] text-[var(--text)]">
-      <section className="bg-[var(--bg)]">
-        <Container className="py-10 md:py-14">
-          <div className="rounded-[var(--radius-lg)] bg-[var(--surface)] p-8 sm:p-10 md:p-12">
-            <div className="grid gap-10 md:grid-cols-2 md:items-center">
-              <div className="grid gap-6">
+      <section className="hero-violet-wash relative z-10 overflow-visible">
+        <Container className="pt-10 pb-28 md:pt-16 md:pb-36">
+          <div className="grid gap-10 md:grid-cols-2 md:items-center">
+              <div className="relative z-10 grid gap-6">
                 <div className="grid gap-3">
-                  <h1 className="text-3xl font-extrabold tracking-tight text-[#9b6bb8] md:text-4xl">
-                    Crée ton application de coaching et vends tes programmes en ligne
+                  <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
+                    {['Crée', 'ton', 'application', 'de', 'coaching', 'et', 'vends', 'tes', 'programmes', 'en', 'ligne'].map(
+                      (word, index) => (
+                        <span key={word} className={index % 2 === 0 ? 'text-[#9b6bb8]' : 'text-[#341c44]'}>
+                          {word}{' '}
+                        </span>
+                      ),
+                    )}
                   </h1>
                   <p className="text-base text-[var(--muted)]">
                     Un dashboard complet pour coachs : crée, personnalise et monétise tes programmes.
@@ -60,20 +62,7 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              {duoPhoneUrl ? (
-                <div className="relative overflow-hidden rounded-[var(--radius-lg)] bg-white">
-                  <img
-                    src={duoPhoneUrl}
-                    alt=""
-                    className="h-72 w-full object-contain md:h-96"
-                    style={{ transform: `scale(${HERO_IMAGE_ZOOM})`, transformOrigin: 'center' }}
-                    loading="lazy"
-                  />
-                </div>
-              ) : (
-                <ImagePlaceholder label="Image placeholder · mockup dashboard" className="h-72 md:h-96" />
-              )}
-            </div>
+              <HeroPhoneMock />
           </div>
         </Container>
       </section>

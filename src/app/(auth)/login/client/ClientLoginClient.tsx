@@ -6,6 +6,8 @@ import { useSearchParams } from 'next/navigation'
 
 import { Button, Card, Container, Input } from '../../../../components/ui'
 import {
+  clientAppChromeStyle,
+  clientCanvasClassName,
   clientPortalBrandStyle,
   contrastBrandFg,
 } from '../../../../lib/coach/clientBrandTheme'
@@ -391,13 +393,11 @@ export default function ClientLoginClient({ branding = null }: { branding?: Clie
   return (
     <div
       data-theme={branding.themeMode}
-      className={`relative min-h-dvh text-[color:var(--fg)] ${
-        branding.bgStyle === 'solid' ? 'bg-[var(--page-bg)]' : 'bg-da-canvas'
-      }`}
+      className={`client-app-canvas relative min-h-dvh text-[color:var(--fg)] ${clientCanvasClassName(branding.themeMode, branding.bgStyle)}`}
       style={
         {
+          ...clientAppChromeStyle(branding.themeMode, branding.bgStyle),
           ...clientPortalBrandStyle(branding.primaryColor, branding.secondaryColor),
-          colorScheme: branding.themeMode,
         } as CSSProperties
       }
     >

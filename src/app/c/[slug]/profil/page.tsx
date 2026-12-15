@@ -8,11 +8,10 @@ import { ClientPortalPrestaCard } from '../../../../components/client-portal/Cli
 import { ClientPortalShell } from '../../../../components/client-portal/ClientPortalShell'
 import { SoftIconBell, SoftIconProfil } from '../../../../components/design/clientPortalSoftIcons'
 import { contrastBrandFg } from '../../../../lib/coach/clientBrandTheme'
-import { portalShellProps, requireClientPortal } from '../../../../lib/client-portal/context'
+import { portalShellProps, openClientPortal } from '../../../../lib/client-portal/context'
 import { loadGrantFitnessProgress } from '../../../../lib/client-portal/grantProgress'
 import { loadClientProfilStats } from '../../../../lib/client-portal/profilStats'
 import { parseModules } from '../../../../lib/prestations/modules'
-import { createClient } from '../../../../lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,12 +23,7 @@ const WEEKLY_SESSION_GOAL = 3
 
 export default async function ClientProfilPage({ params }: Props) {
   const { slug } = await Promise.resolve(params)
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const ctx = await requireClientPortal(supabase, slug, user?.id, { user })
+  const { supabase, ctx } = await openClientPortal(slug)
   const brandFg = contrastBrandFg(ctx.primaryColor)
   const [stats, activeGrantsRes] = await Promise.all([
     loadClientProfilStats(supabase, ctx.client.id),

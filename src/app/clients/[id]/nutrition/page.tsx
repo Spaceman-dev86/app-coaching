@@ -9,7 +9,9 @@ import {
   listCoachNutritionPlans,
 } from '../../../../lib/nutrition/plans'
 import { createClient } from '../../../../lib/supabase/server'
+import { ComingSoonPanel } from '@/src/components/coach/ComingSoonZone'
 import { EmptyState } from '@/src/components/ui'
+import { coachHasEarlyAccess } from '@/src/lib/coach/earlyAccess'
 import {
   assignNutritionToClientAction,
   setClientNutritionPlanStatusAction,
@@ -56,6 +58,7 @@ export default async function ClientNutritionPage({ params, searchParams }: Prop
 
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
   if (!canAccessCoachApp(profile?.role)) redirect('/login')
+  if (!coachHasEarlyAccess(user.email)) return <ComingSoonPanel />
 
   const { data: client } = await supabase
     .from('clients')

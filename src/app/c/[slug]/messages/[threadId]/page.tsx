@@ -7,7 +7,7 @@ import { ChatCallPhoneButton } from '../../../../../components/chat/ChatCallPhon
 import { ChatThreadWithTools } from '../../../../../components/chat/ChatThreadWithTools'
 import { ClientPortalShell } from '../../../../../components/client-portal/ClientPortalShell'
 import { IconCaret, IconUsers } from '../../../../../components/ui/icons'
-import { portalShellProps, requireClientPortal } from '../../../../../lib/client-portal/context'
+import { portalShellProps, openClientPortal } from '../../../../../lib/client-portal/context'
 import {
   chatDb,
   listClientInbox,
@@ -19,7 +19,6 @@ import {
   signedChatMediaUrl,
 } from '../../../../../lib/chat/chat'
 import { contrastBrandFg } from '../../../../../lib/coach/clientBrandTheme'
-import { createClient } from '../../../../../lib/supabase/server'
 import {
   clientDeleteMessageAction,
   clientForwardMessageAction,
@@ -39,11 +38,7 @@ type Props = {
 export default async function ClientMessageThreadPage({ params, searchParams }: Props) {
   const { slug, threadId } = await Promise.resolve(params)
   const q = await Promise.resolve(searchParams ?? {})
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, user, ctx } = await openClientPortal(slug)
 
   const db = chatDb(supabase)
   const { data: thread } = await db

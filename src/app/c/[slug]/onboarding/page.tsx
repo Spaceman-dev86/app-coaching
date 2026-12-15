@@ -1,9 +1,8 @@
 ﻿import { redirect } from 'next/navigation'
 
-import { requireClientPortal } from '../../../../lib/client-portal/context'
+import { openClientPortal } from '../../../../lib/client-portal/context'
 import { listCoachOnboardingQuestions } from '../../../../lib/client-portal/onboarding'
 import { selectFieldClass, selectFieldStyle } from '../../../../lib/ui/selectField'
-import { createClient } from '../../../../lib/supabase/server'
 import { saveOnboardingAnswerAction } from './actions'
 
 export const dynamic = 'force-dynamic'
@@ -18,12 +17,7 @@ type Props = {
 export default async function ClientOnboardingPage({ params, searchParams }: Props) {
   const { slug } = await Promise.resolve(params)
   const q = await Promise.resolve(searchParams ?? {})
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const ctx = await requireClientPortal(supabase, slug, user?.id, { skipOnboardingGate: true })
+  const { supabase, ctx } = await openClientPortal(slug, { skipOnboardingGate: true })
   const questions = await listCoachOnboardingQuestions(supabase, ctx.coachId)
 
   if (!questions.length || ctx.client.onboarding_completed_at) {

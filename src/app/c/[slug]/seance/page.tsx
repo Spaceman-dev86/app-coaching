@@ -14,7 +14,7 @@ import { SoftIconDumbbell } from '../../../../components/design/clientPortalSoft
 import { ClientDiyDraftCards } from '../../../../components/client-portal/ClientDiyDraftCards'
 import { ClientExercisesHub } from '../../../../components/client-portal/ClientExercisesHub'
 import { contrastBrandFg } from '../../../../lib/coach/clientBrandTheme'
-import { portalShellProps, requireClientPortal } from '../../../../lib/client-portal/context'
+import { portalShellProps, openClientPortal } from '../../../../lib/client-portal/context'
 import {
   isActivePlanStatus,
   pickActiveFitnessPlan,
@@ -44,7 +44,6 @@ import {
   fetchProgramPreviewStructure,
   fetchProgramSchedule,
 } from '../../../../lib/fetchProgramPreviewStructure'
-import { createClient } from '../../../../lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -78,11 +77,7 @@ export default async function ClientSeancePage({ params, searchParams }: Props) 
   const q = await Promise.resolve(searchParams ?? {})
   const tab = parseTab(typeof q.tab === 'string' ? q.tab : undefined)
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const ctx = await requireClientPortal(supabase, slug, user?.id, { user })
+  const { supabase, ctx } = await openClientPortal(slug)
   const brandFg = contrastBrandFg(ctx.primaryColor)
 
   const db = chatDb(supabase)

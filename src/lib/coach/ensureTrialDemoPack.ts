@@ -556,7 +556,7 @@ async function ensureDemoStudioPublicSurface(
     const { error } = await admin.from('coach_public_profile').upsert(
       {
         coach_id: coachId,
-        public_name: 'Rémi Coach',
+        public_name: 'Coach KRID',
         tagline: 'Coach sportif · force & remise en forme',
         bio: 'Bienvenue sur Studio KRID — coaching structuré, programmes clairs et suivi humain. Profil démo pour découvrir l’expérience coach.',
         photo_url: coachPhoto,
@@ -636,15 +636,30 @@ async function ensureDemoStudioPublicSurface(
     else touched = true
   }
 
-  // Photo profil coach (auth) — best-effort
+  // Nom + photo du profil déjà enregistré. Ne remplace pas un avatar perso.
   if (coachPhoto) {
-    await admin
+    const { data: coachProfile } = await admin
       .from('profiles')
-      .update({
-        avatar_url: coachPhoto,
-        full_name: 'Rémi Coach',
-      } as never)
+      .select('full_name, avatar_url')
       .eq('id', coachId)
+      .maybeSingle()
+    const currentName = String(
+      (coachProfile as { full_name?: string | null } | null)?.full_name ?? '',
+    ).trim()
+    const currentAvatar = String(
+      (coachProfile as { avatar_url?: string | null } | null)?.avatar_url ?? '',
+    ).trim()
+    const demoName =
+      !currentName ||
+      currentName === 'Rémi Coach' ||
+      currentName === 'Remi Coach' ||
+      currentName === DEMO_APP_NAME
+    const patch: Record<string, string> = {}
+    if (demoName) patch.full_name = 'Coach KRID'
+    if (!currentAvatar) patch.avatar_url = coachPhoto
+    if (Object.keys(patch).length) {
+      await admin.from('profiles').update(patch as never).eq('id', coachId)
+    }
   }
 
   return touched

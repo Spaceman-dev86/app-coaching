@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import {
+  clientAppChromeStyle,
+  clientCanvasClassName,
   contrastBrandFg,
   deriveSecondaryColor,
   type ClientBgStyle,
@@ -84,15 +86,10 @@ export function CoachBrandingThemeFields({
           </div>
           <div
             data-theme={themeMode}
-            className={`relative flex min-h-[280px] w-full flex-col overflow-hidden rounded-[1.35rem] border-2 border-[var(--border)] shadow-da-md ring-1 ring-black/10 ${
-              bgStyle === 'carbon'
-                ? 'bg-da-canvas'
-                : themeMode === 'dark'
-                  ? 'bg-[#0c0c0e]'
-                  : 'bg-[#f3f3f5]'
-            }`}
+            className={`client-app-canvas relative flex min-h-[280px] w-full flex-col overflow-hidden rounded-[1.35rem] border-2 border-[var(--border)] shadow-da-md ring-1 ring-black/10 ${clientCanvasClassName(themeMode, bgStyle)}`}
             style={
               {
+                ...clientAppChromeStyle(themeMode, bgStyle),
                 ['--brand']: primary,
                 ['--brand-secondary']: previewSecondary,
                 ['--brand-fg']: brandFg,

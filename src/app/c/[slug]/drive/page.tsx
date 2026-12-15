@@ -7,7 +7,7 @@ import { SoftIconDrive, SoftIconFile } from '../../../../components/design/clien
 import { contrastBrandFg } from '../../../../lib/coach/clientBrandTheme'
 import {
   portalShellProps,
-  requireClientPortal,
+  openClientPortal,
   requirePortalModule,
 } from '../../../../lib/client-portal/context'
 import {
@@ -16,7 +16,6 @@ import {
   isPreviewableMime,
   loadClientDriveTree,
 } from '../../../../lib/drive/drive'
-import { createClient } from '../../../../lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,12 +29,7 @@ export default async function ClientDrivePage({ params, searchParams }: Props) {
   const sp = await Promise.resolve(searchParams ?? {})
   const folderParam = (sp.folder ?? '').trim() || null
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
   requirePortalModule(ctx, 'drive')
   const brandFg = contrastBrandFg(ctx.primaryColor)
 

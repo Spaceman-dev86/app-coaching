@@ -3,39 +3,21 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
+import { requirePortalActor } from '../../../lib/client-portal/context'
 import { clientPortalLoginPath } from '../../../lib/client-portal/loginPath'
-import { createClient } from '../../../lib/supabase/server'
 
 function portalBase(slug: string) {
   return `/c/${slug}`
 }
 
 async function requireClientForPortal(slug: string) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) redirect(clientPortalLoginPath(slug, portalBase(slug) + '/historique'))
-
-  const { data: branding } = await supabase
-    .from('coach_branding')
-    .select('coach_id')
-    .eq('slug', slug)
-    .maybeSingle()
-
-  if (!branding) redirect('/')
-
-  const { data: client } = await supabase
-    .from('clients')
-    .select('id, coach_id')
-    .eq('coach_id', branding.coach_id)
-    .eq('user_id', user.id)
-    .is('deleted_at', null)
-    .maybeSingle()
-
-  if (!client) redirect(`${portalBase(slug)}?error=not_your_coach`)
-
-  return { supabase, clientId: client.id, coachId: client.coach_id as string, slug }
+  const actor = await requirePortalActor(slug, { loginNext: `${portalBase(slug)}/historique` })
+  return {
+    supabase: actor.supabase,
+    clientId: actor.clientId,
+    coachId: actor.coachId,
+    slug: actor.slug,
+  }
 }
 
 export async function toggleFavoriteAction(formData: FormData) {

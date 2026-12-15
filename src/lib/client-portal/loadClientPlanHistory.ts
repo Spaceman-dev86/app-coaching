@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 
 import {
-  requireClientPortal,
+  openClientPortal,
   type ClientPortalContext,
 } from '@/src/lib/client-portal/context'
 import { planProgramTitle, type ClientFitnessPlanRow } from '@/src/lib/client-portal/fitnessPlans'
@@ -23,7 +23,6 @@ import {
   styleToLevel,
   type RunCompositionItemView,
 } from '@/src/lib/sessions/runCompositionView'
-import { createClient } from '@/src/lib/supabase/server'
 
 export type ClientPlanHistorySession = {
   key: string
@@ -105,11 +104,7 @@ export async function loadClientPlanHistory(
   slug: string,
   planId: string
 ): Promise<ClientPlanHistoryData> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
 
   const { data: planRaw } = await supabase
     .from('client_fitness_plans')

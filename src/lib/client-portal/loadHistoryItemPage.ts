@@ -8,8 +8,7 @@ import {
 } from '@/src/lib/client-portal/historyLand'
 import { loadClientFavorites } from '@/src/lib/client-portal/loadClientFavorites'
 import type { SessionRunRow } from '@/src/lib/client-portal/sessionRuns'
-import { requireClientPortal, type ClientPortalContext } from '@/src/lib/client-portal/context'
-import { createClient } from '@/src/lib/supabase/server'
+import { openClientPortal, type ClientPortalContext } from '@/src/lib/client-portal/context'
 
 export type HistoryItemAbout = {
   name: string
@@ -44,11 +43,7 @@ export async function loadHistoryItemPage(
   const decoded = decodeItemId(itemId)
   if (!decoded) notFound()
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
 
   const [{ data: runsRaw }, favRaw] = await Promise.all([
     supabase

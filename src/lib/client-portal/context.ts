@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 
 import { hasPasswordSet, userMetadataPasswordSet } from '../auth/password'
-import type { createClient } from '../supabase/server'
+import { createClient } from '../supabase/server'
 import { createServiceRoleClient } from '../supabase/serviceRole'
 import { tryClaimClientForCoach, tryClaimClientRowsByEmail } from './claimClient'
 import { clientNeedsOnboarding } from './onboarding'
@@ -142,51 +142,67 @@ async function clientPasswordMissing(
   return !(await hasPasswordSet(supabase, resolved))
 }
 
-export async function requireClientPortal(
+const PORTAL_BRANDING_SELECT =
+  'coach_id, slug, app_name, primary_color, secondary_color, theme_mode, bg_style, logo_url, updated_at'
+
+type PortalBrandingRow = {
+  coach_id: string
+  slug: string
+  app_name: string | null
+  primary_color: string | null
+  secondary_color?: string | null
+  theme_mode?: string | null
+  bg_style?: string | null
+  logo_url?: string | null
+  updated_at?: string | null
+}
+
+type PortalGateOpts = {
+  skipOnboardingGate?: boolean
+  skipPasswordGate?: boolean
+  user?: User | null
+}
+
+function isStaffRole(role: string | null | undefined) {
+  return role === 'coach' || role === 'admin' || role === 'platform_admin'
+}
+
+async function finishClientPortal(
   supabase: Supabase,
   slug: string,
-  userId: string | undefined,
-  opts?: { skipOnboardingGate?: boolean; skipPasswordGate?: boolean; user?: User | null }
+  user: User,
+  branding: PortalBrandingRow,
+  opts?: PortalGateOpts,
+  preloadedProfile?: { role?: string | null; email?: string | null } | null,
 ): Promise<ClientPortalContext> {
-  if (!userId) {
-    redirect(clientPortalLoginPath(slug, `/c/${slug}/home`))
-  }
-
-  const cached = readPortalCache(userId, slug)
+  const cached = readPortalCache(user.id, slug)
   if (cached) return cached
 
-  const [{ data: branding }, { data: profile }] = await Promise.all([
-    supabase
-      .from('coach_branding')
-      .select(
-        'coach_id, slug, app_name, primary_color, secondary_color, theme_mode, bg_style, logo_url, updated_at'
-      )
-      .eq('slug', slug)
-      .maybeSingle(),
-    supabase.from('profiles').select('role, email').eq('id', userId).maybeSingle(),
+  const knownEmail = preloadedProfile?.email ?? user.email ?? null
+  const [{ data: profile }, clientFirst] = await Promise.all([
+    preloadedProfile
+      ? Promise.resolve({ data: preloadedProfile })
+      : supabase.from('profiles').select('role, email').eq('id', user.id).maybeSingle(),
+    pickClientForAuthUser(supabase, user.id, branding.coach_id, knownEmail),
   ])
 
-  if (!branding) {
-    redirect('/')
-  }
-
-  if (profile?.role === 'coach' || profile?.role === 'admin' || profile?.role === 'platform_admin') {
+  if (isStaffRole(profile?.role)) {
     redirect(clientPortalLoginPath(slug, `/c/${slug}/home`, 'coach_session'))
   }
 
-  const authEmail = profile?.email ?? null
-  let client = await pickClientForAuthUser(supabase, userId, branding.coach_id, authEmail)
+  const authEmail = profile?.email ?? knownEmail
+  let client = clientFirst
 
   if (!client) {
     const claimed = await tryClaimClientForCoach(supabase, branding.coach_id)
     if (claimed) {
-      client = await pickClientForAuthUser(supabase, userId, branding.coach_id, authEmail)
+      client = await pickClientForAuthUser(supabase, user.id, branding.coach_id, authEmail)
     }
   }
 
   if (!client) {
     await tryClaimClientRowsByEmail(supabase)
-    client = await pickClientForAuthUser(supabase, userId, branding.coach_id, authEmail)
+    client = await pickClientForAuthUser(supabase, user.id, branding.coach_id, authEmail)
   }
 
   if (!client) {
@@ -207,19 +223,12 @@ export async function requireClientPortal(
       .maybeSingle(),
     opts?.skipPasswordGate
       ? Promise.resolve(false)
-      : clientPasswordMissing(supabase, opts && 'user' in opts ? opts.user ?? null : undefined),
+      : clientPasswordMissing(supabase, opts && 'user' in opts ? opts.user ?? user : user),
   ])
 
-  const modules = Array.from(
-    new Set((grants ?? []).flatMap((g) => parseModules(g.modules)))
-  )
+  const modules = Array.from(new Set((grants ?? []).flatMap((g) => parseModules(g.modules))))
 
-  const ctx = buildPortalContext(
-    branding,
-    client,
-    modules,
-    publicProfile?.photo_url?.trim() || null
-  )
+  const ctx = buildPortalContext(branding, client, modules, publicProfile?.photo_url?.trim() || null)
 
   if (passwordMissing) {
     const next = encodeURIComponent(`/c/${slug}/home`)
@@ -237,8 +246,153 @@ export async function requireClientPortal(
     }
   }
 
-  writePortalCache(userId, ctx)
+  writePortalCache(user.id, ctx)
   return ctx
+}
+
+/**
+ * Page portail : session et marque partent ensemble.
+ * Avant, getUser finissait avant même de lire le coach.
+ */
+export async function openClientPortal(slug: string, opts?: PortalGateOpts) {
+  const supabase = await createClient()
+  const [userRes, brandingRes] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from('coach_branding').select(PORTAL_BRANDING_SELECT).eq('slug', slug).maybeSingle(),
+  ])
+
+  const user = userRes.data.user
+  if (!user) {
+    redirect(clientPortalLoginPath(slug, `/c/${slug}/home`))
+  }
+
+  const cached = readPortalCache(user.id, slug)
+  if (cached) return { supabase, user, ctx: cached }
+
+  const branding = brandingRes.data as PortalBrandingRow | null
+  if (!branding) redirect('/')
+
+  const ctx = await finishClientPortal(supabase, slug, user, branding, { ...opts, user })
+  return { supabase, user, ctx }
+}
+
+export async function requireClientPortal(
+  supabase: Supabase,
+  slug: string,
+  userId: string | undefined,
+  opts?: PortalGateOpts,
+): Promise<ClientPortalContext> {
+  if (!userId) {
+    redirect(clientPortalLoginPath(slug, `/c/${slug}/home`))
+  }
+
+  const cached = readPortalCache(userId, slug)
+  if (cached) return cached
+
+  const [{ data: branding }, { data: profile }] = await Promise.all([
+    supabase.from('coach_branding').select(PORTAL_BRANDING_SELECT).eq('slug', slug).maybeSingle(),
+    supabase.from('profiles').select('role, email').eq('id', userId).maybeSingle(),
+  ])
+
+  if (!branding) redirect('/')
+  if (isStaffRole(profile?.role)) {
+    redirect(clientPortalLoginPath(slug, `/c/${slug}/home`, 'coach_session'))
+  }
+
+  const user = opts?.user?.id === userId ? opts.user : null
+  const resolvedUser =
+    user ??
+    ({
+      id: userId,
+      email: profile?.email ?? undefined,
+      app_metadata: {},
+      user_metadata: {},
+      aud: 'authenticated',
+      created_at: '',
+    } as User)
+
+  return finishClientPortal(
+    supabase,
+    slug,
+    resolvedUser,
+    branding as PortalBrandingRow,
+    opts,
+    profile,
+  )
+}
+
+export type PortalActor = {
+  supabase: Supabase
+  user: User
+  clientId: string
+  coachId: string
+  slug: string
+  appName: string
+  onboardingCompletedAt: string | null
+}
+
+export type PortalActorMiss = 'unauthorized' | 'not_found' | 'forbidden'
+
+/** Bouton / route : même identité que la page, sans relire grants ni photo. */
+export async function lookupPortalActor(
+  slug: string,
+): Promise<{ ok: true; actor: PortalActor } | { ok: false; reason: PortalActorMiss }> {
+  const supabase = await createClient()
+  const [userRes, brandingRes] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from('coach_branding').select('coach_id, slug, app_name').eq('slug', slug).maybeSingle(),
+  ])
+
+  const user = userRes.data.user
+  if (!user) return { ok: false, reason: 'unauthorized' }
+
+  const cached = readPortalCache(user.id, slug)
+  if (cached) {
+    return {
+      ok: true,
+      actor: {
+        supabase,
+        user,
+        clientId: cached.client.id,
+        coachId: cached.coachId,
+        slug: cached.slug,
+        appName: cached.appName,
+        onboardingCompletedAt: cached.client.onboarding_completed_at,
+      },
+    }
+  }
+
+  const branding = brandingRes.data
+  if (!branding?.coach_id) return { ok: false, reason: 'not_found' }
+
+  const client = await pickClientForAuthUser(supabase, user.id, branding.coach_id, user.email ?? null)
+  if (!client) return { ok: false, reason: 'forbidden' }
+
+  return {
+    ok: true,
+    actor: {
+      supabase,
+      user,
+      clientId: client.id,
+      coachId: branding.coach_id,
+      slug: branding.slug,
+      appName: branding.app_name?.trim() || 'Mon coach',
+      onboardingCompletedAt: client.onboarding_completed_at,
+    },
+  }
+}
+
+export async function requirePortalActor(
+  slug: string,
+  opts?: { loginNext?: string; unlinkedTo?: string },
+): Promise<PortalActor> {
+  const found = await lookupPortalActor(slug)
+  if (found.ok) return found.actor
+  if (found.reason === 'unauthorized') {
+    redirect(clientPortalLoginPath(slug, opts?.loginNext ?? `/c/${slug}/home`))
+  }
+  if (found.reason === 'not_found') redirect('/')
+  redirect(opts?.unlinkedTo ?? `/c/${slug}?error=not_your_coach`)
 }
 
 function buildPortalContext(

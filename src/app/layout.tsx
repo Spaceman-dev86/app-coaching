@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Krid",
   description: "Plateforme coach marque blanche — programmes, app client, suivi.",
-  // Favicon / apple = src/app/icon.tsx + apple-icon.tsx (dégradé + logo noir)
+  // Favicon / apple = app/icon.tsx + apple-icon.tsx (dégradé + logo blanc)
 };
 
 /** Clavier soft : layout qui se redimensionne ; pas de maximumScale (a11y). */
@@ -33,7 +33,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const themeBoot = `(function(){try{var u=localStorage.getItem('trainly-theme-user');var t=u?localStorage.getItem('trainly-theme:'+u):null;if(t!=='light'&&t!=='dark')t=localStorage.getItem('trainly-theme');document.documentElement.dataset.theme=(t==='light'?'light':'dark');}catch(e){document.documentElement.dataset.theme='dark';}})();`
+  const themeBoot = `(function(){try{if(location.pathname.indexOf('/c/')===0)return;var u=localStorage.getItem('trainly-theme-user');var t=u?localStorage.getItem('trainly-theme:'+u):null;if(t!=='light'&&t!=='dark')t=localStorage.getItem('trainly-theme');document.documentElement.dataset.theme=(t==='light'?'light':'dark');}catch(e){document.documentElement.dataset.theme='dark';}})();`
 
   return (
     <html lang="fr" data-theme="dark" suppressHydrationWarning>

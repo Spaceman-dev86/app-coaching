@@ -16,29 +16,23 @@ export default async function CoachPortalRootPage({ params, searchParams }: Prop
   const { slug } = await Promise.resolve(params)
   const q = await Promise.resolve(searchParams ?? {})
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [{ data: userData }, { data: branding }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from('coach_branding').select('coach_id').eq('slug', slug).maybeSingle(),
+  ])
+  const user = userData.user
 
-  if (user) {
-    const { data: branding } = await supabase
-      .from('coach_branding')
-      .select('coach_id')
-      .eq('slug', slug)
+  if (user && branding) {
+    const { data: linked } = await supabase
+      .from('clients')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('coach_id', branding.coach_id)
+      .is('deleted_at', null)
       .maybeSingle()
 
-    if (branding) {
-      const { data: linked } = await supabase
-        .from('clients')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('coach_id', branding.coach_id)
-        .is('deleted_at', null)
-        .maybeSingle()
-
-      if (linked) {
-        redirect(`/c/${slug}/home`)
-      }
+    if (linked) {
+      redirect(`/c/${slug}/home`)
     }
   }
 

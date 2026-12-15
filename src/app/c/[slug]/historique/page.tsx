@@ -2,7 +2,7 @@ import { ClientHistoriqueHub } from '../../../../components/client-portal/Client
 import { type HistoryTabId } from '../../../../components/client-portal/ClientHistoryTabs'
 import { ClientPortalShell } from '../../../../components/client-portal/ClientPortalShell'
 import { contrastBrandFg } from '../../../../lib/coach/clientBrandTheme'
-import { portalShellProps, requireClientPortal } from '../../../../lib/client-portal/context'
+import { portalShellProps, openClientPortal } from '../../../../lib/client-portal/context'
 import { type ClientFitnessPlanRow } from '../../../../lib/client-portal/fitnessPlans'
 import {
   buildFavoriteSet,
@@ -11,7 +11,6 @@ import {
 } from '../../../../lib/client-portal/historyLand'
 import { loadClientFavorites } from '../../../../lib/client-portal/loadClientFavorites'
 import { type SessionRunRow } from '../../../../lib/client-portal/sessionRuns'
-import { createClient } from '../../../../lib/supabase/server'
 
 /** Hub Historique — qualités = page `/historique/qualites` (pas chargées ici). */
 export const dynamic = 'force-dynamic'
@@ -31,11 +30,7 @@ export default async function ClientHistoriquePage({ params, searchParams }: Pro
   const q = await Promise.resolve(searchParams ?? {})
   const tab = parseTab(typeof q.tab === 'string' ? q.tab : undefined)
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const ctx = await requireClientPortal(supabase, slug, user?.id, { user })
+  const { supabase, ctx } = await openClientPortal(slug)
   const brandFg = contrastBrandFg(ctx.primaryColor)
 
   const needsRunBodies = tab === 'exo'

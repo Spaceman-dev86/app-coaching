@@ -8,8 +8,7 @@ import {
   listInstancesForClient,
   statusLabel,
 } from '../../../../../lib/bilans/bilans'
-import { portalShellProps, requireClientPortal } from '../../../../../lib/client-portal/context'
-import { createClient } from '../../../../../lib/supabase/server'
+import { portalShellProps, openClientPortal } from '../../../../../lib/client-portal/context'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,12 +20,7 @@ type Props = {
 export default async function ClientBilansPage({ params, searchParams }: Props) {
   const { slug } = await Promise.resolve(params)
   const q = await Promise.resolve(searchParams ?? {})
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
 
   let instances: Awaited<ReturnType<typeof listInstancesForClient>> = []
   let loadError: string | null = null

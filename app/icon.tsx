@@ -3,11 +3,11 @@ import { ImageResponse } from 'next/og'
 export const size = { width: 32, height: 32 }
 export const contentType = 'image/png'
 
-/** Favicon app = pastille dégradé brand + logo app noir (route réelle = root `app/`). */
+/** Favicon app = pastille dégradé + logo blanc (même marque que le shell coach). */
 export default async function Icon() {
   const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '')
   const logoUrl = base
-    ? `${base}/storage/v1/object/public/home_page/${encodeURIComponent('Logo')}/${encodeURIComponent('logo app noir.png')}`
+    ? `${base}/storage/v1/object/public/home_page/${encodeURIComponent('Logo')}/${encodeURIComponent('miniature-krid-blanc.png')}`
     : null
 
   let logoSrc: string | null = null
@@ -35,7 +35,7 @@ export default async function Icon() {
           alignItems: 'center',
           justifyContent: 'center',
           borderRadius: 8,
-          background: 'linear-gradient(135deg, #e8dff2 0%, #d6c4e8 42%, #9b6bb8 100%)',
+          background: 'linear-gradient(135deg, #d6c4e8 0%, #9b6bb8 46%, #6b3f86 100%)',
         }}
       >
         {logoSrc ? (

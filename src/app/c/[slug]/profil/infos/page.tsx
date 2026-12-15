@@ -9,10 +9,9 @@ import {
 } from '../../../../../components/client-portal/ClientProfilInfosTabs'
 import { SoftIconScale } from '../../../../../components/design/clientPortalSoftIcons'
 import { contrastBrandFg } from '../../../../../lib/coach/clientBrandTheme'
-import { portalShellProps, requireClientPortal } from '../../../../../lib/client-portal/context'
+import { portalShellProps, openClientPortal } from '../../../../../lib/client-portal/context'
 import { formatPriceCents } from '../../../../../lib/prestations/modules'
 import { selectFieldClass, selectFieldStyle } from '../../../../../lib/ui/selectField'
-import { createClient } from '../../../../../lib/supabase/server'
 import { updateClientProfilAction } from '../actions'
 import { requestInvoiceAction } from '../prestations/actions'
 
@@ -75,12 +74,7 @@ export default async function ClientProfilInfosPage({ params, searchParams }: Pr
   const q = await Promise.resolve(searchParams ?? {})
   const tab = parseTab(typeof q.tab === 'string' ? q.tab : undefined)
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
   const brandFg = contrastBrandFg(ctx.primaryColor)
   const avatar = ctx.client.avatar_url?.trim() || null
   const returnTo =

@@ -12,11 +12,16 @@ export function kridLogoAppUrl() {
   return `${base}/home_page/${encodeURIComponent('Logo')}/${encodeURIComponent('logo app.png')}`
 }
 
-/** Mark app : logo noir sur pastille dégradé brand. */
-export function kridLogoAppNoirUrl() {
+/** Mark app : logo blanc, posé dans la pastille dégradé. */
+export function kridLogoMarkBlancUrl() {
   const base = supabasePublicBase()
   if (!base) return null
-  return `${base}/home_page/${encodeURIComponent('Logo')}/${encodeURIComponent('logo app noir.png')}`
+  return `${base}/home_page/${encodeURIComponent('Logo')}/${encodeURIComponent('miniature-krid-blanc.png')}`
+}
+
+/** @deprecated Utiliser `kridLogoMarkBlancUrl`. */
+export function kridLogoAppNoirUrl() {
+  return kridLogoMarkBlancUrl()
 }
 
 export function kridLogoSiteUrl() {

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 import WhatsAppQrCard from '../../components/WhatsAppQrCard'
 import { Container, SectionHeading } from '../../components/marketing'
-import { bookingUrl } from '../../lib/whatsapp'
+import DemoBooking from '../../components/marketing/DemoBooking'
 import ContactFormClient from './ContactFormClient'
 
 export const metadata: Metadata = {
@@ -17,7 +17,6 @@ type PageProps = {
 
 export default async function ContactPage({ searchParams }: PageProps) {
   const { offer, clients, message } = await searchParams
-  const calendar = bookingUrl()
 
   return (
     <main className="bg-white">
@@ -68,37 +67,12 @@ export default async function ContactPage({ searchParams }: PageProps) {
               Demander une démo
             </h2>
             <p className="mt-3 text-sm text-black/65 md:text-base">
-              Choisis un créneau : tu reçois une confirmation, et je reçois la demande avec la date
-              et l’heure.
+              Choisis un jour, puis un créneau. Je reçois la demande et je te confirme.
             </p>
           </div>
 
           <div className="mx-auto mt-8 max-w-3xl overflow-hidden rounded-[1.5rem] border border-black/10 bg-white shadow-[0_12px_32px_rgba(52,28,68,0.06)]">
-            {calendar ? (
-              <iframe
-                title="Demander une démo"
-                src={calendar}
-                className="h-[36rem] w-full border-0 bg-white"
-                loading="lazy"
-              />
-            ) : (
-              <div className="grid min-h-[20rem] place-items-center gap-3 p-8 text-center">
-                <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#9b6bb8]">
-                  Calendrier démo
-                </div>
-                <p className="max-w-[32ch] text-sm font-semibold text-[#341c44]">
-                  Emplacement calendrier — Demander une démo
-                </p>
-                <p className="max-w-md text-xs leading-relaxed text-black/55">
-                  Pose{' '}
-                  <code className="rounded bg-[#f8f6fa] px-1.5 py-0.5 text-[11px] ring-1 ring-black/10">
-                    NEXT_PUBLIC_BOOKING_URL
-                  </code>{' '}
-                  avec ton lien Calendly ou Cal.com (voir README) pour activer les notifications
-                  date / heure.
-                </p>
-              </div>
-            )}
+            <DemoBooking />
           </div>
         </Container>
       </section>

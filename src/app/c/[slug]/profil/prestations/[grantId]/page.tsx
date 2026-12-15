@@ -6,10 +6,9 @@ import { ClientPortalProgressArc } from '../../../../../../components/client-por
 import { ClientPortalShell } from '../../../../../../components/client-portal/ClientPortalShell'
 import { SoftIconDumbbell } from '../../../../../../components/design/clientPortalSoftIcons'
 import { contrastBrandFg } from '../../../../../../lib/coach/clientBrandTheme'
-import { portalShellProps, requireClientPortal } from '../../../../../../lib/client-portal/context'
+import { portalShellProps, openClientPortal } from '../../../../../../lib/client-portal/context'
 import { loadGrantFitnessProgress } from '../../../../../../lib/client-portal/grantProgress'
 import { formatPriceCents, parseModules } from '../../../../../../lib/prestations/modules'
-import { createClient } from '../../../../../../lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,12 +33,7 @@ function sourceLabel(s: string) {
 
 export default async function ClientGrantDetailPage({ params }: Props) {
   const { slug, grantId } = await Promise.resolve(params)
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
   const brandFg = contrastBrandFg(ctx.primaryColor)
 
   const { data: grant } = await supabase

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { usePathname } from 'next/navigation'
 
 import { createClient } from '../../lib/supabase/client'
 import {
@@ -10,14 +11,23 @@ import {
   applyTheme,
 } from '../../lib/design/theme'
 
-/** Keeps theme preference scoped to the signed-in account. */
+function isClientSurface(path: string) {
+  return path === '/c' || path.startsWith('/c/')
+}
+
+/** Keeps the coach Black/White preference scoped to the signed-in account. */
 export function ThemeAccountSync() {
+  const pathname = usePathname()
+
   useEffect(() => {
+    if (isClientSurface(pathname)) return
+
     const supabase = createClient()
     let cancelled = false
 
     function sync(userId: string | undefined) {
       if (cancelled) return
+      if (isClientSurface(window.location.pathname)) return
       if (userId) {
         bindThemeUser(userId)
         return
@@ -40,7 +50,7 @@ export function ThemeAccountSync() {
       cancelled = true
       subscription.unsubscribe()
     }
-  }, [])
+  }, [pathname])
 
   return null
 }

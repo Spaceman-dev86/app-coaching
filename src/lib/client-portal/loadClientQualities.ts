@@ -1,5 +1,5 @@
 import {
-  requireClientPortal,
+  openClientPortal,
   type ClientPortalContext,
 } from '@/src/lib/client-portal/context'
 import {
@@ -8,16 +8,11 @@ import {
   type QualitiesLandData,
 } from '@/src/lib/client-portal/qualitiesLand'
 import { type SessionRunRow } from '@/src/lib/client-portal/sessionRuns'
-import { createClient } from '@/src/lib/supabase/server'
 
 export async function loadClientQualities(
   slug: string
 ): Promise<{ ctx: ClientPortalContext; qualities: QualitiesLandData }> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const ctx = await requireClientPortal(supabase, slug, user?.id)
+  const { supabase, ctx } = await openClientPortal(slug)
 
   const { data: runsRaw } = await supabase
     .from('session_runs')

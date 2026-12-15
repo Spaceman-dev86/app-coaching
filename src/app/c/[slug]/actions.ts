@@ -9,40 +9,16 @@ import {
   fetchProgramComposition,
   fetchProgramSchedule,
 } from '../../../lib/fetchProgramPreviewStructure'
-import { clientPortalLoginPath } from '../../../lib/client-portal/loginPath'
+import { requirePortalActor } from '../../../lib/client-portal/context'
 import { safeInternalPath } from '../../../lib/navigation/safeReturnTo'
-import { createClient } from '../../../lib/supabase/server'
 
 function portalBase(slug: string) {
   return `/c/${slug}`
 }
 
 async function requireClientForPortal(slug: string) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) redirect(clientPortalLoginPath(slug, portalBase(slug) + '/home'))
-
-  const { data: branding } = await supabase
-    .from('coach_branding')
-    .select('coach_id')
-    .eq('slug', slug)
-    .maybeSingle()
-
-  if (!branding) redirect('/')
-
-  const { data: client } = await supabase
-    .from('clients')
-    .select('id')
-    .eq('coach_id', branding.coach_id)
-    .eq('user_id', user.id)
-    .is('deleted_at', null)
-    .maybeSingle()
-
-  if (!client) redirect(`${portalBase(slug)}?error=not_your_coach`)
-
-  return { supabase, clientId: client.id, slug }
+  const actor = await requirePortalActor(slug, { loginNext: `${portalBase(slug)}/home` })
+  return { supabase: actor.supabase, clientId: actor.clientId, slug: actor.slug }
 }
 
 export async function startFitnessPlanAction(formData: FormData) {

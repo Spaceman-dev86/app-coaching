@@ -8,6 +8,7 @@
 
 :root,
 [data-theme='dark'] {
+  color-scheme: dark;
   --brand: #d6c4e8;
   --brand-mid: #9b6bb8;
   --brand-soft: #e8dff2;
@@ -77,6 +78,7 @@
 
 html[data-theme='light'],
 [data-theme='light'] {
+  color-scheme: light;
   /* DA White — brand #9b6bb8 · carbon soft */
   --brand: #9b6bb8;
   --brand-mid: #9b6bb8;
@@ -201,9 +203,9 @@ html[data-theme='light'] .da-datetime-field {
   background-color: var(--page-bg);
 }
 
-[data-theme='dark'] .bg-da-canvas,
-.bg-da-canvas[data-theme='dark'],
-.bg-carbon-rail {
+[data-theme='dark'] .bg-da-canvas:not([data-theme='light']):not(.client-app-canvas),
+.bg-da-canvas[data-theme='dark']:not(.client-app-canvas),
+.bg-carbon-rail:not(.client-app-canvas) {
   background-color: #0c0c0d;
   background-image:
     repeating-linear-gradient(
@@ -223,11 +225,11 @@ html[data-theme='light'] .da-datetime-field {
     linear-gradient(180deg, #141416 0%, #0c0c0d 48%, #111113 100%);
 }
 
-/* Light carbon : descendant OU même nœud (portail / preview mon-app) */
-[data-theme='light'] .bg-da-canvas,
-.bg-da-canvas[data-theme='light'],
-[data-theme='light'] .bg-carbon-rail,
-.bg-carbon-rail[data-theme='light'] {
+/* Light carbon : jamais sur un canvas app (il porte sa propre image via .client-app-canvas). */
+[data-theme='light'] .bg-da-canvas:not([data-theme='dark']):not(.client-app-canvas):not(:is([data-theme='dark'] .bg-da-canvas)),
+.bg-da-canvas[data-theme='light']:not(.client-app-canvas),
+[data-theme='light'] .bg-carbon-rail:not([data-theme='dark']):not(.client-app-canvas):not(:is([data-theme='dark'] .bg-carbon-rail)),
+.bg-carbon-rail[data-theme='light']:not(.client-app-canvas) {
   /* Traits diagonaux uniques (pas de croisement = pas de carreaux) */
   --da-rail:
     repeating-linear-gradient(
@@ -242,6 +244,108 @@ html[data-theme='light'] .da-datetime-field {
   isolation: isolate;
   background-color: #f8f8fa;
   background-image: var(--da-rail);
+}
+
+/*
+ * App client / showroom en dark alors que le coach est en White :
+ * le html clair ne doit pas repeindre le canvas qui porte son propre thème.
+ */
+html[data-theme='light'] [data-theme='dark'].bg-da-canvas,
+html[data-theme='light'] [data-theme='dark'] .bg-da-canvas,
+.bg-da-canvas[data-theme='dark'],
+[data-theme='light'] [data-theme='dark'].bg-da-canvas,
+[data-theme='light'] [data-theme='dark'] .bg-da-canvas,
+html[data-theme='light'] [data-theme='dark'].bg-carbon-rail,
+html[data-theme='light'] [data-theme='dark'] .bg-carbon-rail,
+.bg-carbon-rail[data-theme='dark'],
+[data-theme='light'] [data-theme='dark'].bg-carbon-rail,
+[data-theme='light'] [data-theme='dark'] .bg-carbon-rail {
+  background-color: #0c0c0d !important;
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.045) 0px,
+      rgba(255, 255, 255, 0.045) 1px,
+      transparent 1px,
+      transparent 6px
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(0, 0, 0, 0.55) 0px,
+      rgba(0, 0, 0, 0.55) 2px,
+      transparent 2px,
+      transparent 7px
+    ),
+    linear-gradient(180deg, #141416 0%, #0c0c0d 48%, #111113 100%) !important;
+}
+
+/*
+ * Canvas de l’app client, showroom et aperçus.
+ * Dégradés en dur : le rail White du coach (`.bg-da-canvas`) ne peut pas les remplacer.
+ */
+html[data-theme='light'] .client-canvas-carbon-dark,
+html[data-theme='dark'] .client-canvas-carbon-dark,
+.client-canvas-carbon-dark {
+  background-color: #0c0c0d !important;
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.045) 0px,
+      rgba(255, 255, 255, 0.045) 1px,
+      transparent 1px,
+      transparent 6px
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(0, 0, 0, 0.55) 0px,
+      rgba(0, 0, 0, 0.55) 2px,
+      transparent 2px,
+      transparent 7px
+    ),
+    linear-gradient(180deg, #141416 0%, #0c0c0d 48%, #111113 100%) !important;
+}
+
+html[data-theme='light'] .client-canvas-carbon-light,
+html[data-theme='dark'] .client-canvas-carbon-light,
+.client-canvas-carbon-light {
+  background-color: #f8f8fa !important;
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      rgba(17, 24, 39, 0.055) 0px,
+      rgba(17, 24, 39, 0.055) 1px,
+      transparent 1px,
+      transparent 7px
+    ),
+    linear-gradient(180deg, #ffffff 0%, #f8f8fa 50%, #f3f3f6 100%) !important;
+}
+
+html[data-theme='light'] .client-canvas-solid-dark,
+html[data-theme='dark'] .client-canvas-solid-dark,
+.client-canvas-solid-dark {
+  background-color: #0c0c0e !important;
+  background-image: none !important;
+}
+
+html[data-theme='light'] .client-canvas-solid-light,
+html[data-theme='dark'] .client-canvas-solid-light,
+.client-canvas-solid-light {
+  background-color: #f3f3f5 !important;
+  background-image: none !important;
+}
+
+.client-app-canvas::before,
+.client-app-canvas::after,
+.client-canvas-carbon-dark::before,
+.client-canvas-carbon-dark::after,
+.client-canvas-carbon-light::before,
+.client-canvas-carbon-light::after,
+.client-canvas-solid-dark::before,
+.client-canvas-solid-dark::after,
+.client-canvas-solid-light::before,
+.client-canvas-solid-light::after {
+  content: none !important;
+  display: none !important;
 }
 
 /*
@@ -293,11 +397,23 @@ html[data-theme='light'] .da-datetime-field {
     linear-gradient(180deg, #ffffff 0%, #f8f8fa 50%, #f3f3f6 100%);
 }
 
-/* Affichage conditionnel DA */
+/* Affichage conditionnel DA — le data-theme le plus proche gagne. */
 [data-theme='light'] .da-only-dark {
   display: none !important;
 }
 [data-theme='dark'] .da-only-light {
+  display: none !important;
+}
+[data-theme='light'] [data-theme='dark'] .da-only-dark {
+  display: revert !important;
+}
+[data-theme='light'] [data-theme='dark'] .da-only-light {
+  display: none !important;
+}
+[data-theme='dark'] [data-theme='light'] .da-only-light {
+  display: revert !important;
+}
+[data-theme='dark'] [data-theme='light'] .da-only-dark {
   display: none !important;
 }
 

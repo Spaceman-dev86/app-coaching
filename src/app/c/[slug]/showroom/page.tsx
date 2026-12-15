@@ -14,9 +14,13 @@ import { clientPortalLoginPath } from '../../../../lib/client-portal/loginPath'
 import { parseAppShowroomFeatures } from '../../../../lib/coach/appShowroomFeatures'
 import { parseShowroomTestimonials } from '../../../../lib/coach/showroomTestimonials'
 import {
+  clientAppChromeStyle,
+  clientCanvasClassName,
   contrastBrandFg,
   normalizeBgStyle,
   normalizeThemeMode,
+  showroomHeroGradient,
+  showroomHeroInk,
 } from '../../../../lib/coach/clientBrandTheme'
 import { DEFAULT_CLIENT_PRIMARY_COLOR } from '../../../../lib/coach/defaultClientPrimaryColor'
 import {
@@ -159,17 +163,17 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
   const refCode = typeof q.ref === 'string' && q.ref.trim() ? q.ref.trim() : null
   const openPrestaId = typeof q.open === 'string' && q.open.trim() ? q.open.trim() : null
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const { data: branding } = await supabase
-    .from('coach_branding')
-    .select(
-      'coach_id, slug, app_name, logo_url, pwa_icon_url, primary_color, secondary_color, theme_mode, bg_style, app_showroom_pitch',
-    )
-    .eq('slug', slug)
-    .maybeSingle()
+  const [{ data: userData }, { data: branding }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase
+      .from('coach_branding')
+      .select(
+        'coach_id, slug, app_name, logo_url, pwa_icon_url, primary_color, secondary_color, theme_mode, bg_style, app_showroom_pitch',
+      )
+      .eq('slug', slug)
+      .maybeSingle(),
+  ])
+  const user = userData.user
 
   if (!branding) notFound()
 
@@ -291,12 +295,12 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
 
   const prestations = await loadShowroomPrestations(supabase, branding.coach_id)
 
-  const pageBg = bgStyle === 'carbon' ? 'bg-da-canvas' : 'bg-[var(--page-bg)]'
+  const pageBg = clientCanvasClassName(themeMode, bgStyle)
   const displayName = publicProfile?.public_name?.trim() || appName
   const tagline = publicProfile?.tagline?.trim() || null
   const bio = publicProfile?.bio?.trim() || null
   const photoUrl = publicProfile?.photo_url?.trim() || null
-  const coverUrl = publicProfile?.cover_url?.trim() || null
+  const heroInk = showroomHeroInk(themeMode)
   const videoUrl =
     !videoSelectError &&
     typeof (videoRow as { video_url?: string | null } | null)?.video_url === 'string'
@@ -320,6 +324,7 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
       )
     : []
   const shellStyle = {
+    ...clientAppChromeStyle(themeMode, bgStyle),
     ['--brand']: brand,
     ['--brand-fg']: brandFg,
   } as CSSProperties
@@ -327,60 +332,55 @@ export default async function CoachShowroomPage({ params, searchParams }: Props)
   return (
     <main
       data-theme={themeMode}
-      className={`min-h-screen text-[color:var(--fg)] ${pageBg}`}
+      className={`client-app-canvas min-h-screen text-[color:var(--fg)] ${pageBg}`}
       style={shellStyle}
     >
       <ShowroomTrackedRef coachId={branding.coach_id} refCode={refCode} brand={brand} />
 
       <header className="relative z-[2] overflow-hidden">
-        {coverUrl ? (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={coverUrl}
-              alt=""
-              className="absolute inset-0 h-full w-full object-cover object-[center_12%]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/80" />
-          </>
-        ) : (
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(160deg, ${brand} 0%, #121218 72%)`,
-            }}
-          />
-        )}
+        <div
+          className="absolute inset-0"
+          style={{ background: showroomHeroGradient(brand, themeMode) }}
+        />
         <div className="relative mx-auto flex max-w-3xl items-end justify-between gap-3 px-4 pb-6 pt-10 md:px-6 md:pb-8 md:pt-14">
-          <div className="flex min-w-0 items-end gap-3 text-white">
+          <div className="flex min-w-0 items-end gap-3" style={{ color: heroInk.color }}>
             {photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={photoUrl}
                 alt=""
-                className="h-14 w-14 shrink-0 rounded-full object-cover object-[center_8%] ring-2 ring-white/90 shadow-md sm:h-16 sm:w-16"
+                className={`h-14 w-14 shrink-0 rounded-full object-cover object-[center_8%] ring-2 shadow-md sm:h-16 sm:w-16 ${heroInk.ringClass}`}
               />
             ) : (
               <div
-                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-lg font-bold ring-2 ring-white/90 shadow-md sm:h-16 sm:w-16"
+                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-lg font-bold ring-2 shadow-md sm:h-16 sm:w-16 ${heroInk.ringClass}`}
                 style={{ background: brand, color: brandFg }}
               >
                 {displayName.slice(0, 1).toUpperCase()}
               </div>
             )}
             <div className="min-w-0 pb-0.5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/75">
+              <p
+                className="text-[10px] font-semibold uppercase tracking-[0.16em]"
+                style={{ color: heroInk.muted }}
+              >
                 Showroom
               </p>
-              <p className="truncate text-lg font-bold drop-shadow-sm sm:text-xl">{displayName}</p>
+              <p className="truncate text-lg font-bold sm:text-xl">{displayName}</p>
               {tagline ? (
-                <p className="truncate text-sm text-white/85">{tagline}</p>
+                <p className="truncate text-sm" style={{ color: heroInk.muted }}>
+                  {tagline}
+                </p>
               ) : null}
             </div>
           </div>
           <Link
             href={clientPortalLoginPath(slug, withRef(`/c/${slug}/showroom`, refCode))}
-            className="shrink-0 rounded-lg border border-white/35 bg-white/15 px-3 py-2 text-sm font-bold text-white backdrop-blur-sm"
+            className={
+              themeMode === 'light'
+                ? 'shrink-0 rounded-lg border border-black/15 bg-white/80 px-3 py-2 text-sm font-bold text-[#1a1a1e]'
+                : 'shrink-0 rounded-lg border border-white/35 bg-white/15 px-3 py-2 text-sm font-bold text-white backdrop-blur-sm'
+            }
           >
             Connexion
           </Link>
